@@ -237,13 +237,13 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 | ID | Item | Status | Notes |
 |---|---|---|---|
 | 19.1a | Generator test (6 kW, 15 L → 10 h) | ➖ | KE-004 test. |
-| 19.1b | Hours per day, outages per month, maintenance, oil and servicing, depreciation, annual cost | ⬜ | |
-| 19.1c | Variable load | ⬜ | |
-| 19.1d | Compare with battery and hybrid | ⬜ | |
-| 19.1e | Say where fuel use is interpolated or extrapolated | ⬜ | |
-| 19.2a | Fix the "0.14–0.14 kW" non-range | ⬜ | |
-| 19.2b | Don't claim the lowest month guarantees all year | ⬜ | |
-| 19.2c | Pumping hours, flow rate, static lift vs friction, seasonal water level, controller efficiency, storage, panel sizes, uncertainty | ⬜ | |
+| 19.1b | Hours per day, outages per month, maintenance, oil and servicing, depreciation, annual cost | ✅ | M3ay: backup (outages a month × hours) or every day; servicing per running hour, other maintenance, wear = price ÷ life hours, annual total of what's entered with the rest listed as not included. |
+| 19.1c | Variable load | ✅ | M3ay: load periods (kW × hours) through a run; each period's fuel read separately. |
+| 19.1d | Compare with battery and hybrid | ✅ | M3ay: battery recharged from the grid (90% round trip, quote/life optional) and hybrid (generator only at its most fuel-efficient manual figure) side by side, columns blank where not entered. |
+| 19.1e | Say where fuel use is interpolated or extrapolated | ✅ | M3ay: every fuel figure says read off the manual / interpolated between X% and Y% / below lowest (upper bound) / extrapolated above highest. |
+| 19.2a | Fix the "0.14–0.14 kW" non-range | ✅ | M3ay: range now comes from PVGIS year-to-year SD of the least sunny month; with a datasheet efficiency and no SD it shows one 'about' figure, never X–X. |
+| 19.2b | Don't claim the lowest month guarantees all year | ✅ | M3ay: 'least sunny month of an average year' plus a warning that a duller month, dirty panels or a falling water level can still leave you short. |
+| 19.2c | Pumping hours, flow rate, static lift vs friction, seasonal water level, controller efficiency, storage, panel sizes, uncertainty | ✅ | M3ay: lift + friction + dry-season drop (friction left out is said), pumping hours → L/min the pump must deliver, controller efficiency, panel count for a chosen panel size, storage days → tank litres, range as above. |
 | 19.3a | Guest business assessment before sign-in | ✅ | P1.2 |
 | 19.3b | Revenue per hour, % disrupted, gross margin, spoilage, idle labour, recovery time, restart cost, recoverable sales, existing backup | ✅ | |
 | 19.3c | Presets: restaurant, supermarket, barbershop, salon, pharmacy, office, farm, cold storage, retail, guesthouse | ✅ | Inputs only, labelled as starting points. |

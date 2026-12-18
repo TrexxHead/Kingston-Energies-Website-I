@@ -47,4 +47,19 @@ const CSS = `
 .ke-bt-tiles span{font-size:12.5px;color:var(--ke-dark-text-muted)}
 .ke-bt-tiles strong{font-family:var(--font-display);font-size:22px;color:#fff;font-variant-numeric:tabular-nums}
 .ke-bt-tiles small{font-size:12px;color:var(--ke-dark-text-muted)}
+.ke-bt-method{margin:0;font-size:13.5px;color:var(--ke-dark-text);padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04)}
+.ke-bt-more>summary{cursor:pointer;color:var(--ke-green-400);font-weight:600;font-size:14.5px}
+.ke-bt-seg{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);justify-self:start;flex-wrap:wrap}
+.ke-bt-seg button{border:0;border-radius:999px;padding:8px 14px;background:transparent;color:var(--ke-dark-text);font:inherit;font-size:14px;cursor:pointer}
+.ke-bt-seg button[aria-checked=true]{background:var(--ke-green-400);color:var(--ke-dark-bg);font-weight:700}
+.ke-bt-step{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto 34px;gap:8px;align-items:center;max-width:440px}
+.ke-bt-icon{display:grid;place-items:center;width:34px;height:38px;border-radius:8px;background:none;border:1px solid rgba(255,255,255,.12);color:var(--ke-dark-text-muted);cursor:pointer}
+.ke-bt-link{display:inline-flex;gap:5px;align-items:center;background:none;border:0;padding:0;color:var(--ke-green-400);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;justify-self:start}
+.ke-bt-group{border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 12px 12px;margin:0}
+.ke-bt-group legend{font-size:13px;color:var(--ke-dark-text-muted);padding:0 6px}
+.ke-bt-table{width:100%;border-collapse:collapse;font-size:13.5px;color:var(--ke-dark-text);display:block;overflow-x:auto}
+.ke-bt-table th,.ke-bt-table td{text-align:left;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:top}
+.ke-bt-table td{font-variant-numeric:tabular-nums;white-space:nowrap}
+.ke-bt-table thead th{font-size:12px;color:var(--ke-dark-text-muted);font-weight:600;white-space:nowrap}
+.ke-bt-table small{display:block;font-weight:400;color:var(--ke-dark-text-muted);font-size:12px;white-space:normal;max-width:220px}
 `

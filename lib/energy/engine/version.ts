@@ -114,5 +114,15 @@
  *   (capped by running W × hours). Reserve below 10% is flagged (policy).
  *   priorityPlan() adds tiers critical → optional with cumulative energy
  *   and fits yes / only just / no. Presets: evening 5 h, 12 h, 24 h, 3 d, 7 d.
+ * 1.20.0 (2026-12-18) — generator: generatorFuel() reports how fuel use
+ *   was read (at a manual figure, interpolated, below lowest, extrapolated
+ *   above highest); generatorAnnual() — load steps through a run, runs a
+ *   year, fuel + servicing (per running hour) + maintenance + wear (price ÷
+ *   life hours) only as entered; battery (grid recharge at the 90% round
+ *   trip) and hybrid (generator at its most fuel-efficient manual figure)
+ *   comparison. Solar pump: head = lift + friction + dry-season drop; range
+ *   from the worst month's PVGIS year-to-year SD (no fake range from one
+ *   efficiency); flow rate, panel count, storage; "average year", not "all
+ *   year".
  */
-export const CALC_ENGINE_VERSION = '1.19.0'
+export const CALC_ENGINE_VERSION = '1.20.0'

@@ -49,7 +49,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     (d.licenceType ?? null) !== existing.licenceType || (d.licenceNumber ?? null) !== existing.licenceNumber || (d.evidenceNote ?? null) !== existing.evidenceNote || (expires?.getTime() ?? null) !== (existing.licenceExpires?.getTime() ?? null)
   const installer = await prisma.installer.update({
     where: { id },
-    data: { ...d, licenceExpires: expires, ...(licenceChanged ? { verifiedBy: null, verifiedAt: null, status: existing.status === 'published' ? 'draft' : existing.status } : {}) },
+    data: { ...d, licenceExpires: expires, ...(d.availability !== undefined && (d.availability ?? null) !== existing.availability ? { availabilityAt: d.availability ? new Date() : null } : {}), ...(licenceChanged ? { verifiedBy: null, verifiedAt: null, status: existing.status === 'published' ? 'draft' : existing.status } : {}) },
   })
   logActivity({ label: 'Installer edited', detail: `${installer.name}${licenceChanged ? ' (licence details changed — re-verify)' : ''}`, entity: 'Installer', entityId: id, actorEmail: who })
   return NextResponse.json({ installer, warning: licenceChanged && existing.verifiedAt ? 'Licence details changed, so verification was cleared and the listing taken down until it is re-verified.' : null })

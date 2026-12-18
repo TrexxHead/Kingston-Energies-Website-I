@@ -72,7 +72,7 @@ export async function POST(request: Request) {
       consent: b.whatsappOptIn,
       bodyParams: [b.customerName, b.serviceName, `${b.date}, ${WINDOW_LABEL[b.window as keyof typeof WINDOW_LABEL].toLowerCase()}`, b.bookingNo],
     })
-    return NextResponse.json({ booking: { bookingNo: b.bookingNo, serviceName: b.serviceName, date: b.date, window: b.window, depositAmount: b.depositAmount, depositStatus: b.depositStatus }, payUrl }, { status: 201 })
+    return NextResponse.json({ booking: { bookingNo: b.bookingNo, serviceName: b.serviceName, date: b.date, window: b.window, depositAmount: b.depositAmount, depositStatus: b.depositStatus, manageToken: b.manageToken }, payUrl }, { status: 201 })
   } catch (e) {
     if (e instanceof BookingUnavailable) return NextResponse.json({ error: e.message }, { status: 409 })
     console.error('[bookings] create failed:', e)

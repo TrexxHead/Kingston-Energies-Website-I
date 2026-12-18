@@ -7,7 +7,7 @@ import Button from '../../ui/Button'
 import Badge from '../../ui/Badge'
 import TextInput from '../../ui/TextInput'
 import { PARISHES } from '@/lib/map/parishes'
-import { INSTALLER_SERVICES, publishProblem } from '@/lib/installers'
+import { INSTALLER_SERVICES, publishProblem, splitList } from '@/lib/installers'
 
 interface Installer {
   id: string
@@ -26,9 +26,15 @@ interface Installer {
   createdBy: string | null
   verifiedBy: string | null
   verifiedAt: string | null
+  qualifications: string[]
+  specialisms: string[]
+  partnerships: string | null
+  portfolioUrl: string | null
+  availability: string | null
+  availabilityAt: string | null
 }
-type Form = { name: string; business: string; parishes: string[]; services: string[]; phone: string; email: string; website: string; licenceType: string; licenceNumber: string; licenceExpires: string; evidenceNote: string }
-const EMPTY: Form = { name: '', business: '', parishes: [], services: [], phone: '', email: '', website: '', licenceType: '', licenceNumber: '', licenceExpires: '', evidenceNote: '' }
+type Form = { name: string; business: string; parishes: string[]; services: string[]; phone: string; email: string; website: string; licenceType: string; licenceNumber: string; licenceExpires: string; evidenceNote: string; qualifications: string; specialisms: string; partnerships: string; portfolioUrl: string; availability: string }
+const EMPTY: Form = { name: '', business: '', parishes: [], services: [], phone: '', email: '', website: '', licenceType: '', licenceNumber: '', licenceExpires: '', evidenceNote: '', qualifications: '', specialisms: '', partnerships: '', portfolioUrl: '', availability: '' }
 const muted = { color: 'var(--color-text-muted)', fontSize: 13 } as const
 
 /** Verified installer directory (roadmap W4): enter → record licence evidence → verify → publish. */
@@ -99,7 +105,7 @@ export default function InstallersSection() {
 function Editor({ installer, onDone }: { installer?: Installer; onDone: (msg?: string) => void }) {
   const [f, setF] = useState<Form>(
     installer
-      ? { ...EMPTY, ...Object.fromEntries(Object.entries(installer).map(([k, v]) => [k, v ?? ''])), parishes: installer.parishes, services: installer.services, licenceExpires: installer.licenceExpires?.slice(0, 10) ?? '' }
+      ? { ...EMPTY, ...Object.fromEntries(Object.entries(installer).map(([k, v]) => [k, v ?? ''])), parishes: installer.parishes, services: installer.services, licenceExpires: installer.licenceExpires?.slice(0, 10) ?? '', qualifications: (installer.qualifications ?? []).join('\n'), specialisms: (installer.specialisms ?? []).join(', ') }
       : EMPTY,
   )
   const [err, setErr] = useState<string | null>(null)
@@ -108,7 +114,7 @@ function Editor({ installer, onDone }: { installer?: Installer; onDone: (msg?: s
 
   async function save() {
     setErr(null)
-    const body = { ...f, business: f.business || null, phone: f.phone || null, licenceType: f.licenceType || null, licenceNumber: f.licenceNumber || null, evidenceNote: f.evidenceNote || null }
+    const body = { ...f, business: f.business || null, phone: f.phone || null, licenceType: f.licenceType || null, licenceNumber: f.licenceNumber || null, evidenceNote: f.evidenceNote || null, qualifications: splitList(f.qualifications, false), specialisms: splitList(f.specialisms), partnerships: f.partnerships || null, portfolioUrl: f.portfolioUrl || null, availability: f.availability || null }
     const r = await fetch(installer ? `/api/admin/installers/${installer.id}` : '/api/admin/installers', { method: installer ? 'PATCH' : 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
     const d = await r.json()
     if (!r.ok) return setErr(d.error)
@@ -143,6 +149,14 @@ function Editor({ installer, onDone }: { installer?: Installer; onDone: (msg?: s
         <TextInput label="Licence expires" type="date" value={f.licenceExpires} onChange={set('licenceExpires')} />
       </div>
       <TextInput label="Evidence you saw (what, where, when, who)" value={f.evidenceNote} onChange={set('evidenceNote')} multiline placeholder="Saw original licence card at their office, 14 Oct 2026 — J. Brown" />
+      <h4 style={{ margin: '6px 0 0', fontSize: 14 }}>Profile (shown as stated by the installer — not checked like the licence)</h4>
+      <TextInput label="Qualifications and training (one per line)" value={f.qualifications} onChange={set('qualifications')} multiline placeholder="HEART/NSTA Trust solar PV installation certificate" />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 10 }}>
+        <TextInput label="Specialisms (comma-separated)" value={f.specialisms} onChange={set('specialisms')} placeholder="Off-grid homes, commercial rooftops" />
+        <TextInput label="Portfolio link" value={f.portfolioUrl} onChange={set('portfolioUrl')} placeholder="https://" />
+        <TextInput label="Availability (date-stamped when changed)" value={f.availability} onChange={set('availability')} placeholder="Taking new jobs from February" />
+      </div>
+      <TextInput label="Manufacturer or distributor partnerships" value={f.partnerships} onChange={set('partnerships')} multiline />
       <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
         <Button size="sm" onClick={save}>Save</Button>
         <Button size="sm" variant="outline" onClick={() => onDone()}>Cancel</Button>

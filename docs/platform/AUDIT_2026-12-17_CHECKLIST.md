@@ -261,10 +261,10 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 ## §21 Installers and booking
 | ID | Item | Status | Notes |
 |---|---|---|---|
-| 21.1 | Installer profile fields (areas, qualifications, licence, verification date, services, specialisms, partnerships, portfolio, contact, feedback, availability) | 🟡 | Most exist; check. |
+| 21.1 | Installer profile fields (areas, qualifications, licence, verification date, services, specialisms, partnerships, portfolio, contact, feedback, availability) | ✅ | Licence, verification date, areas, services, contact already existed; added qualifications (shown as stated, not checked), specialisms, partnerships, portfolio link, availability (date-stamped, shown only for 60 days). No star ratings until there's checked feedback — page says so. |
 | 21.2 | Honest empty state plus an enquiry form | ✅ | |
 | 21.3 | Booking: service, parish, property type, date, window, contact preference, saved assessment, confirmation | ✅ | Property type and confirm-by added to the booking form. |
-| 21.4 | Reschedule, cancel and reminders | ⬜ | |
+| 21.4 | Reschedule, cancel and reminders | ✅ | Private manage link per booking (/book/manage/<token>): move to another open window (capacity-checked), cancel with reason, .ics with day-before and 2-hour reminders; changes close the day before. Day-before reminder job e-mails (and WhatsApp with opt-in + template). Team is e-mailed on every change; admin list shows moved/cancelled/reminded. |
 | 21.5 | Callback request when availability fails | ✅ | P0.3 |
 
 ## §22 Assistant (Jordyn)

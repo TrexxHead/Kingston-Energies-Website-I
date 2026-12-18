@@ -2065,6 +2065,12 @@ model ServiceBooking {
   depositStatus String    @default("none") // none | pending | paid | refunded
   depositPaidAt DateTime?
   staffNote     String?   @db.Text
+  // Customer self-service (audit §21.4): private link to move/cancel, and the day-before reminder.
+  manageToken    String?   @unique
+  cancelReason   String?   @db.Text
+  cancelledBy    String? // customer | staff
+  rescheduledAt  DateTime?
+  reminderSentAt DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -2090,6 +2096,13 @@ model Installer {
   licenceNumber  String?
   licenceExpires DateTime?
   evidenceNote   String?   @db.Text // what staff saw, where, when
+  // Profile (audit §21.1). Stated by the installer, not checked like the licence.
+  qualifications String[]  @default([])
+  specialisms    String[]  @default([])
+  partnerships   String?   @db.Text
+  portfolioUrl   String?
+  availability   String? // e.g. "Taking new jobs from February"
+  availabilityAt DateTime? // when staff last confirmed availability
   status         String    @default("draft") // draft | published | suspended
   createdBy      String?
   verifiedBy     String?

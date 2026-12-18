@@ -28,7 +28,7 @@ export default function BookingForm({ projectNo }: { projectNo?: string } = {}) 
   const [waOptIn, setWaOptIn] = useState(false)
   const [state, setState] = useState<'idle' | 'sending' | 'error'>('idle')
   const [error, setError] = useState('')
-  const [done, setDone] = useState<{ bookingNo: string; serviceName: string; date: string; window: BookingWindow; depositAmount: number } | null>(null)
+  const [done, setDone] = useState<{ bookingNo: string; serviceName: string; date: string; window: BookingWindow; depositAmount: number; manageToken?: string | null } | null>(null)
 
   const load = () =>
     fetch('/api/bookings')
@@ -86,11 +86,19 @@ export default function BookingForm({ projectNo }: { projectNo?: string } = {}) 
   if (done)
     return (
       <section role="status" style={{ ...card, display: 'grid', gap: 10 }}>
+        <style>{CSS}</style>
         <h2 style={h2}>Booked — reference {done.bookingNo}</h2>
         <p style={{ margin: 0, color: '#fff' }}>
           {done.serviceName}, {dayLabel(done.date)}, {WINDOW_LABEL[done.window].toLowerCase()}. We’ll call you to confirm.
         </p>
         {done.depositAmount > 0 && <p style={{ ...muted, margin: 0 }}>A {money(done.depositAmount)} deposit applies — we’ll contact you to arrange it.</p>}
+        {done.manageToken && (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }} data-testid="bk-manage">
+            <a className="ke-bk-day" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }} href={`/api/bookings/manage/${done.manageToken}?format=ics`}>Add to calendar (with reminders)</a>
+            <a className="ke-bk-day" style={{ display: 'inline-flex', alignItems: 'center', textDecoration: 'none' }} href={`/book/manage/${done.manageToken}`}>Move or cancel</a>
+          </div>
+        )}
+        {done.manageToken && <p style={{ ...muted, margin: 0 }}>Bookmark the “Move or cancel” page — it’s private to you{f.email ? ', and we’ve e-mailed you the link' : ''}.</p>}
         <div><WhatsAppButton text={`Hi, about my booking ${done.bookingNo}`} label="Questions? Chat on WhatsApp" /></div>
       </section>
     )

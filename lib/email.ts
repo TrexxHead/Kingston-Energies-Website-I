@@ -469,7 +469,7 @@ export async function sendStationStatusDigest(digest: import('./map/reminders').
 }
 
 /** Booking received: confirmation to the customer (if they gave an e-mail) and an alert to admins. */
-export async function sendBookingEmails(b: { bookingNo: string; serviceName: string; date: string; window: string; customerName: string; email: string | null; phone: string; parish: string; address: string | null; notes: string | null; depositAmount: number }, payOnline: boolean): Promise<void> {
+export async function sendBookingEmails(b: { bookingNo: string; serviceName: string; date: string; window: string; customerName: string; email: string | null; phone: string; parish: string; address: string | null; notes: string | null; depositAmount: number; manageToken?: string | null }, payOnline: boolean): Promise<void> {
   if (!isEmailConfigured()) {
     console.info(`[email] skipped booking emails for ${b.bookingNo} (no provider configured)`)
     return
@@ -482,7 +482,7 @@ export async function sendBookingEmails(b: { bookingNo: string; serviceName: str
       await deliver({
         to: b.email,
         subject: `Booking ${b.bookingNo} received — ${b.serviceName}`,
-        html: wrapEmailHtml('Booking received', `<p>Hi ${escapeHtml(b.customerName)}, thanks — we’ve received your request for <strong>${escapeHtml(b.serviceName)}</strong> on <strong>${escapeHtml(when)}</strong> (reference ${b.bookingNo}).</p>${deposit}<p>A member of our team will confirm the visit with you by phone.</p>`),
+        html: wrapEmailHtml('Booking received', `<p>Hi ${escapeHtml(b.customerName)}, thanks — we’ve received your request for <strong>${escapeHtml(b.serviceName)}</strong> on <strong>${escapeHtml(when)}</strong> (reference ${b.bookingNo}).</p>${deposit}<p>A member of our team will confirm the visit with you by phone.</p>${b.manageToken ? manageLinkHtml(site, b.manageToken) : ''}`),
       })
     } catch (err) {
       console.error('[email] booking confirmation failed:', err)
@@ -610,5 +610,61 @@ export async function sendSolarProjectEmail(input: {
     }
   } catch (err) {
     console.error('[email] solar project email failed:', err)
+  }
+}
+
+const visitWhen = (date: string, window: string) => `${new Date(`${date}T12:00:00Z`).toLocaleDateString('en-JM', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}, ${window}`
+function manageLinkHtml(site: string, token: string): string {
+  return `<p><a href="${site}/book/manage/${token}" style="color:#1f6b45;font-weight:600">Move, cancel or add this visit to your calendar</a> — the link is private to you.</p>`
+}
+
+/** Customer moved or cancelled their own booking: tell admins, and confirm to the customer if they gave an e-mail. */
+export async function sendBookingChangeEmails(
+  b: { bookingNo: string; serviceName: string; date: string; window: string; customerName: string; email: string | null; phone: string; manageToken: string | null },
+  change: { kind: 'rescheduled'; from: { date: string; window: string } } | { kind: 'cancelled'; reason: string | null },
+): Promise<void> {
+  if (!isEmailConfigured()) {
+    console.info(`[email] skipped booking change emails for ${b.bookingNo} (no provider configured)`)
+    return
+  }
+  const site = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://kingstonenergies.com'
+  const what =
+    change.kind === 'rescheduled'
+      ? `moved from ${escapeHtml(visitWhen(change.from.date, change.from.window))} to <strong>${escapeHtml(visitWhen(b.date, b.window))}</strong>`
+      : `cancelled${change.reason ? ` — reason given: “${escapeHtml(change.reason)}”` : ''}`
+  if (b.email) {
+    try {
+      await deliver({
+        to: b.email,
+        subject: `Booking ${b.bookingNo} ${change.kind === 'rescheduled' ? 'moved' : 'cancelled'}`,
+        html: wrapEmailHtml(change.kind === 'rescheduled' ? 'Booking moved' : 'Booking cancelled', `<p>Hi ${escapeHtml(b.customerName)}, your ${escapeHtml(b.serviceName)} visit (${b.bookingNo}) was ${what}.</p>${change.kind === 'rescheduled' && b.manageToken ? manageLinkHtml(site, b.manageToken) : ''}<p>If you didn’t make this change, reply to this e-mail straight away.</p>`),
+      })
+    } catch (err) {
+      console.error('[email] booking change confirmation failed:', err)
+    }
+  }
+  try {
+    const recipients = await adminRecipients()
+    const html = wrapEmailHtml('Booking changed by customer', `<p><strong>${escapeHtml(b.customerName)}</strong> (${escapeHtml(b.phone)}) ${what}: ${escapeHtml(b.serviceName)}, ${b.bookingNo}.</p><a href="${site}/admin/dashboard/platform/bookings" style="color:#1f6b45;font-weight:600">Open bookings</a>`)
+    await Promise.all(recipients.map((to) => deliver({ to, subject: `Booking ${b.bookingNo} ${change.kind} by customer`, html })))
+  } catch (err) {
+    console.error('[email] booking change admin alert failed:', err)
+  }
+}
+
+/** Day-before reminder to the customer. Returns whether an e-mail went out. */
+export async function sendBookingReminderEmail(b: { bookingNo: string; serviceName: string; date: string; window: string; customerName: string; email: string | null; manageToken: string | null }): Promise<boolean> {
+  if (!b.email || !isEmailConfigured()) return false
+  const site = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://kingstonenergies.com'
+  try {
+    await deliver({
+      to: b.email,
+      subject: `Reminder: ${b.serviceName} tomorrow (${b.bookingNo})`,
+      html: wrapEmailHtml('Visit tomorrow', `<p>Hi ${escapeHtml(b.customerName)}, a reminder that your <strong>${escapeHtml(b.serviceName)}</strong> visit is <strong>${escapeHtml(visitWhen(b.date, b.window))}</strong> (reference ${b.bookingNo}).</p><p>Please make sure someone is home and we can reach the meter and the area we’re looking at. If you can’t make it, call or WhatsApp us today.</p>`),
+    })
+    return true
+  } catch (err) {
+    console.error('[email] booking reminder failed:', err)
+    return false
   }
 }

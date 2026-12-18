@@ -1,11 +1,11 @@
 import Link from 'next/link'
-import { BadgeCheck, Phone, Mail, Globe } from 'lucide-react'
+import { BadgeCheck, Phone, Mail, Globe, Images } from 'lucide-react'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import JsonLd from '@/components/JsonLd'
 import { buildBreadcrumbs } from '@/lib/structuredData'
 import { prisma } from '@/lib/prisma'
-import { publishProblem } from '@/lib/installers'
+import { availabilityCurrent, publishProblem } from '@/lib/installers'
 import { PARISHES } from '@/lib/map/parishes'
 import CallbackRequest from '@/components/CallbackRequest'
 
@@ -87,6 +87,15 @@ export default async function InstallersPage({ searchParams }: { searchParams: P
                     <p className="ke-in-sub">{i.services.join(' · ')}</p>
                     <p className="ke-in-sub">Serves {i.parishes.length === 14 ? 'all parishes' : i.parishes.map(parishName).join(', ')}</p>
                   </div>
+                  {(i.specialisms.length > 0 || i.qualifications.length > 0 || i.partnerships || i.availability) && (
+                    <dl className="ke-in-profile" data-testid={`in-profile-${i.id}`}>
+                      {i.specialisms.length > 0 && (<><dt>Specialisms</dt><dd>{i.specialisms.join(' · ')}</dd></>)}
+                      {i.qualifications.length > 0 && (<><dt>Qualifications they told us about</dt><dd><ul>{i.qualifications.map((q) => <li key={q}>{q}</li>)}</ul><small>Stated by the installer — we check the licence, not these.</small></dd></>)}
+                      {i.partnerships && (<><dt>Partnerships</dt><dd>{i.partnerships}</dd></>)}
+                      <dt>Availability</dt>
+                      <dd>{i.availability && availabilityCurrent(i.availabilityAt) ? <>{i.availability} <small>(confirmed {date(i.availabilityAt!)})</small></> : 'Not confirmed recently — ask them.'}</dd>
+                    </dl>
+                  )}
                   <div className="ke-in-licence">
                     <BadgeCheck size={16} aria-hidden /> {i.licenceType}
                     {i.licenceExpires && <> · valid to {date(i.licenceExpires)}</>}
@@ -96,11 +105,13 @@ export default async function InstallersPage({ searchParams }: { searchParams: P
                     {i.phone && <a href={`tel:${i.phone}`}><Phone size={14} aria-hidden /> {i.phone}</a>}
                     {i.email && <a href={`mailto:${i.email}`}><Mail size={14} aria-hidden /> Email</a>}
                     {i.website && <a href={i.website} target="_blank" rel="noopener noreferrer nofollow"><Globe size={14} aria-hidden /> Website</a>}
+                    {i.portfolioUrl && <a href={i.portfolioUrl} target="_blank" rel="noopener noreferrer nofollow"><Images size={14} aria-hidden /> Past work</a>}
                   </div>
                 </li>
               ))}
             </ul>
           )}
+          <p className="ke-in-fine" data-testid="in-no-ratings">We don’t show star ratings: we haven’t collected enough checked customer feedback to be fair. Ask each installer for two recent customers you can call.</p>
           <p className="ke-in-fine">Installers aren’t paid placements. To be listed, or to report a problem with a listing, <Link href="/contact">contact us</Link>.</p>
         </div>
       </main>
@@ -123,5 +134,11 @@ const CSS = `
 .ke-in-licence small{width:100%;color:var(--ke-dark-text-muted);font-weight:400;font-size:12.5px}
 .ke-in-contact{display:flex;gap:14px;flex-wrap:wrap}
 .ke-in-contact a{display:inline-flex;gap:6px;align-items:center;color:#fff;text-decoration:none;font-size:14px;font-weight:600}
+.ke-in-profile{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;font-size:14px}
+.ke-in-profile dt{color:var(--ke-dark-text-muted)}
+.ke-in-profile dd{margin:0;color:#fff}
+.ke-in-profile ul{margin:0;padding-left:18px}
+.ke-in-profile small{display:block;color:var(--ke-dark-text-muted);font-size:12.5px}
+@media (max-width:560px){.ke-in-profile{grid-template-columns:1fr}.ke-in-profile dd{margin-bottom:6px}}
 .ke-in-fine{margin:0;color:var(--ke-dark-text-muted);font-size:12.5px}
 `

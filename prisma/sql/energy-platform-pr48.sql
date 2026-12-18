@@ -586,4 +586,20 @@ ALTER TABLE public."SolarProjectDocument" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "Order" ADD COLUMN IF NOT EXISTS "company" TEXT;
 ALTER TABLE "Order" ADD COLUMN IF NOT EXISTS "companyTrn" TEXT;
 
+-- Installer profile (audit §21.1): stated qualifications, specialisms, partnerships, portfolio, availability.
+ALTER TABLE "Installer" ADD COLUMN IF NOT EXISTS "qualifications" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
+ALTER TABLE "Installer" ADD COLUMN IF NOT EXISTS "specialisms" TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
+ALTER TABLE "Installer" ADD COLUMN IF NOT EXISTS "partnerships" TEXT;
+ALTER TABLE "Installer" ADD COLUMN IF NOT EXISTS "portfolioUrl" TEXT;
+ALTER TABLE "Installer" ADD COLUMN IF NOT EXISTS "availability" TEXT;
+ALTER TABLE "Installer" ADD COLUMN IF NOT EXISTS "availabilityAt" TIMESTAMP(3);
+
+-- Booking self-service (audit §21.4): manage link, cancel reason, reschedule stamp, reminder stamp.
+ALTER TABLE "ServiceBooking" ADD COLUMN IF NOT EXISTS "manageToken" TEXT;
+ALTER TABLE "ServiceBooking" ADD COLUMN IF NOT EXISTS "cancelReason" TEXT;
+ALTER TABLE "ServiceBooking" ADD COLUMN IF NOT EXISTS "cancelledBy" TEXT;
+ALTER TABLE "ServiceBooking" ADD COLUMN IF NOT EXISTS "rescheduledAt" TIMESTAMP(3);
+ALTER TABLE "ServiceBooking" ADD COLUMN IF NOT EXISTS "reminderSentAt" TIMESTAMP(3);
+CREATE UNIQUE INDEX IF NOT EXISTS "ServiceBooking_manageToken_key" ON "ServiceBooking"("manageToken");
+
 COMMIT;

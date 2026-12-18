@@ -25,6 +25,10 @@ interface Booking {
   depositAmount: number
   depositStatus: string
   staffNote: string | null
+  cancelReason: string | null
+  cancelledBy: string | null
+  rescheduledAt: string | null
+  reminderSentAt: string | null
   createdAt: string
 }
 
@@ -78,6 +82,15 @@ export default function BookingsSection() {
                   <div style={muted}>
                     {b.bookingNo} · deposit {b.depositAmount > 0 ? `J$${b.depositAmount.toLocaleString()} — ${b.depositStatus}` : 'none'}
                   </div>
+                  {(b.rescheduledAt || b.cancelledBy === 'customer' || b.reminderSentAt) && (
+                    <div style={muted}>
+                      {[
+                        b.rescheduledAt && `Moved by the customer ${new Date(b.rescheduledAt).toLocaleDateString('en-JM')}`,
+                        b.cancelledBy === 'customer' && `Cancelled by the customer${b.cancelReason ? `: “${b.cancelReason}”` : ''}`,
+                        b.reminderSentAt && `Reminder sent ${new Date(b.reminderSentAt).toLocaleDateString('en-JM')}`,
+                      ].filter(Boolean).join(' · ')}
+                    </div>
+                  )}
                 </div>
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'start' }}>
                   {b.status === 'requested' && <Button size="sm" onClick={() => patch(b.id, { status: 'confirmed' })}>Confirm</Button>}

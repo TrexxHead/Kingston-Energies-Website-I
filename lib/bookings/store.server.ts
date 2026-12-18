@@ -1,5 +1,6 @@
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { newManageToken } from './manage'
 import { servicesConfigSchema, EMPTY_SERVICES_CONFIG, availableDays, dateAllowed, newBookingNo, jamaicaToday, type ServicesConfig, type BookingWindow } from './config'
 
 const KEY = 'services:v1'
@@ -65,6 +66,7 @@ export async function createBooking(input: NewBooking) {
           return tx.serviceBooking.create({
             data: {
               bookingNo: newBookingNo(),
+              manageToken: newManageToken(),
               serviceId: service.id,
               serviceName: service.name,
               date: input.date,
@@ -92,4 +94,32 @@ export async function createBooking(input: NewBooking) {
     }
   }
   throw new BookingUnavailable('We couldn’t save the booking just now — please try again.')
+}
+
+/**
+ * Move a booking to another window if it has room (not counting this
+ * booking). Same serializable check as createBooking, so a move can't
+ * overfill a window.
+ */
+export async function rescheduleBooking(id: string, date: string, window: BookingWindow) {
+  const cfg = await getServicesConfig()
+  const today = jamaicaToday()
+  if (!dateAllowed(cfg, date, window, today)) throw new BookingUnavailable('That date or time isn’t available.')
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      return await prisma.$transaction(
+        async (tx) => {
+          const taken = await tx.serviceBooking.count({ where: { date, window, status: { not: 'cancelled' }, id: { not: id } } })
+          if (taken >= cfg.capacity[window]) throw new BookingUnavailable('That time has just been booked — please choose another.')
+          return tx.serviceBooking.update({ where: { id }, data: { date, window, rescheduledAt: new Date(), reminderSentAt: null } })
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+      )
+    } catch (e) {
+      if (e instanceof BookingUnavailable) throw e
+      if ((e as { code?: string }).code === 'P2034') continue
+      throw e
+    }
+  }
+  throw new BookingUnavailable('We couldn’t move the booking just now — please try again.')
 }

@@ -20,7 +20,24 @@ export const installerInputSchema = z.object({
   licenceNumber: z.string().trim().max(80).nullable().optional(),
   licenceExpires: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional().or(z.literal('').transform(() => null)),
   evidenceNote: z.string().trim().max(2000).nullable().optional(),
+  qualifications: z.array(z.string().trim().min(1).max(120)).max(12).optional(),
+  specialisms: z.array(z.string().trim().min(1).max(80)).max(12).optional(),
+  partnerships: z.string().trim().max(600).nullable().optional(),
+  portfolioUrl: z.string().trim().url().max(300).nullable().optional().or(z.literal('').transform(() => null)),
+  availability: z.string().trim().max(160).nullable().optional(),
 })
+
+/** Split a typed list into clean, de-duplicated entries: one per line, or also on commas. */
+export function splitList(text: string, commas = true): string[] {
+  return [...new Set(text.split(commas ? /[\n,]/ : /\n/).map((x) => x.trim()).filter(Boolean))]
+}
+
+/** How stale a confirmed availability note is; older than 60 days isn't shown as current. */
+export const AVAILABILITY_FRESH_DAYS = 60
+export function availabilityCurrent(at: Date | string | null | undefined, now = new Date()): boolean {
+  if (!at) return false
+  return now.getTime() - new Date(at).getTime() <= AVAILABILITY_FRESH_DAYS * 86_400_000
+}
 
 export interface InstallerLike {
   licenceType: string | null

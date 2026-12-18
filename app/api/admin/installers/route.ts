@@ -18,7 +18,7 @@ export async function POST(request: Request) {
   if (!parsed.success) return NextResponse.json({ error: `${parsed.error.issues[0]?.path.join('.')}: ${parsed.error.issues[0]?.message}` }, { status: 400 })
   const d = parsed.data
   const installer = await prisma.installer.create({
-    data: { ...d, licenceExpires: d.licenceExpires ? new Date(`${d.licenceExpires}T00:00:00Z`) : null, createdBy: session.user?.email ?? null },
+    data: { ...d, availabilityAt: d.availability ? new Date() : null, licenceExpires: d.licenceExpires ? new Date(`${d.licenceExpires}T00:00:00Z`) : null, createdBy: session.user?.email ?? null },
   })
   logActivity({ label: 'Installer added (draft)', detail: installer.name, entity: 'Installer', entityId: installer.id, actorEmail: session.user?.email })
   return NextResponse.json({ installer }, { status: 201 })

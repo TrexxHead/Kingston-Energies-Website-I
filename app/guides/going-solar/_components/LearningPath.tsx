@@ -120,7 +120,7 @@ export default function LearningPath() {
     <section className="ke-gs-wrap" aria-labelledby="lp-h" data-testid="learning-path">
       <h2 id="lp-h" className="ke-gs-h2">Learn it properly — 12 short lessons</h2>
       <p className="ke-gs-note" style={{ marginTop: 0 }}>Each has a worked example, a picture, one question to check yourself and a next step for your home. Your progress stays in this browser.</p>
-      <div className="ke-lp-progress" aria-label={`${count} of ${SOLAR_PATH.length} lessons checked`} data-testid="lp-progress">
+      <div className="ke-lp-progress" role="progressbar" aria-valuemin={0} aria-valuemax={SOLAR_PATH.length} aria-valuenow={count} aria-label={`${count} of ${SOLAR_PATH.length} lessons checked`} data-testid="lp-progress">
         <i style={{ width: `${(count / SOLAR_PATH.length) * 100}%` }} />
       </div>
       <p className="ke-lp-count">

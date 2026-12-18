@@ -16,6 +16,8 @@ export const STORM_READY_CSS = `
 .ke-sr-facts dd{margin:2px 0 0;color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
 .ke-sr-facts small{font-weight:500;color:var(--ke-dark-text-muted)}
 .ke-sr-rows{display:grid;gap:6px}
+.ke-sr-row>[role=cell]{display:block;min-width:0}
+.ke-sr-row>[role=cell]>input{width:100%}
 .ke-sr-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 54px 32px;gap:6px;align-items:center}
 .ke-sr-row--head span{font-size:12px;color:var(--ke-dark-text-muted)}
 .ke-sr-icon{display:grid;place-items:center;width:32px;height:38px;border-radius:8px;background:none;border:1px solid rgba(255,255,255,.12);color:var(--ke-dark-text-muted);cursor:pointer}

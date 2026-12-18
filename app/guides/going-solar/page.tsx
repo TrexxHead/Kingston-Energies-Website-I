@@ -159,7 +159,7 @@ export default function GoingSolarPage() {
 
         <section className="ke-gs-wrap" id="types" aria-labelledby="types-h">
           <h2 id="types-h" className="ke-gs-h2">Which kind of system?</h2>
-          <div className="ke-gs-table">
+          <div className="ke-gs-table" tabIndex={0} role="region" aria-label="System types compared (scrolls sideways on small screens)">
             <table>
               <thead>
                 <tr>

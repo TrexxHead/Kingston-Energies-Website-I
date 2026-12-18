@@ -58,9 +58,8 @@ export default function CookieConsent() {
         zIndex: 70,
         // Leaves room for the assistant launcher on the right.
         width: 'min(340px, calc(100vw - var(--ke-cb-size, 60px) - 3 * var(--ke-cb-gap, 20px)))',
-        background: 'rgba(255,255,255,.82)',
-        backdropFilter: 'saturate(180%) blur(20px)',
-        WebkitBackdropFilter: 'saturate(180%) blur(20px)',
+        // Solid, not frosted glass: over the dark pages the glass turned grey and the text failed contrast (audit §23.5a).
+        background: '#fff',
         border: '1px solid rgba(16,24,20,.08)',
         borderRadius: 16,
         boxShadow: '0 16px 40px -12px rgba(16,24,20,.28)',
@@ -76,22 +75,22 @@ export default function CookieConsent() {
         </span>
         <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14, color: 'var(--color-text)' }}>Cookies</span>
       </div>
-      <p style={{ fontSize: 12.5, lineHeight: 1.5, color: 'var(--color-text-muted)', margin: '0 0 12px' }}>
+      <p style={{ fontSize: 12.5, lineHeight: 1.5, color: 'var(--color-text-secondary)', margin: '0 0 12px' }}>
         We use cookies to keep you signed in, remember your cart and improve the site.{' '}
-        <Link href="/legal/privacy" style={{ color: 'var(--ke-green-700)' }}>Learn more</Link>.
+        <Link href="/legal/privacy" style={{ color: 'var(--ke-green-700)', textDecoration: 'underline' }}>Learn more</Link>.
       </p>
       <div style={{ display: 'flex', gap: 8 }}>
         <button
           type="button"
           onClick={() => choose('accepted')}
-          style={{ flex: 1, height: 36, borderRadius: 999, border: 'none', background: 'var(--color-primary)', color: '#fff', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, cursor: 'pointer' }}
+          style={{ flex: 1, height: 40, borderRadius: 999, border: 'none', background: 'var(--color-primary)', color: '#fff', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, cursor: 'pointer' }}
         >
           Accept
         </button>
         <button
           type="button"
           onClick={() => choose('declined')}
-          style={{ flex: 1, height: 36, borderRadius: 999, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--color-text-muted)', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, cursor: 'pointer' }}
+          style={{ flex: 1, height: 40, borderRadius: 999, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--color-text-secondary)', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, cursor: 'pointer' }}
         >
           Essential only
         </button>

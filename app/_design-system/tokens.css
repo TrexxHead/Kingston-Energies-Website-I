@@ -2,7 +2,7 @@
   /* Brand green (leaf / lime) */
   --ke-green-50:#f3faea; --ke-green-100:#e3f3cb; --ke-green-200:#cbe89e;
   --ke-green-300:#aed968; --ke-green-400:#93c93f;
-  --ke-green-500:#78ad28; --ke-green-600:#5c8a1e; --ke-green-700:#47701a;
+  --ke-green-500:#78ad28; --ke-green-600:#55811d; /* a shade darker than the original #5c8a1e so white text on it passes WCAG AA (4.6:1, audit §23.5a) */ --ke-green-700:#47701a;
   --ke-green-800:#3a591a; --ke-green-900:#2f4718;
 
   /* Brand blue (sky petal -> Kingston blue) */

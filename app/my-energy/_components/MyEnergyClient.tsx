@@ -182,7 +182,7 @@ export default function MyEnergyClient() {
         </span>
         {!signedIn && (
           <span style={muted}>
-            <Link href="/login?callbackUrl=/my-energy" style={{ color: 'var(--ke-green-400)' }}>Sign in</Link> to keep this profile on your account — what you’ve entered here will be merged, not duplicated.
+            <Link href="/login?callbackUrl=/my-energy" style={{ color: 'var(--ke-green-400)', textDecoration: 'underline' }}>Sign in</Link> to keep this profile on your account — what you’ve entered here will be merged, not duplicated.
           </span>
         )}
       </div>

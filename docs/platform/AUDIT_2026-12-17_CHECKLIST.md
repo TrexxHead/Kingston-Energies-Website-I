@@ -283,7 +283,7 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 | 23.2 | Distinct styles for inputs, results, assumptions, explanations, warnings and actions (proposed palette, contrast-tested) | ⬜ | Shared calculator kit. |
 | 23.3 | Optional light mode: dark / light / system | ⬜ | |
 | 23.4 | Standard calculator layout (intro → inputs → advanced → results → meaning → reliability → next steps → actions); results beside inputs on desktop; collapsible live summary on mobile | ⬜ | |
-| 23.5a | WCAG 2.2 AA target: keyboard, focus, contrast, labels, live result announcements, reduced motion, touch targets, zoom, non-colour status, map alternatives | ⬜ | |
+| 23.5a | WCAG 2.2 AA target: keyboard, focus, contrast, labels, live result announcements, reduced motion, touch targets, zoom, non-colour status, map alternatives | 🟡 | axe-core 4.10 (WCAG 2.0/2.1/2.2 A+AA) on 30 pages at 1280 and 390 px: 0 violations (was 7 rules, 60+ page-views). Fixes: brand green-600 darkened to #55811d (white text 4.62:1); cookie banner solid with readable text and 40px buttons; links in body text underlined; global :focus-visible outline; ARIA fixes (storm-ready table cells, progressbar, product card no nested controls, focusable scroll table); solar map zoom moved clear of attribution. Live regions on results, reduced-motion CSS, no zoom lock and the map list view were already in place. Still owed: a manual keyboard and screen-reader walkthrough by a person. |
 | 23.5b | Homepage reveal sections visible if scripts fail or motion is off | ✅ | Reveal hides content only once JS runs (html.ke-js) plus a 3s failsafe; checked with JS off: opacity 1. |
 
 ## §24 Reliability and architecture

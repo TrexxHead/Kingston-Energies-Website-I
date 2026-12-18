@@ -143,7 +143,7 @@ export default function SolarEstimator() {
         if (cancelled) return m.remove()
         parishes.current = geo
         mlRef.current = ml
-        m.addControl(new ml.NavigationControl({ showCompass: false }), 'bottom-right')
+        m.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right') // bottom-right sat under the attribution badge on phones (audit §23.5a, target size)
         m.on('load', () => {
           m.addSource('roof', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
           m.addLayer({ id: 'roof-fill', type: 'fill', source: 'roof', paint: { 'fill-color': '#f7b500', 'fill-opacity': 0.45 } })

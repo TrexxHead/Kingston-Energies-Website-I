@@ -110,3 +110,17 @@ html.ke-js .ke-rv-pending{opacity:0;transform:translateY(var(--ke-rv-y,30px))}
 html.ke-js:not(.ke-hydrated) .ke-rv-pending{animation:ke-rv-failsafe 0s linear 3s forwards}
 @keyframes ke-rv-failsafe{to{opacity:1;transform:none}}
 @media (prefers-reduced-motion: reduce){html.ke-js .ke-rv-pending{opacity:1;transform:none;animation:none}}
+
+/* Audit §23.5a (WCAG 1.4.1): a link inside running text must not rely on colour alone. */
+main :is(p, li, dd, td, small, label) a:not([class]) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+}
+main :is(p, li, dd, td, small, label) a:not([class]):hover { text-decoration-thickness: 2px; }
+
+/* Keyboard focus is always visible (WCAG 2.4.7 / 2.4.11). */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ke-blue-400, #29abe2);
+  outline-offset: 2px;
+}

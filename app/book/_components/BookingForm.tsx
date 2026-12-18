@@ -1,10 +1,10 @@
 'use client'
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import Link from 'next/link'
 import { card, label, input, muted, h2, Btn } from '@/app/my-energy/_components/ui'
 import { PARISHES } from '@/lib/map/parishes'
 import WhatsAppButton from '@/components/WhatsAppButton'
+import CallbackRequest from '@/components/CallbackRequest'
 import { WINDOWS, WINDOW_LABEL, type BookingWindow, type Service, type DaySlots } from '@/lib/bookings/config'
 
 interface Avail {
@@ -23,7 +23,7 @@ export default function BookingForm({ projectNo }: { projectNo?: string } = {}) 
   const [serviceId, setServiceId] = useState('')
   const [date, setDate] = useState('')
   const [win, setWin] = useState<BookingWindow | ''>('')
-  const [f, setF] = useState({ customerName: '', phone: '', email: '', parish: '', address: '', notes: '' })
+  const [f, setF] = useState({ customerName: '', phone: '', email: '', parish: '', address: '', notes: '', propertyType: '', contactBy: 'call' })
   const [agree, setAgree] = useState(false)
   const [waOptIn, setWaOptIn] = useState(false)
   const [state, setState] = useState<'idle' | 'sending' | 'error'>('idle')
@@ -67,7 +67,7 @@ export default function BookingForm({ projectNo }: { projectNo?: string } = {}) 
     const res = await fetch('/api/bookings', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ serviceId, date, window: win, customerName: f.customerName, phone: f.phone, email: f.email || undefined, parish: f.parish, address: f.address || undefined, notes: f.notes || undefined, whatsappOptIn: waOptIn, projectNo }),
+      body: JSON.stringify({ serviceId, date, window: win, customerName: f.customerName, phone: f.phone, email: f.email || undefined, parish: f.parish, address: f.address || undefined, notes: [f.propertyType && `Property: ${f.propertyType}`, f.contactBy !== 'call' && `Prefers contact by ${f.contactBy === 'whatsapp' ? 'WhatsApp' : 'e-mail'}`, f.notes].filter(Boolean).join('\n') || undefined, whatsappOptIn: waOptIn, projectNo }),
     }).catch(() => null)
     const d = await res?.json().catch(() => ({}))
     if (!res?.ok) {
@@ -94,13 +94,27 @@ export default function BookingForm({ projectNo }: { projectNo?: string } = {}) 
         <div><WhatsAppButton text={`Hi, about my booking ${done.bookingNo}`} label="Questions? Chat on WhatsApp" /></div>
       </section>
     )
-  if (failed) return <p style={muted}>Bookings can’t be loaded right now. Please <Link href="/contact" style={{ color: 'var(--ke-green-400)' }}>contact us</Link> instead.</p>
+  if (failed)
+    return (
+      <CallbackRequest
+        context="booking"
+        title="The booking calendar can’t load right now"
+        reason="This is a problem on our side. Try again in a moment — or leave your details below and we’ll call to arrange the visit. Nothing you choose here is lost."
+        service={projectNo ? `Solar site survey (project ${projectNo})` : undefined}
+        parish={f.parish || undefined}
+        onRetry={() => { setFailed(false); load() }}
+      />
+    )
   if (!avail) return <p style={muted}>Loading…</p>
   if (avail.services.length === 0 || avail.days.length === 0)
     return (
-      <section style={{ ...card }}>
-        <p style={{ margin: 0, color: '#fff' }}>{avail.services.length === 0 ? 'Online booking isn’t open yet.' : 'There are no free times in the coming weeks.'} Please <Link href="/contact" style={{ color: 'var(--ke-green-400)' }}>contact us</Link> and we’ll arrange a visit.</p>
-      </section>
+      <CallbackRequest
+        context="booking"
+        title={avail.services.length === 0 ? 'Online booking isn’t open yet' : 'No free times in the coming weeks'}
+        reason="Leave your details and we’ll call to arrange a visit at a time that suits you."
+        services={avail.services.map((s) => s.name)}
+        service={projectNo ? `Solar site survey (project ${projectNo})` : undefined}
+      />
     )
 
   return (
@@ -164,6 +178,23 @@ export default function BookingForm({ projectNo }: { projectNo?: string } = {}) 
           </div>
         </div>
         <div><label htmlFor="bk-addr" style={label}>Address for the visit</label><input id="bk-addr" style={input} value={f.address} onChange={set('address')} autoComplete="street-address" /></div>
+        <div className="ke-bk-two">
+          <div>
+            <label htmlFor="bk-prop" style={label}>Property</label>
+            <select id="bk-prop" style={input} value={f.propertyType} onChange={set('propertyType')}>
+              <option value="">Choose…</option>
+              {['House', 'Apartment / townhouse', 'Business premises', 'Farm', 'Other'].map((x) => <option key={x}>{x}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="bk-contact" style={label}>Confirm with me by</label>
+            <select id="bk-contact" style={input} value={f.contactBy} onChange={set('contactBy')}>
+              <option value="call">Phone call</option>
+              <option value="whatsapp">WhatsApp</option>
+              <option value="email">E-mail</option>
+            </select>
+          </div>
+        </div>
         <div><label htmlFor="bk-notes" style={label}>Anything we should know</label><textarea id="bk-notes" style={{ ...input, height: 80, paddingTop: 10 }} maxLength={1000} value={f.notes} onChange={set('notes')} /></div>
         {avail.whatsappUpdates && (
           <label style={{ display: 'flex', gap: 8, alignItems: 'center', color: '#fff', fontSize: 14 }}>
@@ -194,6 +225,8 @@ export default function BookingForm({ projectNo }: { projectNo?: string } = {}) 
 }
 
 const CSS = `
+.ke-bk-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:620px){.ke-bk-two{grid-template-columns:1fr}}
 .ke-bk-services{display:grid;gap:8px}
 .ke-bk-option{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.1);cursor:pointer}
 .ke-bk-option.is-on{border-color:var(--ke-green-400);background:rgba(63,157,42,.08)}

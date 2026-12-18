@@ -1,5 +1,7 @@
 'use client'
 
+import ServiceStatusBadge from '@/components/ServiceStatusBadge'
+import { canOrder } from '@/lib/serviceStatus'
 import { useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { CalendarCheck, CircleCheck, Loader2, X } from 'lucide-react'
@@ -65,11 +67,12 @@ export default function QuoteRequest({ design, onClose }: { design: DesignSnapsh
   return (
     <form className="ke-qr" onSubmit={submit} aria-labelledby="qr-title">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <strong id="qr-title" className="ke-qr-title">Get your quote</strong>
+        <strong id="qr-title" className="ke-qr-title">{canOrder('solar_install') ? 'Get your quote' : 'Register your interest'}</strong>
         <button type="button" onClick={onClose} aria-label="Close" className="ke-qr-x">
           <X size={18} />
         </button>
       </div>
+      <ServiceStatusBadge id="solar_install" explain />
       <p style={{ ...muted, margin: 0, fontSize: 13 }}>We’ll send this design with your details, arrange a site survey and prepare your quote. No obligation.</p>
       <div className="ke-qr-grid">
         <div>

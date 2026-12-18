@@ -27,14 +27,14 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 ### P0 — critical functionality and accuracy
 | ID | Item | Status | Notes |
 |---|---|---|---|
-| P0.1 | EV charging map: restore location retrieval and provide cached data | ⬜ | 🔒 run SQL. Code: a bundled last-known station list as fallback, plus a "data service unavailable" state that is distinct from "no stations". |
-| P0.2 | Installer directory: restore it and add fallback content | ⬜ | 🔒 run SQL. Code: failure state with a retry and an enquiry form. |
-| P0.3 | Appointment booking: restore it and add a working enquiry alternative | ⬜ | 🔒 run SQL. Code: a callback request that keeps the chosen service, parish and contact details. |
+| P0.1 | EV charging map: restore location retrieval and provide cached data | ✅ | Code done: when the registry can't be read the API serves the owner's last-known list (27 stations, all 'status unknown', marked), the page shows a warning + retry, the count reads 'unavailable' not 0, and each browser keeps its last good copy. 🔒 Run the SQL for live data. |
+| P0.2 | Installer directory: restore it and add fallback content | ✅ | Code done: failure and empty states offer a retry and a callback request. 🔒 Run the SQL. |
+| P0.3 | Appointment booking: restore it and add a working enquiry alternative | ✅ | Code done: calendar failure or no services → callback request keeping service, parish, property type, time and contact preference (/api/callback → Leads). 🔒 Run the SQL and add services. |
 | P0.4 | EV electricity costs: one methodology | ✅ | Engine 1.10.0 `drivingEnergy()` + `homeChargingCost()`; 365.25-day year; car kWh vs metered kWh shown in both tools. |
 | P0.5 | Delivery coverage: all 14 parishes | ✅ | |
 | P0.6 | JPS tariff: verified tariff management | 🟡 | Versioned draft → approve → retire records already exist (M3a). 🔒 Owner approval needed. |
 | P0.7 | Product pricing: generate homepage prices from active inventory | ✅ | lib/productKind.ts: floors count only in-stock products whose wording matches the card; admin Inventory flags mis-filed products. 🔒 Re-file the two Lightning cables (filed under Power banks) in Admin. |
-| P0.8 | Solar service availability: one status shown everywhere | ⬜ | Central `lib/serviceStatus.ts`. |
+| P0.8 | Solar service availability: one status shown everywhere | ✅ | lib/serviceStatus.ts + ServiceStatusBadge used on Services, Contact, /energy, Going Solar and the quote form. Solar installation set to 'Coming soon' (matches live). 🔒 Owner to confirm the real status. |
 
 ### P1 — high-priority customer experience
 | ID | Item | Status | Section |
@@ -65,7 +65,7 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 | 3.3e | Ports (input/output/both) and simultaneous-charging limits | 🔒 | Only where verified product specs exist; otherwise shown as "not yet confirmed". |
 | 3.3f | "How many times will it charge your phone?" device selector | ⬜ | |
 | 3.4 | Category "from" prices exclude unavailable, disabled, wrongly categorised and unrelated items | ✅ | Same as P0.7. |
-| 3.5a | Service availability statuses (Available now / Free online tool / Pilot / Coming soon / Under development) | ⬜ | Same as P0.8. |
+| 3.5a | Service availability statuses (Available now / Free online tool / Pilot / Coming soon / Under development) | ✅ | Same as P0.8. |
 | 3.5b | Move the detailed roadmap to About and keep the homepage for things people can use now | ⬜ | |
 
 ## §4 Navigation and information architecture
@@ -217,11 +217,11 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 ## §17 Jamaica Energy Map
 | ID | Item | Status | Notes |
 |---|---|---|---|
-| 17.1 | Error never shown as "zero locations" | ⬜ | KE-007 |
-| 17.2 | Cached last-known list with date, warning and retry | ⬜ | |
+| 17.1 | Error never shown as "zero locations" | ✅ | KE-007 |
+| 17.2 | Cached last-known list with date, warning and retry | ✅ | |
 | 17.3 | List view that works without the map | ⬜ | Check. |
 | 17.4 | Fields: name, parish/address, coordinates, operator, connectors, AC/DC, speed, timestamped price, hours, access, payment, status, last verified, directions, reports | ➖ | Station pages (M3e); checked. |
-| 17.5 | States: verified working, reported working, temporarily unavailable, permanently closed, unknown, data service unavailable | 🟡 | Three public states are the owner's decision (M2i); "data service unavailable" and "permanently closed" to add. |
+| 17.5 | States: verified working, reported working, temporarily unavailable, permanently closed, unknown, data service unavailable | 🟡 | Added 'data service unavailable'; 'permanently closed' already exists as Closed; the three public charger states stay (owner decision M2i). |
 | 17.6 | Future layers (installers, battery suppliers, emergency charging, recycling) | ⬜ | Phase 5, only with verified coverage. |
 
 ## §18 Storm Ready
@@ -262,10 +262,10 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 | ID | Item | Status | Notes |
 |---|---|---|---|
 | 21.1 | Installer profile fields (areas, qualifications, licence, verification date, services, specialisms, partnerships, portfolio, contact, feedback, availability) | 🟡 | Most exist; check. |
-| 21.2 | Honest empty state plus an enquiry form | ⬜ | |
-| 21.3 | Booking: service, parish, property type, date, window, contact preference, saved assessment, confirmation | 🟡 | Property type and contact preference to add. |
+| 21.2 | Honest empty state plus an enquiry form | ✅ | |
+| 21.3 | Booking: service, parish, property type, date, window, contact preference, saved assessment, confirmation | ✅ | Property type and confirm-by added to the booking form. |
 | 21.4 | Reschedule, cancel and reminders | ⬜ | |
-| 21.5 | Callback request when availability fails | ⬜ | P0.3 |
+| 21.5 | Callback request when availability fails | ✅ | P0.3 |
 
 ## §22 Assistant (Jordyn)
 | ID | Item | Status | Notes |
@@ -302,9 +302,9 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 | KE-004 | 6 kW generator, half-load figures → 10 h from 15 L | ✅ |
 | KE-005 | Same EV inputs in both calculators → same cost | ✅ |
 | KE-006 | All 14 parishes at checkout | ✅ |
-| KE-007 | Failed station request ≠ zero stations | ⬜ |
-| KE-008 | Failed booking load → working callback | ⬜ |
-| KE-009 | Failed installer load → fallback and retry | ⬜ |
+| KE-007 | Failed station request ≠ zero stations | ✅ |
+| KE-008 | Failed booking load → working callback | ✅ |
+| KE-009 | Failed installer load → fallback and retry | ✅ |
 | KE-010 | Category prices match inventory | ✅ |
 | KE-011 | Variant change → right price, stock and specs | ⬜ |
 | KE-012 | Battery with too little output → unsupported-load warning | ✅ |

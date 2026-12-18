@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import ServiceStatusBadge from '@/components/ServiceStatusBadge'
 import { Sparkles, ClipboardList, FileText, Stamp, Wrench, BadgeCheck, KeyRound, Activity, ArrowRight, CircleAlert } from 'lucide-react'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
@@ -124,6 +125,7 @@ export default function GoingSolarPage() {
           <div className="ke-gs-over">GOING SOLAR IN JAMAICA</div>
           <h1>From your bill to a working system.</h1>
           <p>Eight steps, from a design you can see online to a certified, hurricane-ready system you know how to look after.</p>
+          <p style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 13 }}>Kingston Energies installation: <ServiceStatusBadge id="solar_install" explain /></p>
           <Link href="/solar/design" className="ke-gs-cta">
             Design your system <ArrowRight size={16} aria-hidden />
           </Link>

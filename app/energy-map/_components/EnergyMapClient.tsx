@@ -63,7 +63,7 @@ interface Station {
   googlePlaceId?: string | null
 }
 interface Coverage {
-  verifiedLocations: number
+  verifiedLocations: number | null
   parishes: { parish: string; name: string; state: CoverageState; reviewedAt: string | null }[]
   lastReviewedAt: string | null
   statement: string
@@ -113,6 +113,9 @@ export default function EnergyMapClient() {
   const [stations, setStations] = useState<Station[]>([])
   const [coverage, setCoverage] = useState<Coverage | null>(null)
   const [loadError, setLoadError] = useState(false)
+  /** Set when we're showing something other than the live registry: the server's last-known list, or this browser's last good copy. */
+  const [degraded, setDegraded] = useState<{ kind: 'server_list' | 'browser_cache'; note: string } | null>(null)
+  const [reloadKey, setReloadKey] = useState(0)
   const [loading, setLoading] = useState(true)
   const [parish, setParish] = useState('')
   const [connector, setConnector] = useState('')
@@ -155,16 +158,39 @@ export default function EnergyMapClient() {
     if (minKw) qs.set('minKw', minKw)
     if (publicOnly) qs.set('access', 'public')
     setLoading(true)
+    const unfiltered = qs.toString() === ''
+    const CACHE = 'ke-map-stations-v1'
+    // Loading → live / last-known list / this browser's last good copy / failed (audit §24.3).
     fetch(`/api/map/stations?${qs}`)
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d) => {
         setStations(d.stations)
         setCoverage(d.coverage)
         setLoadError(false)
+        if (d.degraded) {
+          setDegraded({ kind: 'server_list', note: d.degraded.note })
+        } else {
+          setDegraded(null)
+          if (unfiltered) {
+            try { localStorage.setItem(CACHE, JSON.stringify({ savedAt: new Date().toISOString(), stations: d.stations, coverage: d.coverage })) } catch { /* storage off */ }
+          }
+        }
       })
-      .catch(() => setLoadError(true))
+      .catch(() => {
+        let cached: { savedAt: string; stations: Station[]; coverage: Coverage } | null = null
+        try { cached = JSON.parse(localStorage.getItem(CACHE) ?? 'null') } catch { cached = null }
+        if (cached?.stations?.length) {
+          setStations(parish ? cached.stations.filter((x) => x.parish === parish) : cached.stations)
+          setCoverage(cached.coverage)
+          setDegraded({ kind: 'browser_cache', note: `Showing the list as this browser last saw it, on ${new Date(cached.savedAt).toLocaleString('en-JM', { dateStyle: 'medium', timeStyle: 'short' })}. Charger status may have changed since.` })
+          setLoadError(false)
+        } else {
+          setStations([])
+          setLoadError(true)
+        }
+      })
       .finally(() => setLoading(false))
-  }, [parish, connector, current, minKw, publicOnly])
+  }, [parish, connector, current, minKw, publicOnly, reloadKey])
 
   const connectorOptions = useMemo(() => [...new Set(stations.flatMap((s) => s.connectorGroups.map((g) => g.connectorType)))].sort(), [stations])
   const sorted = useMemo(() => {
@@ -318,8 +344,12 @@ export default function EnergyMapClient() {
       <section style={{ ...card, display: 'grid', gap: 10 }} aria-labelledby="coverage-title">
         <h2 id="coverage-title" style={h2}>What this map covers</h2>
         <p style={{ ...muted, margin: 0 }}>
-          <strong style={{ color: '#fff' }}>{coverage?.verifiedLocations ?? 0}</strong> verified location{coverage?.verifiedLocations === 1 ? '' : 's'}.{' '}
-          {coverage?.statement ?? ''} {coverage?.lastReviewedAt ? `Last coverage review: ${new Date(coverage.lastReviewedAt).toLocaleDateString('en-JM')}.` : 'Parish coverage reviews have not started yet.'}
+          {coverage?.verifiedLocations == null ? (
+            <><strong style={{ color: '#fff' }}>Live count unavailable</strong> — the station registry can’t be reached right now.{' '}</>
+          ) : (
+            <><strong style={{ color: '#fff' }}>{coverage.verifiedLocations}</strong> verified location{coverage.verifiedLocations === 1 ? '' : 's'}.{' '}</>
+          )}
+          {coverage?.verifiedLocations == null ? '' : coverage?.statement ?? ''} {coverage?.lastReviewedAt ? `Last coverage review: ${new Date(coverage.lastReviewedAt).toLocaleDateString('en-JM')}.` : 'Parish coverage reviews have not started yet.'}
         </p>
         {coverage && (
           <details>
@@ -337,9 +367,22 @@ export default function EnergyMapClient() {
 
       {/* Registry list */}
       <section aria-labelledby="list-title" style={{ display: 'grid', gap: 12 }}>
-        <h2 id="list-title" style={h2}>Verified locations</h2>
+        <h2 id="list-title" style={h2}>{degraded ? 'Last-known locations' : 'Verified locations'}</h2>
         {loading && <p style={muted}>Loading…</p>}
-        {loadError && <p role="alert" style={muted}>Locations could not be loaded. Please try again.</p>}
+        {degraded && (
+          <div role="status" data-testid="map-degraded" style={{ ...card, borderColor: '#f4b942', display: 'grid', gap: 8 }}>
+            <strong style={{ color: '#f4b942' }}>Live station data is unavailable right now</strong>
+            <p style={{ ...muted, margin: 0 }}>{degraded.note} Every charger is shown as “status unknown” — call ahead or check the operator’s app before you drive there.</p>
+            <button type="button" onClick={() => setReloadKey((k) => k + 1)} style={{ justifySelf: 'start', background: 'none', border: '1px solid var(--ke-green-400)', color: 'var(--ke-green-400)', borderRadius: 999, padding: '6px 14px', fontWeight: 600, cursor: 'pointer' }}>Try again</button>
+          </div>
+        )}
+        {loadError && (
+          <div role="alert" data-testid="map-error" style={{ ...card, display: 'grid', gap: 8 }}>
+            <strong style={{ color: '#fff' }}>We couldn’t load charging locations</strong>
+            <p style={{ ...muted, margin: 0 }}>This is a problem on our side — it doesn’t mean there are no chargers. Try again in a moment, or use the Google map tab above to search for “EV charging” near you.</p>
+            <button type="button" onClick={() => setReloadKey((k) => k + 1)} style={{ justifySelf: 'start', background: 'none', border: '1px solid var(--ke-green-400)', color: 'var(--ke-green-400)', borderRadius: 999, padding: '6px 14px', fontWeight: 600, cursor: 'pointer' }}>Try again</button>
+          </div>
+        )}
         {!loading && !loadError && sorted.length === 0 && (
           <p style={{ ...card, ...muted, margin: 0 }}>
             No verified locations match{parish || connector || current || minKw ? ' these filters' : ' yet'}. We only list chargers we have confirmed from a named source, so this does not mean there are none — if you know one, tell us above.
@@ -406,9 +449,11 @@ export default function EnergyMapClient() {
               <a href={directionsUrl(s.lat, s.lng)} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--ke-green-400)', fontWeight: 600, fontSize: 14 }}>
                 <Navigation size={14} aria-hidden /> Directions
               </a>
-              <Link href={`/energy-map/station/${stationSlug(s)}`} style={{ color: 'var(--ke-green-400)', fontWeight: 600, fontSize: 14 }}>
-                Station page
-              </Link>
+              {!s.id.startsWith('fallback-') && (
+                <Link href={`/energy-map/station/${stationSlug(s)}`} style={{ color: 'var(--ke-green-400)', fontWeight: 600, fontSize: 14 }}>
+                  Station page
+                </Link>
+              )}
               {s.operator?.website && (
                 <a href={s.operator.website} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ke-green-400)', fontWeight: 600, fontSize: 14 }}>
                   Operator site

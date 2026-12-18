@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import ServiceStatusBadge from '@/components/ServiceStatusBadge'
+import { canOrder } from '@/lib/serviceStatus'
 import { Receipt, Landmark, Activity, MapPin, CloudLightning, Tractor, ArrowRight } from 'lucide-react'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
@@ -77,7 +79,7 @@ const PANELS: Panel[] = [
     position: '40% center',
     title: 'Built for hurricane season',
     line: 'Racking rated for the wind, coastal-grade hardware, and a plan for before and after the storm.',
-    primary: { href: '/guides/going-solar', label: 'How we install' },
+    primary: { href: '/guides/going-solar', label: canOrder('solar_install') ? 'How we install' : 'How a good install works' },
     secondary: { href: '/solar/health', label: 'Check my system' },
   },
 ]
@@ -110,7 +112,11 @@ export default function EnergyHome() {
           <div className="ke-en-copy">
             <div className="ke-en-over">KINGSTON ENERGIES · SOLAR &amp; ENERGY</div>
             <h1 id="en-hero">Power that stays on.</h1>
-            <p>Solar, battery backup and EV charging for Jamaican homes — designed online from your JPS bill, then surveyed, installed, inspected and tracked step by step.</p>
+            <p>{canOrder('solar_install') ? 'Solar, battery backup and EV charging for Jamaican homes — designed online from your JPS bill, then surveyed, installed, inspected and tracked step by step.' : 'Solar, battery backup and EV charging for Jamaican homes. Design your system online from your JPS bill today, free; installation opens soon — register your interest and you’ll hear first.'}</p>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '0 0 14px' }}>
+              <ServiceStatusBadge id="solar_design_tool" />
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'rgba(234,242,236,.8)', fontSize: 12.5 }}>Installation: <ServiceStatusBadge id="solar_install" /></span>
+            </div>
             <div className="ke-en-ctas">
               <Link href="/solar/design" className="ke-en-btn">Design your system</Link>
               <Link href="/guides/going-solar" className="ke-en-btn ghost">How it works</Link>

@@ -1,5 +1,6 @@
 'use client'
 
+import { serviceLabel } from '@/lib/serviceStatus'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowRight, Check, Plus, Minus, ChevronDown, ChevronUp } from 'lucide-react'
@@ -13,7 +14,7 @@ import { CATALOG, CATEGORY_PILLS, fmt } from '@/lib/catalog'
 
 const breadcrumbs = buildBreadcrumbs([{ name: 'Home', path: '/' }, { name: 'Contact' }])
 
-const SHOPPING_FOR = ['Myself', 'My business', 'A bulk order', 'Solar (early access)']
+const SHOPPING_FOR = ['Myself', 'My business', 'A bulk order', `Solar (${serviceLabel('solar_install').toLowerCase()})`]
 const INTERESTS = ['Power banks', 'Chargers & cables', 'Accessories', 'Solar: join the waitlist']
 const TIMEFRAMES = ['This week', 'This month', 'Just browsing']
 const STEP_LABELS = ['Step 1 of 3: What you need', 'Step 2 of 3: Where & when', 'Step 3 of 3: Your details']

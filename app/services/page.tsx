@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { SERVICES as SERVICE_STATUS, serviceLabel, canOrder } from '@/lib/serviceStatus'
 import { ArrowRight, BatteryCharging, Plug, Package, ShieldCheck, Building2, Sun, ZapOff } from 'lucide-react'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
@@ -74,11 +75,13 @@ const SERVICES: Service[] = [
   },
   {
     icon: Sun,
-    title: 'Solar: early access',
-    body: 'Solar-ready power stations and home storage are next on our roadmap. Join the waitlist to be first when clean generation goes live.',
-    href: '/contact',
-    cta: 'Join the waitlist',
-    badge: 'COMING SOON',
+    title: 'Solar installation',
+    body: canOrder('solar_install')
+      ? 'Design your system online, then we survey, quote every line, install and arrange the inspection.'
+      : 'Design your system online today with our free tools. Installation isn’t on sale yet — register your interest and we’ll contact you first.',
+    href: canOrder('solar_install') ? '/solar/design' : '/contact?for=solar',
+    cta: SERVICE_STATUS.solar_install.cta,
+    badge: serviceLabel('solar_install').toUpperCase(),
   },
 ]
 

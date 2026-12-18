@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { PARISHES, isParishId, type CoverageState } from '@/lib/map/parishes'
-import { loadPublicStations } from '@/lib/map/publicStations.server'
+import { loadPublicStations, type PublicStation } from '@/lib/map/publicStations.server'
+import { fallbackStations, FALLBACK_NOTE, FALLBACK_LIST_DATE } from '@/lib/map/fallbackStations'
 
 /**
  * GET /api/map/stations — published registry stations with source metadata
@@ -20,10 +21,21 @@ export async function GET(request: Request) {
   const access = url.searchParams.get('access')
   const includeUnknown = url.searchParams.get('includeUnknown') !== '0'
 
-  const [stations, coverage] = await Promise.all([
-    loadPublicStations({ ...(parish && isParishId(parish) ? { parish } : {}), ...(access ? { access: access === 'public' ? { in: ['public', 'unknown'] } : access } : {}) }),
-    prisma.mapCoverageReview.findMany(),
-  ])
+  // If the registry can't be read, answer with the last-known list, clearly
+  // marked — never an empty list that reads as "no chargers in Jamaica".
+  let degraded: { reason: 'registry_unavailable'; note: string; listDate: string } | null = null
+  let stations: PublicStation[]
+  let coverage: Awaited<ReturnType<typeof prisma.mapCoverageReview.findMany>> = []
+  try {
+    ;[stations, coverage] = await Promise.all([
+      loadPublicStations({ ...(parish && isParishId(parish) ? { parish } : {}), ...(access ? { access: access === 'public' ? { in: ['public', 'unknown'] } : access } : {}) }),
+      prisma.mapCoverageReview.findMany(),
+    ])
+  } catch (err) {
+    console.error('[map] registry unavailable, serving last-known list:', err)
+    degraded = { reason: 'registry_unavailable', note: FALLBACK_NOTE, listDate: FALLBACK_LIST_DATE }
+    stations = fallbackStations().filter((s) => !parish || s.parish === parish)
+  }
   const result = stations
     .filter((s) => {
       const keep = (vals: (string | number | null)[], test: (v: string | number) => boolean) =>
@@ -38,8 +50,9 @@ export async function GET(request: Request) {
   return NextResponse.json(
     {
       stations: result,
+      degraded,
       coverage: {
-        verifiedLocations: stations.filter((s) => !s.closed).length,
+        verifiedLocations: degraded ? null : stations.filter((s) => !s.closed).length,
         parishes: PARISHES.map((p) => {
           const c = byParish.get(p.id)
           return { parish: p.id, name: p.name, state: (c?.state ?? 'unreviewed') as CoverageState, reviewedAt: c?.reviewedAt ?? null, sourcesReviewed: c?.sourcesReviewed ?? [] }
@@ -48,6 +61,6 @@ export async function GET(request: Request) {
         statement: 'Locations we have verified from named sources. This is not a complete census of every charger in Jamaica.',
       },
     },
-    { headers: { 'Cache-Control': 'public, max-age=60' } },
+    { headers: { 'Cache-Control': degraded ? 'no-store' : 'public, max-age=60' } },
   )
 }

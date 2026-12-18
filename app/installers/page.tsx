@@ -7,6 +7,9 @@ import { buildBreadcrumbs } from '@/lib/structuredData'
 import { prisma } from '@/lib/prisma'
 import { publishProblem } from '@/lib/installers'
 import { PARISHES } from '@/lib/map/parishes'
+import CallbackRequest from '@/components/CallbackRequest'
+
+const INSTALL_SERVICES = ['Solar system', 'Battery backup', 'EV home charger', 'Electrical inspection', 'Something else']
 
 export const metadata = {
   title: 'Licensed solar and electrical installers in Jamaica',
@@ -56,9 +59,22 @@ export default async function InstallersPage({ searchParams }: { searchParams: P
             </form>
           )}
           {rows === null ? (
-            <p className="ke-in-empty">The directory can’t be loaded right now.</p>
+            <CallbackRequest
+              context="installers"
+              title="The installer directory can’t load right now"
+              reason="This is a problem on our side, not a sign there are no installers. Try again in a moment — or leave your number and we’ll put you in touch with a licensed installer for your parish."
+              services={INSTALL_SERVICES}
+              parish={parish}
+              retryHref="/installers"
+            />
           ) : listed.length === 0 ? (
-            <p className="ke-in-empty">We’re checking installers’ licences now — the first listings will appear here soon. Need help today? <Link href="/book">Book a visit</Link> or <Link href="/contact">contact us</Link>.</p>
+            <CallbackRequest
+              context="installers"
+              title="No installers are listed yet"
+              reason="We only list installers once we’ve seen their electrical licence, and we’re still checking the first ones. Until then, tell us what you need and we’ll connect you with a licensed installer ourselves."
+              services={INSTALL_SERVICES}
+              parish={parish}
+            />
           ) : shown.length === 0 ? (
             <p className="ke-in-empty">No listed installer matches that filter yet.</p>
           ) : (

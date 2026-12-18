@@ -97,5 +97,12 @@
  *   outgoings by year); maintenance and battery replacement only as
  *   entered; payback, discounted payback and NPV at the visitor's discount
  *   rate; IRR by bisection; sensitivity at −2/0/+3/+6% a year.
+ * 1.17.0 (2026-12-18) — EV comparison extras: optional hybrid (L/100 km
+ *   at the same pump price); solar-surplus share of home charging valued
+ *   at what the surplus would otherwise earn (0 without net billing);
+ *   ownershipComparison() over N years — servicing, insurance, tyres,
+ *   purchase and resale only as entered, and a saving counts an item only
+ *   when it's entered for both cars, so energy and ownership savings stay
+ *   apart.
  */
-export const CALC_ENGINE_VERSION = '1.16.0'
+export const CALC_ENGINE_VERSION = '1.17.0'

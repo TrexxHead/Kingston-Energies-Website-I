@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { card, label, input, muted, h2, fmt } from '@/app/my-energy/_components/ui'
-import { evCostComparison } from '@/lib/energy/engine/ev'
+import { evCostComparison, type EvCostInput } from '@/lib/energy/engine/ev'
+import EvOwnership from './EvOwnership'
 import { weeklyToYearly } from '@/lib/energy/engine/units'
 import { useActiveRecord } from '@/lib/refdata/useRefData'
 import { tariffFromPublic, type PublicRecord } from '@/lib/refdata/types'
@@ -45,6 +46,9 @@ export default function EvCostCalculator() {
   const [ownPublic, setOwnPublic] = useState('')
   const [premium, setPremium] = useState('')
   const [when, setWhen] = useState('std')
+  const [hybridL, setHybridL] = useState('')
+  const [solarPct, setSolarPct] = useState('')
+  const [solarValue, setSolarValue] = useState('')
 
   // My Garage: an EV fills the electric side; a hybrid fills the petrol side (your hybrid vs an EV).
   const { vehicles, vehicle, setPick } = useMyVehicle()
@@ -74,10 +78,9 @@ export default function EvCostCalculator() {
   const publicPrice = num(ownPublic) ?? timeChoice?.price ?? undefined
   const tariff = tariffRec ? tariffFromPublic(tariffRec) : undefined
 
-  const result = useMemo(
-    () =>
-      evCostComparison({
-        kmPerYear: weeklyToYearly(num(kmPerWeek) ?? 0),
+  const calcInput = useMemo(
+    (): EvCostInput => ({
+      kmPerYear: weeklyToYearly(num(kmPerWeek) ?? 0),
         petrolLPer100km: num(lPer100) ?? 0,
         petrolPricePerL: petrolPrice ?? 0,
         evKwhPer100km: num(kwhPer100) ?? 0,
@@ -87,10 +90,14 @@ export default function EvCostCalculator() {
         homePricePerKwh: num(homePrice),
         publicPricePerKwh: publicPrice,
         purchasePremium: num(premium),
+        hybridLPer100km: num(hybridL),
+        solarShare: Math.min(100, Math.max(0, num(solarPct) ?? 0)) / 100,
+        solarValuePerKwh: num(solarValue) ?? 0,
         onDate: new Date().toISOString().slice(0, 10),
       }),
-    [kmPerWeek, lPer100, petrolPrice, kwhPer100, homePct, household, tariff, homePrice, publicPrice, premium],
+    [kmPerWeek, lPer100, petrolPrice, kwhPer100, homePct, household, tariff, homePrice, publicPrice, premium, hybridL, solarPct, solarValue],
   )
+  const result = useMemo(() => evCostComparison(calcInput), [calcInput])
   const homeShare = num(homePct) ?? 0
 
   const field = (id: string, text: string, value: string, set: (v: string) => void, hint?: string) => (
@@ -125,6 +132,7 @@ export default function EvCostCalculator() {
             <input aria-label="Your own pump price, J$ per litre" style={input} inputMode="decimal" placeholder={pumpGrades.length ? 'Or type the price you pay' : 'Price you pay at the pump'} value={ownPetrol} onChange={(e) => setOwnPetrol(e.target.value.replace(/[^\d.,]/g, ''))} />
             {fuel && pumpGrades.length > 0 && <small style={{ ...muted, fontSize: 12 }}>{fuel.name} — {fuel.source.title}, read {fuel.source.retrievedAt}.</small>}
           </div>
+          {field('ev-hyb', 'Optional — a hybrid to compare: litres per 100 km', hybridL, setHybridL, 'e.g. 4–5.5 for a hybrid car')}
         </section>
 
         <section style={{ ...card, display: 'grid', gap: 12, alignContent: 'start' }} aria-labelledby="evc-title">
@@ -137,6 +145,14 @@ export default function EvCostCalculator() {
                 field('ev-house', 'Your home’s use without the EV (kWh / month)', household, setHousehold, 'From your JPS bill')
               ) : null}
               {(!tariff || !household.trim()) && field('ev-hprice', 'Or your home price (J$ per kWh)', homePrice, setHomePrice, tariff ? 'Optional if you entered your kWh' : 'Your bill total ÷ kWh')}
+              <details>
+                <summary style={{ cursor: 'pointer', color: 'var(--ke-green-400)', fontWeight: 600, fontSize: 14 }}>Have solar? Charge from midday surplus</summary>
+                <div style={{ display: 'grid', gap: 10, marginTop: 10 }}>
+                  {field('ev-solar', 'Share of home charging from solar surplus (%)', solarPct, setSolarPct, 'e.g. 50 if the car is home at midday')}
+                  {field('ev-solarv', 'What that surplus is otherwise worth (J$ per kWh)', solarValue, setSolarValue, '0 without a net-billing agreement')}
+                  <small style={{ ...muted, fontSize: 12 }}>Only surplus counts — power your home would otherwise send to the grid or waste once the battery is full. It needs the car home and plugged in while the sun is up.</small>
+                </div>
+              </details>
             </>
           )}
           {homeShare < 100 && (
@@ -187,6 +203,7 @@ export default function EvCostCalculator() {
             <div className="ke-ev-bars" role="img" aria-label={`Petrol ${money(result.value.petrolPerYear)} a year; EV ${money(result.value.evPerYear)} a year`}>
               {[
                 { k: 'Petrol', v: result.value.petrolPerYear, per: result.value.petrolPerKm, cls: 'is-petrol' },
+                ...(result.value.hybridPerYear != null ? [{ k: 'Hybrid', v: result.value.hybridPerYear, per: result.value.hybridPerKm ?? 0, cls: 'is-hybrid' }] : []),
                 { k: 'Electric', v: result.value.evPerYear, per: result.value.evPerKm, cls: 'is-ev' },
               ].map((b) => (
                 <div key={b.k} className="ke-ev-bar">
@@ -222,9 +239,20 @@ export default function EvCostCalculator() {
                 <li key={w}>{w}</li>
               ))}
             </ul>
+            {result.value.hybridPerYear != null && (
+              <p style={{ margin: 0, color: '#fff' }} data-testid="ev-hybrid-line">
+                A hybrid would cost about <strong>{money(result.value.hybridPerYear)}</strong> a year in petrol — {money(result.value.petrolPerYear - result.value.hybridPerYear)} less than the petrol car and {money(Math.abs(result.value.hybridPerYear - result.value.evPerYear))} {result.value.hybridPerYear >= result.value.evPerYear ? 'more' : 'less'} than the EV.
+              </p>
+            )}
+            {result.value.homeCostWithoutSolar > result.value.homeCostPerYear && (
+              <p style={{ margin: 0, color: '#fff' }} data-testid="ev-solar-line">
+                Charging from solar surplus takes home charging from {money(result.value.homeCostWithoutSolar)} to <strong>{money(result.value.homeCostPerYear)}</strong> a year.
+              </p>
+            )}
           </>
         )}
       </section>
+      {result.ok && <EvOwnership base={calcInput} result={result.value} />}
     </div>
   )
 }
@@ -238,6 +266,12 @@ const CSS = `
 .ke-ev-bar__track i{display:block;height:100%;border-radius:0 4px 4px 0}
 .ke-ev-bar__track i.is-petrol{background:var(--ke-sun-300)}
 .ke-ev-bar__track i.is-ev{background:var(--ke-green-400)}
+.ke-ev-bar__track i.is-hybrid{background:repeating-linear-gradient(45deg,var(--ke-sun-300) 0 6px,var(--ke-green-400) 6px 12px)}
+.ke-ev-table{width:100%;border-collapse:collapse;font-size:13.5px;color:var(--ke-dark-text)}
+.ke-ev-table th,.ke-ev-table td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--ke-dark-hairline);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ke-ev-table thead th{color:#fff;font-weight:600}
+.ke-ev-table tr[aria-current=true] th,.ke-ev-table tr[aria-current=true] td{color:#fff;font-weight:600}
+.ke-ev-table tr.is-total th,.ke-ev-table tr.is-total td{color:#fff;font-weight:700}
 .ke-ev-bar__value{font-variant-numeric:tabular-nums;color:#fff;font-weight:700;font-size:15px;white-space:nowrap}
 .ke-ev-bar__value small{font-weight:500;color:var(--ke-dark-text-muted);font-size:12.5px}
 @media (max-width:600px){.ke-ev-bar{grid-template-columns:64px 1fr}.ke-ev-bar__value{grid-column:2}}

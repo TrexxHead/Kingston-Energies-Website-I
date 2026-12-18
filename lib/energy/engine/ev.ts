@@ -42,6 +42,12 @@ export interface EvCostInput {
   /** Optional overrides of the default charging efficiencies (more than 0.5, at most 1). */
   homeEfficiency?: number
   publicEfficiency?: number
+  /** Optional hybrid (HEV) for a three-way comparison, L per 100 km at the same pump price. */
+  hybridLPer100km?: number
+  /** Share of HOME charging met by solar surplus (0–1), valued at solarValuePerKwh instead of the tariff. */
+  solarShare?: number
+  /** What that surplus is otherwise worth, J$/kWh (0 if it can't be sold to JPS). */
+  solarValuePerKwh?: number
   onDate: string
 }
 
@@ -57,6 +63,11 @@ export interface EvCostResult {
   /** Energy the car itself uses per year (before charging losses). */
   batteryKwhPerYear: number
   paybackYears: number | null
+  hybridPerYear: number | null
+  hybridPerKm: number | null
+  /** Home charging a year at the grid price alone, before any solar surplus. */
+  homeCostWithoutSolar: number
+  homeCostPerYear: number
 }
 
 /**
@@ -176,8 +187,16 @@ export function evCostComparison(i: EvCostInput): CalcResult<EvCostResult> {
   const home = homeChargingCost({ homeKwhPerYear: homeKwh, householdMonthlyKwh: i.householdMonthlyKwh, tariff: i.tariff, homePricePerKwh: i.homePricePerKwh, onDate: i.onDate })
   if (!home.ok) return home
   assumptions.push(...home.assumptions)
-  const homeCost = home.value.perYear
-  const homePrice = home.value.pricePerKwh
+  const share = Math.min(1, Math.max(0, i.solarShare ?? 0))
+  const solarValue = isNonNegative(i.solarValuePerKwh) ? i.solarValuePerKwh : 0
+  if (share > 0 && homeKwh > 0)
+    assumptions.push({
+      id: 'ev.solar_surplus',
+      description: `${Math.round(share * 100)}% of home charging uses midday solar surplus, valued at J$${solarValue.toFixed(2)}/kWh — what it would otherwise earn${solarValue === 0 ? ' (nothing without a net-billing agreement)' : ''}. Needs the car at home and plugged in while the sun is up.`,
+      value: share,
+    })
+  const homeCost = home.value.perYear * (1 - share) + homeKwh * share * solarValue
+  const homePrice = homeKwh > 0 ? homeCost / homeKwh : home.value.pricePerKwh
   let publicCost = 0
   if (publicKwh > 0) {
     if (!isNonNegative(i.publicPricePerKwh)) return refuse('missing_input', ['publicPricePerKwh'], 'Enter a public charging price, or set home charging to 100%.')
@@ -185,6 +204,7 @@ export function evCostComparison(i: EvCostInput): CalcResult<EvCostResult> {
   }
 
   const petrolPerYear = (i.kmPerYear / 100) * i.petrolLPer100km * i.petrolPricePerL
+  const hybridPerYear = isPositive(i.hybridLPer100km) && i.hybridLPer100km <= 40 ? (i.kmPerYear / 100) * i.hybridLPer100km * i.petrolPricePerL : null
   const evPerYear = homeCost + publicCost
   const saving = petrolPerYear - evPerYear
   const payback = isPositive(i.purchasePremium) && saving > 0 ? i.purchasePremium / saving : null
@@ -202,6 +222,10 @@ export function evCostComparison(i: EvCostInput): CalcResult<EvCostResult> {
       homePricePerKwh: homePrice,
       batteryKwhPerYear: energy.value.battery.perYear,
       paybackYears: payback,
+      hybridPerYear,
+      hybridPerKm: hybridPerYear == null ? null : hybridPerYear / i.kmPerYear,
+      homeCostWithoutSolar: home.value.perYear,
+      homeCostPerYear: homeCost,
     },
     basis: 'customer_entered',
     assumptions,

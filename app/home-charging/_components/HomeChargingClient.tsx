@@ -97,7 +97,7 @@ export default function HomeChargingClient() {
             <p style={{ ...muted, margin: 0 }}>{tariff ? 'Enter your monthly kWh to see what charging adds.' : 'Enter your price per kWh to see what charging adds — we don’t guess tariffs.'}</p>
           )}
           <p style={{ ...muted, margin: 0, fontSize: 12.5 }}>
-            <Sun size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> Charging at midday from your own panels can cut what you buy from JPS — but only from power your panels make beyond what the house is using, the panels themselves aren’t free, and power you’d otherwise export may have earned a credit. <Link href="/solar" style={{ color: 'var(--ke-green-400)' }}>Size solar with your car included</Link>.
+            <Sun size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> Charging at midday from your own panels can cut what you buy from JPS — but only from power your panels make beyond what the house is using, the panels themselves aren’t free, and power you’d otherwise export may have earned a credit. <Link href="/solar" style={{ color: 'var(--ke-green-400)' }}>Size solar with your car included</Link>. Or price a <Link href="/ev-costs" style={{ color: 'var(--ke-green-400)' }}>solar-surplus charging scenario</Link>.
           </p>
         </section>
 

@@ -194,16 +194,16 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 | 14.3 | Charging losses the same in both tools | ✅ | |
 | 14.4 | Standard weekly/monthly/annual conversion | ✅ | |
 | 14.5 | Separate home and public charging efficiency | ✅ | |
-| 14.6 | Hybrid comparison | ⬜ | |
-| 14.7 | Optional servicing, insurance, tyres and resale | ⬜ | |
-| 14.8 | Annual-distance sensitivity | ⬜ | |
-| 14.9 | Multi-year ownership; energy savings vs ownership savings | ⬜ | |
+| 14.6 | Hybrid comparison | ✅ | Optional hybrid L/100 km on /ev-costs: third bar, a line vs petrol and EV, and its own column in the distance and ownership tables. |
+| 14.7 | Optional servicing, insurance, tyres and resale | ✅ | Purchase, servicing, insurance, tyres and resale per car — only as entered; blanks listed. |
+| 14.8 | Annual-distance sensitivity | ✅ | Distance table at ½, ¾, 1, 1½ and 2 × your km (petrol / hybrid / EV / saving). |
+| 14.9 | Multi-year ownership; energy savings vs ownership savings | ✅ | Engine 1.17.0 ownershipComparison(): N years; energy saving shown separately from ownership saving, which counts an item only when both cars have it. |
 | 15.1 | Charging efficiency field; wall kWh and car kWh shown | ✅ | |
 | 15.2 | Allow for other household load at the same time | ✅ | |
 | 15.3 | Overnight hours available vs hours needed | ➖ | Exists; checked. |
 | 15.4 | "Fast enough" kept apart from "electrically suitable"; say when an electrician is needed | ✅ | |
 | 15.5 | Qualify "solar charging costs nothing" (equipment cost, surplus, export credit) | ✅ | |
-| 15.6 | Solar-surplus charging scenario | ⬜ | |
+| 15.6 | Solar-surplus charging scenario | ✅ | Share of home charging from solar surplus, valued at what the surplus would otherwise earn (0 without net billing); linked from /home-charging. |
 
 ## §16 My Garage
 | ID | Item | Status | Notes |

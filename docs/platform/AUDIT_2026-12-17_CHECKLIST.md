@@ -270,11 +270,11 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 ## §22 Assistant (Jordyn)
 | ID | Item | Status | Notes |
 |---|---|---|---|
-| 22.1 | Uses the same product, inventory and calculation services as the site (tools) | ⬜ | Check current tool use. |
-| 22.2 | Never invents availability, tariffs, specs or results | ⬜ | Prompt and tools. |
-| 22.3 | Asks for appliance and battery specs before answering "will it run my fridge" | ⬜ | |
-| 22.4 | Authorised order status, support requests, warranty, human handover | 🟡 | Check. |
-| 22.5 | Discoverability and positioning | ⬜ | Covered by 4.5. |
+| 22.1 | Uses the same product, inventory and calculation services as the site (tools) | ✅ | Tools: search_products reads the live shop (getShopProducts: DB price/sale/stock), backup_runtime_check runs the energy engine (runtime, continuous and surge checks), my_orders reads the signed-in customer's orders. The static catalogue was removed from the prompt. |
+| 22.2 | Never invents availability, tariffs, specs or results | ✅ | Prompt: never invent prices, stock, specs, tariffs, availability or results; unlisted specs stay unknown, unconfirmed stock is labelled. The no-key fallback no longer quotes stored prices. |
+| 22.3 | Asks for appliance and battery specs before answering "will it run my fridge" | ✅ | Runtime tool returns what to ask (label watts, start-up watts for motors, capacity, continuous output) instead of an answer; checks are reported before hours, which are given as a range. |
+| 22.4 | Authorised order status, support requests, warranty, human handover | ✅ | Order status only via my_orders for the signed-in account (guests go to /track); request_human saves a Lead after the customer gives name and phone and agrees; warranty and faults are offered a person. |
+| 22.5 | Discoverability and positioning | ➖ | Covered by 4.5 (placement, ✅) and the nav/footer links. |
 
 ## §23 UI/UX and visual design
 | ID | Item | Status | Notes |

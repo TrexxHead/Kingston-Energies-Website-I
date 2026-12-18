@@ -1,8 +1,11 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight, RotateCcw, Mail, Check } from 'lucide-react'
+import { ArrowRight, RotateCcw, Mail, Check, AlertTriangle } from 'lucide-react'
+import type { ShopProduct } from '@/lib/catalog'
+import { fmt } from '@/lib/catalog'
+import { DEVICES, recommend, type Answers, type DeviceId, type Duration, type Goal } from '@/lib/shop/recommend'
 
 const overline = {
   fontFamily: 'var(--font-mono)',
@@ -11,71 +14,58 @@ const overline = {
   color: 'var(--ke-green-400)',
 } as const
 
-interface Need {
-  id: string
-  label: string
-  category: 'powerbanks' | 'chargers' | 'stations'
-  result: { title: string; body: string }
-}
-
-const NEEDS: Need[] = [
-  {
-    id: 'phone',
-    label: 'My phone dies before the day is out',
-    category: 'powerbanks',
-    result: {
-      title: 'A power bank',
-      body: 'A slim everyday power bank covers a phone (or two) for a full extra day. Go bigger capacity if you\'re also charging a tablet.',
-    },
-  },
-  {
-    id: 'fast',
-    label: 'I need to charge multiple devices, fast',
-    category: 'chargers',
-    result: {
-      title: 'A GaN charger + cables',
-      body: 'A compact multi-port GaN wall charger with the right cables gets a phone, tablet and laptop all charging fast from one outlet.',
-    },
-  },
-  {
-    id: 'outage',
-    label: 'The power goes out and I want backup',
-    category: 'stations',
-    result: {
-      title: 'A power station',
-      body: 'A power station keeps the essentials — Wi-Fi, lighting, a laptop, a CPAP — running through an outage, from a wall-outlet charge.',
-    },
-  },
-  {
-    id: 'offgrid',
-    label: 'I want off-grid or solar backup',
-    category: 'stations',
-    result: {
-      title: 'A power station + solar panel',
-      body: 'Pair a power station with a foldable solar panel so it recharges without a wall outlet at all — built for longer or recurring outages.',
-    },
-  },
+const GOALS: { id: Goal; label: string; devices: DeviceId[] }[] = [
+  { id: 'phone', label: 'My phone dies before the day is out', devices: ['usbc_phone'] },
+  { id: 'fast', label: 'I need to charge my devices faster', devices: ['usbc_phone'] },
+  { id: 'outage', label: 'The power goes out and I want backup', devices: ['router', 'lights'] },
+  { id: 'offgrid', label: 'I want off-grid or solar backup', devices: ['router', 'lights'] },
 ]
 
-export default function Finder() {
-  const [pickedId, setPickedId] = useState<string | null>(null)
+const muted = { fontSize: 14, color: 'rgba(234,242,236,.68)', lineHeight: 1.55 } as const
+const qLabel = { display: 'block', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15, color: '#fff', margin: '0 0 8px' } as const
+const field = { border: 'none', padding: 0, margin: '0 0 22px', minWidth: 0 } as const
+
+function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onClick}
+      style={{
+        padding: '8px 13px', borderRadius: 999, cursor: 'pointer', fontSize: 13.5,
+        border: `1.5px solid ${on ? 'var(--ke-green-400)' : 'var(--ke-dark-hairline)'}`,
+        background: on ? 'rgba(95,184,74,.16)' : 'var(--ke-dark-card)', color: '#fff', fontWeight: on ? 600 : 400,
+      }}
+    >
+      {children}
+    </button>
+  )
+}
+
+export default function Finder({ products }: { products: ShopProduct[] }) {
+  const [step, setStep] = useState<'goal' | 'details' | 'result'>('goal')
+  const [a, setA] = useState<Answers>({ goal: 'phone', devices: ['usbc_phone'], atOnce: 1, duration: 'day', portable: true, budget: null, fast: false, emergency: false, needAc: 'unsure', hasSolar: 'none' })
+  const [budgetText, setBudgetText] = useState('')
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
-  const picked = NEEDS.find((n) => n.id === pickedId) ?? null
+  const set = (patch: Partial<Answers>) => setA((x) => ({ ...x, ...patch }))
+  const toggleDevice = (d: DeviceId) => set({ devices: a.devices.includes(d) ? a.devices.filter((x) => x !== d) : [...a.devices, d] })
+  const result = useMemo(() => (step === 'result' ? recommend(a, products) : null), [step, a, products])
 
   async function emailMyResult() {
-    if (!email.trim() || !picked) return
+    if (!email.trim() || !result) return
     setSubmitting(true)
     try {
+      const summary = result.picks.length ? result.picks.map((p) => `${p.title}: ${p.product.name} (${fmt(p.product.price)})`).join('; ') : `No fit: ${result.noFit?.reason}`
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: 'Find my power visitor',
           email: email.trim(),
-          message: `Find my power result: ${picked.result.title} (need: "${picked.label}"). Please follow up with product suggestions.`,
+          message: `Find my power result. Need: ${GOALS.find((g) => g.id === a.goal)?.label}. Devices: ${a.devices.join(', ') || 'none given'}. ${summary}. Please follow up.`,
         }),
       })
       if (res.ok) setSent(true)
@@ -85,51 +75,24 @@ export default function Finder() {
   }
 
   return (
-    <section style={{ maxWidth: 720, margin: '0 auto', padding: '96px 32px 120px' }}>
+    <section style={{ maxWidth: 760, margin: '0 auto', padding: '96px 24px 120px' }}>
       <div style={overline}>FIND MY POWER</div>
-      <h1
-        style={{
-          fontFamily: 'var(--font-display)',
-          fontWeight: 800,
-          fontSize: 'clamp(34px,6vw,52px)',
-          lineHeight: 1.05,
-          letterSpacing: '-.03em',
-          color: '#fff',
-          margin: '18px 0 8px',
-        }}
-      >
-        {picked ? 'Here\'s what fits.' : 'What are you trying to solve?'}
+      <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(34px,6vw,52px)', lineHeight: 1.05, letterSpacing: '-.03em', color: '#fff', margin: '18px 0 8px' }}>
+        {step === 'goal' ? 'What are you trying to solve?' : step === 'details' ? 'A few details.' : result?.picks.length ? 'Here’s what fits.' : 'An honest answer.'}
       </h1>
 
-      {!picked && (
+      {step === 'goal' && (
         <>
-          <p style={{ fontSize: 16, lineHeight: 1.6, color: 'rgba(234,242,236,.68)', margin: '0 0 32px' }}>
-            Pick the one closest to your situation — takes about ten seconds.
-          </p>
+          <p style={{ ...muted, fontSize: 16, margin: '0 0 32px' }}>Pick the one closest to your situation — then a few quick details so we can match it to what we actually stock.</p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {NEEDS.map((n) => (
+            {GOALS.map((g) => (
               <button
-                key={n.id}
+                key={g.id}
                 type="button"
-                onClick={() => setPickedId(n.id)}
-                style={{
-                  textAlign: 'left',
-                  padding: '18px 22px',
-                  borderRadius: 16,
-                  border: '1.5px solid var(--ke-dark-hairline)',
-                  background: 'var(--ke-dark-card)',
-                  color: '#fff',
-                  fontFamily: 'var(--font-display)',
-                  fontWeight: 600,
-                  fontSize: 15.5,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  gap: 12,
-                }}
+                onClick={() => { set({ goal: g.id, devices: g.devices, needAc: g.id === 'outage' || g.id === 'offgrid' ? 'unsure' : 'no', portable: g.id === 'phone' || g.id === 'fast', emergency: g.id === 'outage' }); setStep('details') }}
+                style={{ textAlign: 'left', padding: '18px 22px', borderRadius: 16, border: '1.5px solid var(--ke-dark-hairline)', background: 'var(--ke-dark-card)', color: '#fff', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 15.5, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}
               >
-                {n.label}
+                {g.label}
                 <ArrowRight size={16} color="var(--ke-green-400)" style={{ flexShrink: 0 }} />
               </button>
             ))}
@@ -137,59 +100,126 @@ export default function Finder() {
         </>
       )}
 
-      {picked && (
-        <div>
-          <div style={{ background: 'var(--ke-dark-card)', border: '1px solid var(--ke-dark-hairline)', borderRadius: 20, padding: 28, marginTop: 8 }}>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 22, color: 'var(--ke-green-400)', margin: 0 }}>{picked.result.title}</h2>
-            <p style={{ fontSize: 15.5, lineHeight: 1.65, color: 'rgba(234,242,236,.72)', margin: '12px 0 24px' }}>{picked.result.body}</p>
-            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-              <Link href={`/shop?category=${picked.category}`} style={ctaPrimary}>
-                Shop {picked.result.title.toLowerCase()} <ArrowRight size={16} />
-              </Link>
-              <button type="button" onClick={() => setPickedId(null)} style={ctaGhost}>
-                <RotateCcw size={15} /> Start over
-              </button>
+      {step === 'details' && (
+        <form
+          data-testid="fmp-details"
+          onSubmit={(e) => { e.preventDefault(); const b = Number(budgetText.replace(/[^\d.]/g, '')); set({ budget: b > 0 ? b : null }); setStep('result') }}
+          style={{ marginTop: 18 }}
+        >
+          <p style={{ ...muted, margin: '0 0 22px' }}>Everything is optional — skip what you don’t know.</p>
+          <fieldset style={field}>
+            <legend style={qLabel}>What do you want to keep charged or running?</legend>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {DEVICES.map((d) => <Chip key={d.id} on={a.devices.includes(d.id)} onClick={() => toggleDevice(d.id)}>{d.label}</Chip>)}
             </div>
+          </fieldset>
+          <fieldset style={field}>
+            <legend style={qLabel}>How many need charging at the same time?</legend>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {([1, 2, 3] as const).map((n) => <Chip key={n} on={a.atOnce === n} onClick={() => set({ atOnce: n })}>{n === 3 ? '3 or more' : n}</Chip>)}
+            </div>
+          </fieldset>
+          <fieldset style={field}>
+            <legend style={qLabel}>How long do you usually go without power?</legend>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {([['hours', 'A few hours'], ['day', 'About a day'], ['days', 'Several days']] as [Duration, string][]).map(([id, l]) => <Chip key={id} on={a.duration === id} onClick={() => set({ duration: id })}>{l}</Chip>)}
+            </div>
+          </fieldset>
+          <fieldset style={field}>
+            <legend style={qLabel}>Carry it around, or keep it at home?</legend>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <Chip on={a.portable} onClick={() => set({ portable: true })}>Carry it</Chip>
+              <Chip on={!a.portable} onClick={() => set({ portable: false })}>Stays at home</Chip>
+            </div>
+          </fieldset>
+          <fieldset style={field}>
+            <legend style={qLabel}>Do you need a normal wall socket (AC) on it?</legend>
+            <div style={{ display: 'flex', gap: 8 }}>
+              {(['yes', 'no', 'unsure'] as const).map((v) => <Chip key={v} on={a.needAc === v} onClick={() => set({ needAc: v })}>{v === 'unsure' ? 'Not sure' : v === 'yes' ? 'Yes' : 'No'}</Chip>)}
+            </div>
+          </fieldset>
+          <fieldset style={field}>
+            <legend style={qLabel}>Anything else?</legend>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <Chip on={a.fast} onClick={() => set({ fast: !a.fast })}>Fast charging matters</Chip>
+              <Chip on={a.emergency} onClick={() => set({ emergency: !a.emergency })}>I’m preparing for emergencies</Chip>
+            </div>
+          </fieldset>
+          <fieldset style={field}>
+            <legend style={qLabel}>Do you already own a solar panel or battery?</legend>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {([['none', 'Neither'], ['panel', 'Solar panel'], ['battery', 'Battery / power station'], ['both', 'Both']] as const).map(([id, l]) => <Chip key={id} on={a.hasSolar === id} onClick={() => set({ hasSolar: id })}>{l}</Chip>)}
+            </div>
+          </fieldset>
+          <div style={field}>
+            <label htmlFor="fmp-budget" style={qLabel}>Maximum budget (J$)</label>
+            <input id="fmp-budget" inputMode="numeric" placeholder="Optional, e.g. 10,000" value={budgetText} onChange={(e) => setBudgetText(e.target.value)}
+              style={{ width: 220, padding: '11px 14px', borderRadius: 10, border: '1px solid rgba(255,255,255,.14)', background: 'rgba(255,255,255,.04)', color: '#fff', fontSize: 14 }} />
+          </div>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+            <button type="submit" style={{ ...ctaPrimary, border: 'none', cursor: 'pointer' }}>Show my options <ArrowRight size={16} /></button>
+            <button type="button" onClick={() => setStep('goal')} style={ctaGhost}><RotateCcw size={15} /> Back</button>
+          </div>
+        </form>
+      )}
+
+      {step === 'result' && result && (
+        <div data-testid="fmp-result" style={{ marginTop: 10 }}>
+          {result.noFit && (
+            <div data-testid="fmp-nofit" style={{ background: 'var(--ke-dark-card)', border: '1px solid rgba(247,148,30,.5)', borderRadius: 20, padding: 24 }}>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center', color: '#f7b267', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 18 }}>
+                <AlertTriangle size={18} /> Nothing we sell is right for this yet
+              </div>
+              <p style={{ ...muted, color: 'rgba(234,242,236,.85)', margin: '10px 0 8px' }}>{result.noFit.reason}</p>
+              <p style={{ ...muted, margin: '0 0 16px' }}>{result.noFit.nextStep}</p>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                <Link href="/storm-ready#backup-runtime" style={ctaPrimary}>Open the backup calculator <ArrowRight size={16} /></Link>
+                <Link href="/contact" style={ctaGhost}>Ask us</Link>
+              </div>
+            </div>
+          )}
+          <div style={{ display: 'grid', gap: 14 }}>
+            {result.picks.map((p) => (
+              <article key={p.role} data-testid={`fmp-pick-${p.role}`} style={{ background: 'var(--ke-dark-card)', border: '1px solid var(--ke-dark-hairline)', borderRadius: 20, padding: 22 }}>
+                <div style={{ ...overline, fontSize: 11 }}>{p.title.toUpperCase()}</div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'baseline', marginTop: 8 }}>
+                  <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 21, color: '#fff', margin: 0 }}>{p.product.name}</h2>
+                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 20, color: '#fff' }}>{fmt(p.product.price)}</span>
+                </div>
+                <div style={{ fontSize: 12.5, color: p.product.inStock ? 'var(--ke-green-400)' : '#f7b267', marginTop: 4 }}>{p.stock}</div>
+                <ul style={{ margin: '12px 0 0', paddingLeft: 18, color: 'rgba(234,242,236,.85)', fontSize: 14, lineHeight: 1.55 }}>
+                  {p.why.map((w) => <li key={w}>{w}</li>)}
+                </ul>
+                <p style={{ ...muted, margin: '10px 0 0' }}><strong style={{ color: '#fff' }}>What to expect:</strong> {p.performance}</p>
+                {p.limits.length > 0 && <p style={{ ...muted, margin: '6px 0 0' }}><strong style={{ color: '#f7b267' }}>Limits:</strong> {p.limits.join(' ')}</p>}
+                {p.accessories.length > 0 && (
+                  <p style={{ ...muted, margin: '6px 0 0' }}>
+                    <strong style={{ color: '#fff' }}>You may also need:</strong>{' '}
+                    {p.accessories.map((x, i) => <span key={x.product.id}>{i > 0 && '; '}<Link href={`/product/${x.product.id}`} style={{ color: 'var(--ke-green-400)', textDecoration: 'underline' }}>{x.product.name}</Link> ({fmt(x.product.price)}) — {x.why}</span>)}
+                  </p>
+                )}
+                {p.alternatives.length > 0 && (
+                  <p style={{ ...muted, margin: '6px 0 0', fontSize: 13 }}>Also consider: {p.alternatives.map((x, i) => <span key={x.id}>{i > 0 && ', '}<Link href={`/product/${x.id}`} style={{ color: 'rgba(234,242,236,.9)', textDecoration: 'underline' }}>{x.name}</Link></span>)}</p>
+                )}
+                <Link href={`/product/${p.product.id}`} style={{ ...ctaPrimary, marginTop: 14, height: 42 }}>View details <ArrowRight size={15} /></Link>
+              </article>
+            ))}
+          </div>
+          {result.notes.map((n) => <p key={n} style={{ ...muted, marginTop: 14 }}>{n}</p>)}
+          <p style={{ ...muted, fontSize: 12.5, marginTop: 14 }}>
+            Picks use each product’s listed capacity, ports and output, and published phone battery sizes. Nothing here is a guarantee of runtime — the product page shows what’s verified.
+          </p>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 10 }}>
+            <button type="button" onClick={() => setStep('details')} style={ctaGhost}>Change my answers</button>
+            <button type="button" onClick={() => { setStep('goal'); setSent(false) }} style={ctaGhost}><RotateCcw size={15} /> Start over</button>
           </div>
 
           {!sent ? (
             <div style={{ marginTop: 20, display: 'flex', gap: 8 }}>
-              <input
-                type="email"
-                placeholder="Email this result to yourself"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                style={{
-                  flex: 1,
-                  minWidth: 0,
-                  padding: '11px 14px',
-                  borderRadius: 10,
-                  border: '1px solid rgba(255,255,255,.14)',
-                  background: 'rgba(255,255,255,.04)',
-                  color: '#fff',
-                  fontSize: 14,
-                }}
-              />
-              <button
-                type="button"
-                onClick={emailMyResult}
-                disabled={submitting}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 7,
-                  padding: '11px 18px',
-                  borderRadius: 10,
-                  border: '1.5px solid rgba(255,255,255,.4)',
-                  background: 'transparent',
-                  color: '#fff',
-                  fontFamily: 'var(--font-display)',
-                  fontWeight: 600,
-                  fontSize: 14,
-                  cursor: submitting ? 'default' : 'pointer',
-                  whiteSpace: 'nowrap',
-                }}
-              >
+              <input type="email" aria-label="Your email" placeholder="Email this result to yourself" value={email} onChange={(e) => setEmail(e.target.value)}
+                style={{ flex: 1, minWidth: 0, padding: '11px 14px', borderRadius: 10, border: '1px solid rgba(255,255,255,.14)', background: 'rgba(255,255,255,.04)', color: '#fff', fontSize: 14 }} />
+              <button type="button" onClick={emailMyResult} disabled={submitting}
+                style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '11px 18px', borderRadius: 10, border: '1.5px solid rgba(255,255,255,.4)', background: 'transparent', color: '#fff', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14, cursor: submitting ? 'default' : 'pointer', whiteSpace: 'nowrap' }}>
                 <Mail size={14} /> {submitting ? 'Sending…' : 'Email it'}
               </button>
             </div>

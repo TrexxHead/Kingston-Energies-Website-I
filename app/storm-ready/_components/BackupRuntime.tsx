@@ -38,6 +38,9 @@ export default function BackupRuntime() {
   const [cont, setCont] = useState('')
   const [surge, setSurge] = useState('')
   const [reserve, setReserve] = useState('10')
+  // Arriving from a product page ("Calculate how long this will power my home"):
+  // the product's VERIFIED figures replace whatever battery was typed here before.
+  const [prefilled, setPrefilled] = useState<{ product: string; missing: string[] } | null>(null)
 
   // The shared profile (this browser, or the account when signed in).
   const { profile: snapshot } = useProfileSnapshot()
@@ -67,6 +70,19 @@ export default function BackupRuntime() {
       }
     } catch {
       /* storage unavailable */
+    }
+    const q = new URLSearchParams(window.location.search)
+    const product = q.get('product')
+    if (product) {
+      const pos = (k: string) => { const v = Number(q.get(k)); return Number.isFinite(v) && v > 0 ? String(v) : '' }
+      const b = q.get('basis')
+      setCap(pos('wh'))
+      setBasis(b === 'usable_dc' || b === 'delivered_ac_measured' ? b : 'nominal')
+      setCont(pos('cont'))
+      setSurge(pos('surge'))
+      setPath('ac')
+      const missing = [!pos('wh') && 'capacity (Wh)', !pos('cont') && 'continuous output', !pos('surge') && 'surge output'].filter(Boolean) as string[]
+      setPrefilled({ product: product.slice(0, 80), missing })
     }
   }, [])
   useEffect(() => {
@@ -119,10 +135,23 @@ export default function BackupRuntime() {
   const digits = (v: string) => v.replace(/[^\d.,]/g, '')
 
   return (
-    <section style={{ ...card, display: 'grid', gap: 16 }} aria-labelledby="br-title">
+    <section id="backup-runtime" style={{ ...card, display: 'grid', gap: 16, scrollMarginTop: 90 }} aria-labelledby="br-title">
       <div>
         <h2 id="br-title" style={h2}>How long will my backup last?</h2>
         <p style={{ ...muted, margin: '6px 0 0' }}>Use the numbers on your devices’ labels and on your battery or power station. Anything you don’t know stays out of the result — we won’t fill it in.</p>
+        {prefilled && (
+          <p data-testid="br-prefilled" role="status" style={{ margin: '10px 0 0', padding: '10px 12px', borderRadius: 10, background: 'rgba(95,184,74,.12)', fontSize: 13.5, lineHeight: 1.5 }}>
+            {prefilled.missing.length === 3 ? (
+              <>Checking the <strong>{prefilled.product}</strong>? We haven’t verified its capacity or output figures yet, so nothing is filled in — enter them from its label, or ask us for them.</>
+            ) : (
+              <>
+                Filled in from the <strong>{prefilled.product}</strong>’s verified specifications.
+                {prefilled.missing.length > 0 && <> Its {prefilled.missing.join(' and ')} {prefilled.missing.length > 1 ? 'aren’t' : 'isn’t'} confirmed yet — enter {prefilled.missing.length > 1 ? 'them' : 'it'} from the label if you have one.</>}
+              </>
+            )}
+            {' '}Your devices come from My Energy when you’ve saved them there.
+          </p>
+        )}
       </div>
 
       <div className="ke-sr-two">

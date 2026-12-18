@@ -26,7 +26,30 @@ export interface ProductReview {
 
 const monoOverline = { fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.24em', color: 'var(--color-text-muted)' } as const
 
-export default function ProductClient({ product, initialReviews = [], children }: { product: ShopProduct; initialReviews?: ProductReview[]; children?: React.ReactNode }) {
+export default function ProductClient({
+  product,
+  initialReviews = [],
+  children,
+  model = null,
+  showModelLine = false,
+  sectionNav,
+  before,
+  after,
+  faq,
+}: {
+  product: ShopProduct
+  initialReviews?: ProductReview[]
+  children?: React.ReactNode
+  /** Verified manufacturer model number, when on record. */
+  model?: string | null
+  showModelLine?: boolean
+  sectionNav?: React.ReactNode
+  /** Decision sections: fits, delivery, specs, what it powers. */
+  before?: React.ReactNode
+  /** Comparison and warranty, after the performance sections. */
+  after?: React.ReactNode
+  faq?: React.ReactNode
+}) {
   const { addItem } = useCart()
   const { pushToast } = useToast()
   const { status } = useSession()
@@ -234,6 +257,11 @@ export default function ProductClient({ product, initialReviews = [], children }
           <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(36px,5vw,52px)', letterSpacing: '-.025em', lineHeight: 1.02, color: 'var(--color-text)', margin: '16px 0 0' }}>
             {product.name}.
           </h1>
+          {showModelLine && (
+            <div data-testid="model-line" style={{ ...monoOverline, marginTop: 10, letterSpacing: '.12em' }}>
+              MODEL&nbsp;{model ?? 'NUMBER NOT YET CONFIRMED'}
+            </div>
+          )}
           <p style={{ fontSize: 16.5, lineHeight: 1.6, color: 'var(--color-text-muted)', marginTop: 14 }}>
             {product.shortDescription
               ? product.shortDescription
@@ -346,8 +374,11 @@ export default function ProductClient({ product, initialReviews = [], children }
               <SpecCell key={c.label} label={c.label} value={c.value} bottom={i < specCells.length - 2} left={i % 2 === 1} />
             ))}
           </div>
+          {sectionNav}
         </div>
       </section>
+
+      {before}
 
       {(capMah || careTips.length > 0) && (
         <section className="kp-2col" style={{ maxWidth: 1240, margin: '0 auto', padding: '0 32px 8px', display: 'grid', gridTemplateColumns: capMah ? '1fr 1fr' : '1fr', gap: 32 }}>
@@ -387,7 +418,9 @@ export default function ProductClient({ product, initialReviews = [], children }
 
       {children}
 
-      <section style={{ maxWidth: 1240, margin: '0 auto', padding: '40px 32px 72px' }}>
+      {after}
+
+      <section id="reviews" style={{ maxWidth: 1240, margin: '0 auto', padding: '40px 32px 72px', scrollMarginTop: 90 }}>
         <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: 40, display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 20, flexWrap: 'wrap' }}>
           <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 30, letterSpacing: '-.02em', margin: 0 }}>Reviews</h2>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
@@ -459,19 +492,21 @@ export default function ProductClient({ product, initialReviews = [], children }
               </div>
               <p style={{ fontSize: 15, lineHeight: 1.6, color: 'var(--color-text)', margin: '12px 0 0' }}>{r.text}</p>
               <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.16em', color: 'var(--color-text-muted)', marginTop: 14 }}>
-                {r.who}&nbsp;·&nbsp;{r.date}&nbsp;·&nbsp;VERIFIED&nbsp;PURCHASE
+                {r.who}&nbsp;·&nbsp;{r.date}
               </div>
             </div>
           ))}
         </div>
       </section>
 
-      {product.cat === 'powerbanks' && (
+      {faq}
+
+      {product.cat === 'powerbanks' && (activeVariant?.cap ?? product.cap) && product.ports && product.speed && (
         <div style={{ background: '#0d1714' }}>
           <section className="kp-3col" style={{ maxWidth: 1240, margin: '0 auto', padding: '64px 32px', display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 32 }}>
-            <StatBand value={<>{activeVariant?.cap ?? product.cap ?? '10,000'}</>} label="BATTERY CAPACITY" />
-            <StatBand value={product.ports ?? 'USB-C'} label="PORTS" />
-            <StatBand value={product.speed ?? '2×'} label="CHARGING SPEED" />
+            <StatBand value={<>{activeVariant?.cap ?? product.cap}</>} label="BATTERY CAPACITY (LISTED)" />
+            <StatBand value={product.ports} label="PORTS" />
+            <StatBand value={product.speed} label="CHARGING SPEED" />
           </section>
         </div>
       )}

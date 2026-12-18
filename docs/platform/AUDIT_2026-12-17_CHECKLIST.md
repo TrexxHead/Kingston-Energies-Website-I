@@ -42,7 +42,7 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 | P1.1 | Energy tools easy to find from the homepage | ✅ | Nav Energy Tools menu, /tools hub, hero CTA and needs section. |
 | P1.2 | Business Energy Checkup: no sign-in barrier for a first look | ✅ | Guest outage-cost calculator on /business-power-continuity (engine businessOutageCost). |
 | P1.3 | Product specifications and claims reconciled | ⬜ | §3.3, §5.2 |
-| P1.4 | Stronger compatibility guidance in the shop | ⬜ | §3.3, §5 |
+| P1.4 | Stronger compatibility guidance in the shop | ✅ | Compatibility block on every product page, connector-aware search and Find My Power accessories. |
 | P1.5 | Calculator results no more certain than their assumptions | ⬜ | §10.1, §19.2, §23.4 |
 | P1.6 | Floating assistant doesn't cover content on mobile | ✅ | Launcher sits above the bottom bar, smaller on phones, hides while a page field is focused (browser-checked 390px). |
 | P1.7 | Homepage communicates the full business | ✅ | §3 |
@@ -81,17 +81,17 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 ## §5 Shop and e-commerce
 | ID | Item | Status | Notes |
 |---|---|---|---|
-| 5.1a | Per-category filters (capacity, wattage, ports, connector, length, Wh, output…) | ⬜ | Filters only on fields that have data. |
-| 5.1b | Search that understands needs ("charger for iPhone 15", "under J$6,000", "keep my Wi-Fi working") | ⬜ | |
-| 5.2a | Product page reordered into a decision tool (11-part structure) | ⬜ | |
-| 5.2b | Power-station spec table: model, Wh, usable Wh, continuous and surge W, AC V/Hz, chemistry, solar input, charge time, cycles, weight, warranty | ⬜ | Rows with no verified value read "Not yet confirmed". 🔒 The values come from the owner/manufacturer. |
-| 5.2c | "Calculate how long this will power my home" button that pre-fills the backup calculator | ⬜ | |
-| 5.2d | What it can and can't power | ⬜ | Only from verified specs. |
-| 5.3a | Comparison: cost per Wh, est. phone charges, recommended for | ⬜ | |
-| 5.3b | Plain-language summary under the comparison | ⬜ | |
-| 5.4a | Find My Power: extra questions (devices, simultaneous, hours without power, portable/stationary, budget, fast charging, emergencies, AC, existing solar) | ⬜ | |
-| 5.4b | Three results: best affordable, best match, best long-term value, each with why, performance, limits, stock, alternatives and accessories | ⬜ | |
-| 5.4c | Honest "nothing we sell fits this" result | ⬜ | |
+| 5.1a | Per-category filters (capacity, wattage, ports, connector, length, Wh, output…) | 🟡 | Price, connector, capacity, wattage, MagSafe, stock, brand — shown only when they split the products in view. 🔒 Power-station Wh/output/chemistry filters need verified figures first. |
+| 5.1b | Search that understands needs ("charger for iPhone 15", "under J$6,000", "keep my Wi-Fi working") | ✅ | lib/shop/intent.ts: price, mAh, device → connector, appliance → backup, wireless; shows what it understood (all 5 audit queries tested). |
+| 5.2a | Product page reordered into a decision tool (11-part structure) | ✅ | Fits · Delivery · Specifications · What it powers · Compare · Warranty · Reviews · FAQ, with an on-page nav. No product videos exist yet. Removed the untrue 'Verified purchase' review label and invented stat-band fallbacks. |
+| 5.2b | Power-station spec table: model, Wh, usable Wh, continuous and surge W, AC V/Hz, chemistry, solar input, charge time, cycles, weight, warranty | ✅ | lib/catalogue/specSheet.ts from verified evidence only; added chemistry, cycle life, charge time and weight fields. 🔒 Values need entering in Admin → Catalogue. |
+| 5.2c | "Calculate how long this will power my home" button that pre-fills the backup calculator | ✅ | Pre-fills /storm-ready#backup-runtime with verified Wh/basis/continuous/surge; devices come from My Energy. |
+| 5.2d | What it can and can't power | ✅ | Typical appliance watts vs VERIFIED continuous output; motors always 'check the label'. Empty until output is verified. |
+| 5.3a | Comparison: cost per Wh, est. phone charges, recommended for | ✅ | Cost per 1,000 mAh (per-Wh needs verified cell voltage), est. phone charges, listed output, recommended for. |
+| 5.3b | Plain-language summary under the comparison | ✅ | |
+| 5.4a | Find My Power: extra questions (devices, simultaneous, hours without power, portable/stationary, budget, fast charging, emergencies, AC, existing solar) | ✅ | |
+| 5.4b | Three results: best affordable, best match, best long-term value, each with why, performance, limits, stock, alternatives and accessories | ✅ | lib/shop/recommend.ts; tested. |
+| 5.4c | Honest "nothing we sell fits this" result | ✅ | E.g. fridge vs the 87 W station → honest no-fit with next steps. |
 
 ## §6 Cart, checkout and delivery
 | ID | Item | Status | Notes |

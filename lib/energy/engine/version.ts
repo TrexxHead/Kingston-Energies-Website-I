@@ -83,5 +83,13 @@
  *   (Low / Moderate / Improved; Professionally verified only after a
  *   survey). Sections facing different ways combine PVGIS yields weighted
  *   by area. The "usable roof %" override keeps the 1.1.0 area method.
+ * 1.15.0 (2026-12-18) — solar health from daily production: expected
+ *   per day = kWp × PVGIS typical month ÷ days × (1 − 0.5%/yr ageing);
+ *   days under 5% of expected set aside as downtime; 7/30/90-day ranges
+ *   ±2 × PVGIS year-to-year monthly spread (8% assumed if absent), widened
+ *   by √(30.4 ÷ days); PR = kWh ÷ (kWp × PVGIS in-plane sunlight); no
+ *   verdict under 7 usable days; persistent only when the 60 days before
+ *   the last 30 were low too; seasonal only with ≥2 low Nov–Feb months and
+ *   ≥2 normal months outside them; zero export + full battery → curtailed.
  */
-export const CALC_ENGINE_VERSION = '1.14.0'
+export const CALC_ENGINE_VERSION = '1.15.0'

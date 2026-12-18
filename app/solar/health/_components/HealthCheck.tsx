@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { CircleCheck, TriangleAlert, CircleX, CloudLightning, CalendarClock } from 'lucide-react'
 import { card, label, input, muted, h2, fmt } from '@/app/my-energy/_components/ui'
 import { performanceRatio } from '@/lib/energy/engine/systemDesign'
+import ProductionHealth from './ProductionHealth'
 
 /**
  * Performance ratio check (engine 1.9.0, notebook §15.4): kWh produced ÷
@@ -33,8 +34,12 @@ export default function HealthCheck() {
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <style>{CSS}</style>
-      <section style={card} aria-labelledby="hc-in">
+      <ProductionHealth />
+      <details style={card}>
+        <summary style={{ cursor: 'pointer', color: 'var(--ke-green-400)', fontWeight: 600 }}>Quick check from one figure (an indication, not a diagnosis)</summary>
+      <section aria-labelledby="hc-in" style={{ marginTop: 12 }}>
         <h2 id="hc-in" style={h2}>Your numbers</h2>
+        <p style={{ ...muted, fontSize: 13.5, margin: '6px 0 0' }}>One day’s figure can be half of normal just from cloud. Use it as a hint, and judge health on a week or more above.</p>
         <div className="ke-hc-grid">
           <div>
             <label htmlFor="hc-kwp" style={label}>System size (kWp)</label>
@@ -82,12 +87,13 @@ export default function HealthCheck() {
               On {fmt(num(psh) * (period === 'day' ? 1 : num(days)), 1)} sun-hours a {fmt(num(kwp), 2)} kWp system should make about <b>{fmt(v.expectedKwh, 1)} kWh</b> (a ratio near 0.75). It made {fmt(num(kwh), 1)} kWh.
               {curtailed && ' When the battery is full and the house is using little, a zero-export inverter throttles the panels because the energy has nowhere to go — that’s not a fault. Judge it on a day when the battery was charging or the house was busy.'}
               {!curtailed && v.status === 'low' && ' Worth a look — work down the list below.'}
-              {!curtailed && v.status === 'very_low' && ' Something is likely wrong. Work down the list below, then call us.'}
+              {!curtailed && v.status === 'very_low' && (period === 'day' ? ' On one day that can still be weather — check a week of figures above before worrying.' : ' Something is likely wrong. Work down the list below, then call us.')}
               {v.status === 'high' && ' Check the sun-hours figure and the dates — a ratio above about 0.9 is rare.'}
             </p>
           </div>
         </section>
       )}
+      </details>
 
       <section style={card} aria-labelledby="hc-order">
         <h2 id="hc-order" style={h2}>If it’s low, check in this order</h2>
@@ -138,4 +144,10 @@ const CSS = `
 .ke-hc-result svg{flex-shrink:0;margin-top:2px}
 .ke-hc-list{margin:10px 0 0;padding-left:20px;display:grid;gap:8px;color:var(--ke-dark-text);font-size:14.5px;line-height:1.6}
 .ke-hc-list b{color:#fff}
+.ke-hc-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.ke-hc-tabs button{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:transparent;color:var(--ke-dark-text);font-weight:600;font-size:13.5px;cursor:pointer}
+.ke-hc-tabs button[aria-selected=true]{background:var(--ke-green-400);border-color:var(--ke-green-400);color:#0d1714}
+.ke-hc-table{width:100%;border-collapse:collapse;font-size:13px;color:var(--ke-dark-text)}
+.ke-hc-table th,.ke-hc-table td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--ke-dark-hairline);white-space:nowrap;font-variant-numeric:tabular-nums}
+.ke-hc-table thead th{font-weight:600;color:#fff}
 `

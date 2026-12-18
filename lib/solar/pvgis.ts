@@ -41,6 +41,7 @@ export function pvgisUrl(q: YieldQuery): string {
  *   outputs.totals.fixed.E_y   — kWh/yr for the requested peak power
  *   outputs.totals.fixed.SD_y  — year-to-year standard deviation
  *   outputs.monthly.fixed[].E_m — kWh per month
+ *   outputs.monthly.fixed[].SD_m, H(i)_m — monthly spread and in-plane sunlight (optional)
  *   inputs.meteo_data.radiation_db — data set used
  */
 export function parsePvgis(json: any, q: YieldQuery): SpecificYield | null {
@@ -51,12 +52,19 @@ export function parsePvgis(json: any, q: YieldQuery): SpecificYield | null {
   if (!Array.isArray(monthly) || monthly.length !== 12) return null
   const byMonth = [...monthly].sort((a, b) => Number(a?.month) - Number(b?.month)).map((m) => Number(m?.E_m))
   if (!byMonth.every((v) => Number.isFinite(v) && v >= 0)) return null
+  const sorted = [...monthly].sort((a, b) => Number(a?.month) - Number(b?.month))
+  const optional = (key: string) => {
+    const v = sorted.map((m) => Number(m?.[key]))
+    return v.every((x) => Number.isFinite(x) && x >= 0) ? v : undefined
+  }
   const sd = Number(totals?.SD_y)
   const db = typeof json?.inputs?.meteo_data?.radiation_db === 'string' ? json.inputs.meteo_data.radiation_db : 'PVGIS'
   return {
     annual,
     annualSd: Number.isFinite(sd) && sd >= 0 ? sd : null,
     monthly: byMonth,
+    monthlySd: optional('SD_m'),
+    monthlyIrradiation: optional('H(i)_m'),
     tiltDeg: q.tiltDeg,
     aspectDeg: q.aspectDeg,
     lossPct: q.lossPct,

@@ -109,6 +109,10 @@ export interface SpecificYield {
   annualSd: number | null
   /** kWh per kWp for Jan..Dec. */
   monthly: number[]
+  /** Year-to-year standard deviation of each month's output (kWh per kWp), when PVGIS gives it. */
+  monthlySd?: number[]
+  /** Sunlight on the panel plane, kWh/m² per month (PVGIS H(i)_m), when given. */
+  monthlyIrradiation?: number[]
   tiltDeg: number
   aspectDeg: number
   lossPct: number

@@ -165,13 +165,13 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 ## §12 Solar System Health Checker
 | ID | Item | Status | Notes |
 |---|---|---|---|
-| 12.1 | Sun data for the area and period | 🟡 | Monthly PVGIS by parish exists; per-day history 🔒 needs a data source. |
-| 12.2 | CSV import of inverter production | ⬜ | |
-| 12.3 | Screenshot import | ⬜ | Same extraction path as bill upload. |
-| 12.4 | Allow for downtime, export limits, full-battery curtailment and degradation | ⬜ | |
-| 12.5 | Compare over 7, 30 and 90 days; seasonal vs persistent | ⬜ | |
-| 12.6 | Results: expected range, actual, performance ratio, deviation, explanations, next action, whether to inspect | ⬜ | |
-| 12.7 | No fault diagnosis from a single day | ⬜ | |
+| 12.1 | Sun data for the area and period | 🟡 | Typical monthly output and in-plane sunlight from PVGIS for the parish, tilt and direction (with year-to-year spread). Actual day-by-day weather still needs a data source 🔒. |
+| 12.2 | CSV import of inverter production | ✅ | CSV import: finds date and PV columns by heading (overridable), Wh/kWh/MWh, day- or month-first dates (day-first when ambiguous, warned), several rows a day added, running totals converted on request. File stays in the browser. |
+| 12.3 | Screenshot import | ✅ | Screenshot → /api/solar/production/read (same Claude path as bills; needs ANTHROPIC_API_KEY), daily view only, month asked when not shown, low-confidence values flagged; UI tested with the reader mocked. |
+| 12.4 | Allow for downtime, export limits, full-battery curtailment and degradation | ✅ | Downtime: days under 5% of expected or ticked as off are set aside. Zero export + battery often full → curtailment. Panel age at 0.5%/yr. |
+| 12.5 | Compare over 7, 30 and 90 days; seasonal vs persistent | ✅ | Last 7/30/90 days each against a PVGIS-based range; month-by-month vs typical; persistent needs the earlier 60 days low too; seasonal needs ≥2 low Nov–Feb months and ≥2 normal months. |
+| 12.6 | Results: expected range, actual, performance ratio, deviation, explanations, next action, whether to inspect | ✅ | Expected range, actual, PR (PVGIS in-plane sunlight), deviation %, explanations, next action and Inspection: not needed / only if no change / recommended. |
+| 12.7 | No fault diagnosis from a single day | ✅ | Under 7 usable days → 'Not enough days to judge'. The one-figure check is now a collapsed 'indication, not a diagnosis'. |
 
 ## §13 Financing
 | ID | Item | Status | Notes |

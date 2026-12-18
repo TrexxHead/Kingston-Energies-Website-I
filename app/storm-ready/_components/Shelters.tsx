@@ -5,6 +5,8 @@ import dynamic from 'next/dynamic'
 import { ExternalLink, MapPin } from 'lucide-react'
 import { card, label, input, muted, h2 } from '@/app/my-energy/_components/ui'
 import type { PublicRecord } from '@/lib/refdata/types'
+import { PACK_KEYS, type SavedShelters } from '@/lib/storm/pack'
+import { useStormMode } from './StormMode'
 
 const ShelterMap = dynamic(() => import('./ShelterMap'), { ssr: false, loading: () => <div className="ke-sr-map" /> })
 
@@ -25,17 +27,38 @@ export default function Shelters() {
   const [records, setRecords] = useState<PublicRecord<'shelter_list'>[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [parish, setParish] = useState('')
+  // When the list can't be fetched, the last copy this browser retrieved — always labelled as saved, never as live (audit §18.3).
+  const [saved, setSaved] = useState<SavedShelters | null>(null)
+  const stormMode = useStormMode()
   useEffect(() => {
     fetch('/api/refdata?kind=shelter_list&all=1')
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((d) => setRecords(d.records ?? []))
+      .then((d) => {
+        const recs: PublicRecord<'shelter_list'>[] = d.records ?? []
+        setRecords(recs)
+        const list = recs.flatMap((r) => r.data.shelters)
+        if (list.length) {
+          try {
+            const copy: SavedShelters = { savedAt: new Date().toISOString(), sources: recs.map((r) => ({ title: r.source.title, retrievedAt: r.source.retrievedAt, url: r.source.url ?? null })), shelters: list.map((x) => ({ name: x.name, parish: x.parish, address: x.address ?? null })) }
+            localStorage.setItem(PACK_KEYS.shelters, JSON.stringify(copy))
+          } catch {
+            /* storage off */
+          }
+        }
+      })
       .catch(() => {
         setFailed(true)
         setRecords([])
+        try {
+          setSaved(JSON.parse(localStorage.getItem(PACK_KEYS.shelters) ?? 'null'))
+        } catch {
+          /* storage off */
+        }
       })
   }, [])
 
-  const shelters: ShelterPoint[] = useMemo(() => (records ?? []).flatMap((r) => r.data.shelters), [records])
+  const live: ShelterPoint[] = useMemo(() => (records ?? []).flatMap((r) => r.data.shelters), [records])
+  const shelters: ShelterPoint[] = live.length ? live : (saved?.shelters ?? [])
   const parishes = useMemo(() => [...new Set(shelters.map((s) => s.parish))].sort(), [shelters])
   const shown = parish ? shelters.filter((s) => s.parish === parish) : shelters
   const mapped = shown.filter((s) => s.lat != null && s.lng != null)
@@ -54,6 +77,11 @@ export default function Shelters() {
           or listen for announcements on local radio.
         </p>
       )}
+      {!live.length && saved && saved.shelters.length > 0 && (
+        <p className="ke-sr-saved" role="status" data-testid="sh-saved">
+          <strong>Saved copy — not live.</strong> We couldn’t reach the shelter list, so this is the list this browser retrieved on {new Date(saved.savedAt).toLocaleString('en-JM', { dateStyle: 'medium', timeStyle: 'short' })}. Which shelters are open may have changed — confirm with ODPEM or local radio.
+        </p>
+      )}
       {shelters.length > 0 && (
         <>
           <p style={{ ...muted, margin: 0 }}>Not every shelter opens for every storm. Confirm which are open with ODPEM or your parish council before you travel.</p>
@@ -70,7 +98,7 @@ export default function Shelters() {
               </select>
             </div>
           )}
-          {mapped.length > 0 && <ShelterMap shelters={mapped} />}
+          {mapped.length > 0 && !stormMode && <ShelterMap shelters={mapped} />}
           <ul className="ke-sr-shelters">
             {shown.slice(0, 300).map((s, i) => (
               <li key={`${s.name}-${i}`}>
@@ -91,7 +119,7 @@ export default function Shelters() {
           </ul>
           {shown.length > 300 && <p style={{ ...muted, margin: 0 }}>Showing 300 of {shown.length} — choose a parish to narrow the list.</p>}
           <p style={{ ...muted, fontSize: 12, margin: 0 }}>
-            {sources.map((r) => `${r.source.title}, read ${r.source.retrievedAt}`).join(' · ')}
+            {live.length ? sources.map((r) => `${r.source.title}, read ${r.source.retrievedAt}`).join(' · ') : saved?.sources.map((r) => `${r.title}, read ${r.retrievedAt}`).join(' · ')}
           </p>
         </>
       )}

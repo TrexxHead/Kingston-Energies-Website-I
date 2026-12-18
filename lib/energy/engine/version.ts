@@ -107,5 +107,12 @@
  * 1.18.0 (2026-12-18) — usableRange(): owner's range from usable capacity
  *   (nominal size as a stated fallback) × entered battery health × (1 −
  *   reserve) ÷ energy use; health not entered is assumed as new and said.
+ * 1.19.0 (2026-12-18) — outage planning: outageChecks() keeps five checks
+ *   apart (stored energy, running output, motor start, reserve untouched,
+ *   schedule achievable); outage energy spreads daily use over the outage,
+ *   and for outages under a day the high case puts the day's use inside it
+ *   (capped by running W × hours). Reserve below 10% is flagged (policy).
+ *   priorityPlan() adds tiers critical → optional with cumulative energy
+ *   and fits yes / only just / no. Presets: evening 5 h, 12 h, 24 h, 3 d, 7 d.
  */
-export const CALC_ENGINE_VERSION = '1.18.0'
+export const CALC_ENGINE_VERSION = '1.19.0'

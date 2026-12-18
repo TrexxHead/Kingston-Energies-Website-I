@@ -24,11 +24,13 @@ import { plugsIn } from '@/lib/vehicles/vehicle'
 // MapLibre touches window/WebGL — load it in the browser only.
 const KingstonMap = dynamic(() => import('./maps/KingstonMap'), { ssr: false, loading: () => <div style={{ height: 'min(60vh, 520px)', borderRadius: 20, background: '#0b2634' }} /> })
 
-type MapKind = 'kingston' | 'google'
+type MapKind = 'kingston' | 'google' | 'list'
 const MAP_TABS: { id: MapKind; label: string }[] = [
   { id: 'kingston', label: 'Kingston Energies map' },
   { id: 'google', label: 'Google map' },
+  { id: 'list', label: 'List only' },
 ]
+const VIEW_KEY = 'ke-map-view-v1'
 
 interface Group {
   id?: string
@@ -138,15 +140,24 @@ export default function EnergyMapClient() {
   const [mapKind, setMapKind] = useState<MapKind>('kingston')
   const mapView = useRef<MapViewHandle>(null)
 
-  // Remember the chosen map in the address (?map=google) so it can be linked to.
+  const [saveData, setSaveData] = useState(false)
+  // Remember the chosen view in the address (?map=google|list) so it can be linked to. "List only"
+  // is also remembered in this browser, and is the default when the browser asks to save data (audit §17.3).
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('map') === 'google') setMapKind('google')
+    const q = new URLSearchParams(window.location.search).get('map')
+    const sd = !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData
+    setSaveData(sd)
+    let stored: string | null = null
+    try { stored = localStorage.getItem(VIEW_KEY) } catch { /* storage off */ }
+    if (q === 'google' || q === 'list') setMapKind(q)
+    else if (stored === 'list' || (sd && stored !== 'map')) setMapKind('list')
   }, [])
   const chooseMap = useCallback((k: MapKind) => {
     setMapKind(k)
+    try { localStorage.setItem(VIEW_KEY, k === 'list' ? 'list' : 'map') } catch { /* storage off */ }
     const url = new URL(window.location.href)
-    if (k === 'google') url.searchParams.set('map', 'google')
-    else url.searchParams.delete('map')
+    if (k === 'kingston') url.searchParams.delete('map')
+    else url.searchParams.set('map', k)
     window.history.replaceState(null, '', url)
   }, [])
 
@@ -332,7 +343,11 @@ export default function EnergyMapClient() {
           ))}
         </div>
         <div role="tabpanel" id={`map-panel-${mapKind}`} aria-labelledby={`map-tab-${mapKind}`}>
-          {mapKind === 'kingston' ? (
+          {mapKind === 'list' ? (
+            <p data-testid="map-list-only" style={{ ...card, ...muted, margin: 0 }}>
+              Showing the list only — no map is loaded, which saves data and works on any phone.{saveData ? ' (Chosen because your browser asked to save data.)' : ''} Every location below has directions and its details. <a href="#list-title" style={{ color: 'var(--ke-green-400)' }}>Go to the list</a>
+            </p>
+          ) : mapKind === 'kingston' ? (
             <KingstonMap ref={mapView} stations={mapStations} selected={selected} onSelect={setSelected} onShowDetails={showDetails} parish={parish} me={me} onLocate={nearby} />
           ) : (
             <GoogleMapPanel ref={mapView} stations={mapStations} selected={selected} onSelect={setSelected} onShowDetails={showDetails} parish={parish} me={me} onLocate={nearby} onDiscovered={setDiscovered} />

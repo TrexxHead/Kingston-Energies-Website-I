@@ -10,7 +10,9 @@ import { evaluateScenario } from '@/lib/energy/engine/scenario'
 import { primaryVehicle, vehicleName } from '@/lib/vehicles/vehicle'
 import { scenarioDevices, type EnergyProfile } from '@/lib/energy/profileSchema'
 import { backupEstimate, quickDevices, type QuickLoad } from '@/lib/storm/backup'
+import { PACK_KEYS, type BackupSummary } from '@/lib/storm/pack'
 import type { CapacityBasis, ScenarioDevice } from '@/lib/energy/engine'
+import { OUTAGE_SCENARIOS, PRIORITIES, PRIORITY_LABEL, PRIORITY_HINT, looksMedical, outageChecks, priorityPlan, suggestPriority, type Priority } from '@/lib/energy/engine/outage'
 
 /**
  * "How long will my backup last?" — the visitor's own devices (from My
@@ -20,7 +22,7 @@ import type { CapacityBasis, ScenarioDevice } from '@/lib/energy/engine'
 
 const KEY = 'ke-storm-ready-backup-v1'
 const num = (v: string) => (v.trim() === '' ? null : Number(v.replace(/,/g, '')))
-const newRow = (): QuickLoad & { w: string; h: string } => ({ id: Math.random().toString(36).slice(2, 10), name: '', watts: null, hoursPerDay: null, quantity: 1, motor: false, w: '', h: '' })
+const newRow = (): QuickLoad & { w: string; h: string; st?: string } => ({ id: Math.random().toString(36).slice(2, 10), name: '', watts: null, hoursPerDay: null, quantity: 1, motor: false, w: '', h: '', st: '' })
 type Row = ReturnType<typeof newRow>
 
 function hoursText(h: number): string {
@@ -38,6 +40,13 @@ export default function BackupRuntime() {
   const [cont, setCont] = useState('')
   const [surge, setSurge] = useState('')
   const [reserve, setReserve] = useState('10')
+  // The outage being planned for (audit §18.2): a preset or a custom length.
+  const [outageId, setOutageId] = useState<string>('evening')
+  const [customH, setCustomH] = useState('')
+  const [customUnit, setCustomUnit] = useState<'hours' | 'days'>('hours')
+  // The visitor's own priorities by device; unset devices show a suggestion from the name.
+  const [prio, setPrio] = useState<Record<string, Priority>>({})
+  const [medical, setMedical] = useState(false)
   // Arriving from a product page ("Calculate how long this will power my home"):
   // the product's VERIFIED figures replace whatever battery was typed here before.
   const [prefilled, setPrefilled] = useState<{ product: string; missing: string[] } | null>(null)
@@ -67,6 +76,11 @@ export default function BackupRuntime() {
         setCont(saved.cont ?? '')
         setSurge(saved.surge ?? '')
         setReserve(saved.reserve ?? '10')
+        if (typeof saved.outageId === 'string') setOutageId(saved.outageId)
+        setCustomH(saved.customH ?? '')
+        setCustomUnit(saved.customUnit === 'days' ? 'days' : 'hours')
+        if (saved.prio && typeof saved.prio === 'object') setPrio(saved.prio)
+        setMedical(!!saved.medical)
       }
     } catch {
       /* storage unavailable */
@@ -87,11 +101,11 @@ export default function BackupRuntime() {
   }, [])
   useEffect(() => {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ rows, cap, basis, path, cont, surge, reserve }))
+      localStorage.setItem(KEY, JSON.stringify({ rows, cap, basis, path, cont, surge, reserve, outageId, customH, customUnit, prio, medical }))
     } catch {
       /* ignore */
     }
-  }, [rows, cap, basis, path, cont, surge, reserve])
+  }, [rows, cap, basis, path, cont, surge, reserve, outageId, customH, customUnit, prio, medical])
 
   const scenarios = useMemo(() => (profile?.properties ?? []).flatMap((p) => p.scenarios.map((s) => ({ key: `${p.clientId}:${s.clientId}`, label: `${p.name} — ${s.name}`, prop: p, s }))), [profile])
 
@@ -100,7 +114,7 @@ export default function BackupRuntime() {
       const sc = scenarios.find((x) => x.key === source)
       if (sc) return scenarioDevices(sc.prop, sc.s)
     }
-    return quickDevices(rows.map((r) => ({ ...r, watts: num(r.w), hoursPerDay: num(r.h) })))
+    return quickDevices(rows.map((r) => ({ ...r, watts: num(r.w), hoursPerDay: num(r.h), startupWatts: r.motor ? num(r.st ?? '') : null })))
   }, [source, scenarios, rows])
 
   const result = useMemo(
@@ -115,6 +129,64 @@ export default function BackupRuntime() {
       }),
     [devices, cap, basis, path, cont, surge, reserve],
   )
+
+  const outageHours = outageId === 'custom' ? (num(customH) ?? 0) * (customUnit === 'days' ? 24 : 1) : (OUTAGE_SCENARIOS.find((o) => o.id === outageId)?.hours ?? 0)
+  const outageName = !(outageHours > 0) ? 'your outage' : outageId === 'evening' ? `an evening outage (about ${outageHours} hours)` : `an outage of ${outageHours >= 48 ? `${fmt(outageHours / 24, outageHours % 24 ? 1 : 0)} days` : `${fmt(outageHours, outageHours % 1 ? 1 : 0)} hours`}`
+  const priorityOf = (id: string, name: string): Priority => prio[id] ?? suggestPriority(name)
+  const checks = useMemo(() => {
+    if (!result.ok) return null
+    return outageChecks({
+      devices,
+      totals: result.value.totals,
+      deliverableWh: result.value.runtime.deliverableWh,
+      reserveFraction: Math.min(90, Math.max(0, num(reserve) ?? 0)) / 100,
+      hours: outageHours,
+      continuous: result.value.continuous,
+      surge: result.value.surge,
+      continuousWatts: num(cont) ?? undefined,
+    })
+  }, [result, devices, reserve, outageHours, cont])
+  const plan = useMemo(() => {
+    if (!result.ok || !(outageHours > 0)) return []
+    const map = Object.fromEntries(result.value.totals.devices.map((d) => [d.deviceId, priorityOf(d.deviceId, d.name)]))
+    return priorityPlan(result.value.totals, map, outageHours, result.value.runtime.deliverableWh, checks?.tooBig ?? [])
+  }, [result, outageHours, prio, checks]) // eslint-disable-line react-hooks/exhaustive-deps
+  const medicalNamed = devices.some((d) => looksMedical(d.name))
+  // "Enough energy, but it can't run them" must be impossible to miss (audit §18.1).
+  const energyButNoPower = !!checks && (checks.energy.status === 'pass' || checks.energy.status === 'marginal') && [checks.running.status, checks.motor.status, checks.schedule.status].includes('fail')
+
+  // Keep a summary of the latest result for the offline preparedness pack (audit §18.3).
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const totals = result.ok ? result.value.totals : null
+      const summary: BackupSummary = {
+        savedAt: new Date().toISOString(),
+        outage: outageName,
+        runtime: result.ok ? `${hoursText(result.value.hours.low)} – ${hoursText(result.value.hours.high)} (most likely about ${hoursText(result.value.hours.base)})` : null,
+        battery: num(cap) ? `${num(cap)} Wh (${basis === 'nominal' ? 'printed capacity' : basis === 'usable_dc' ? 'maker’s usable capacity' : 'measured at the outlet'})${num(cont) ? `, ${num(cont)} W output` : ''}${num(surge) ? `, ${num(surge)} W surge` : ''}, ${num(reserve) ?? 0}% kept in reserve` : null,
+        checks: checks
+          ? [
+              ['Enough stored energy?', checks.energy],
+              ['Can it run everything that’s on together?', checks.running],
+              ['Can it start the motors?', checks.motor],
+              ['Is the reserve left alone?', checks.reserve],
+              ['Can you use things when you planned?', checks.schedule],
+            ].map(([q, c]) => ({ question: q as string, status: (c as { status: string }).status, detail: (c as { detail: string }).detail }))
+          : [],
+        plan: plan.map((t) => ({ priority: t.priority, devices: t.devices, neededWh: t.neededWh.base, cumulativeWh: t.cumulativeWh.base, fits: t.fits === 'yes' ? 'Yes' : t.fits === 'tight' ? 'Only just' : 'No', blocked: t.blocked })),
+        devices:
+          source === 'quick'
+            ? rows.filter((r) => r.name.trim()).map((r) => ({ name: r.name.trim(), watts: num(r.w), hoursPerDay: num(r.h), quantity: r.quantity, motor: r.motor }))
+            : (totals?.devices ?? []).map((d) => ({ name: d.name, watts: d.runningWatts, hoursPerDay: null, quantity: 1, motor: false })),
+      }
+      try {
+        localStorage.setItem(PACK_KEYS.summary, JSON.stringify(summary))
+      } catch {
+        /* storage off */
+      }
+    }, 400)
+    return () => clearTimeout(t)
+  }, [result, checks, plan, outageName, cap, basis, cont, surge, reserve, rows, source])
 
   // My Garage: a car with vehicle-to-load can run these devices too.
   const car = primaryVehicle((profile?.vehicles ?? []).filter((v) => v.specs.v2lKw && v.specs.batteryKwh))
@@ -210,6 +282,17 @@ export default function BackupRuntime() {
                   </span>
                 ))}
               </div>
+              {rows.some((r) => r.motor && r.name.trim()) && (
+                <div role="group" aria-label="Start-up watts" style={{ ...muted, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 13.5 }}>
+                  <span>Start-up watts, if the label or manual gives it (sometimes listed as LRA — amps × your voltage gives a rough figure):</span>
+                  {rows.filter((r) => r.motor && r.name.trim()).map((r) => (
+                    <span key={r.id} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+                      {r.name}
+                      <input aria-label={`${r.name} start-up watts`} className="ke-sr-mini" style={{ width: 64 }} inputMode="numeric" placeholder="W" value={r.st ?? ''} onChange={(e) => setRow(r.id, { st: digits(e.target.value) })} />
+                    </span>
+                  ))}
+                </div>
+              )}
             </>
           ) : (
             <p style={{ ...muted, margin: 0 }}>
@@ -259,6 +342,28 @@ export default function BackupRuntime() {
         </div>
       </div>
 
+      <div style={{ display: 'grid', gap: 8 }} data-testid="br-outage">
+        <h3 className="ke-sr-h3">The outage you’re planning for</h3>
+        <div className="ke-sr-chips" role="radiogroup" aria-label="Outage length">
+          {[...OUTAGE_SCENARIOS, { id: 'custom', label: 'Custom', hours: 0 }].map((o) => (
+            <button key={o.id} type="button" role="radio" aria-checked={outageId === o.id} data-testid={`br-out-${o.id}`} onClick={() => setOutageId(o.id)}>
+              {o.label}
+              {'note' in o && o.note ? <small> · {o.note}</small> : null}
+            </button>
+          ))}
+        </div>
+        {outageId === 'custom' && (
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <label htmlFor="br-custom" style={{ ...muted, fontSize: 14 }}>Lasting</label>
+            <input id="br-custom" className="ke-sr-mini" style={{ width: 70 }} inputMode="decimal" value={customH} onChange={(e) => setCustomH(digits(e.target.value).slice(0, 5))} />
+            <select aria-label="Unit" style={{ ...input, width: 'auto' }} value={customUnit} onChange={(e) => setCustomUnit(e.target.value === 'days' ? 'days' : 'hours')}>
+              <option value="hours">hours</option>
+              <option value="days">days</option>
+            </select>
+          </div>
+        )}
+      </div>
+
       <div className="ke-sr-result" aria-live="polite">
         {!result.ok ? (
           <p style={{ ...muted, margin: 0 }}>{result.message}</p>
@@ -274,18 +379,33 @@ export default function BackupRuntime() {
             <p style={{ ...muted, margin: 0 }}>
               Average draw {fmt(result.value.totals.averageWatts.base, 0)} W ({fmt(result.value.totals.kwhPerDay.base, 2)} kWh a day) from about {fmt(result.value.runtime.deliverableWh.base, 0)} Wh you can actually use.
             </p>
-            <div className="ke-sr-checks">
-              <div>
-                <span className="ke-sr-check-label">Can it power everything at once?</span>
-                <StatusTag status={result.value.continuous.status} />
-                <small style={muted}>{result.value.continuous.detail}{result.value.continuous.status === 'unknown' && ' Enter the rated output to check.'}</small>
-              </div>
-              <div>
-                <span className="ke-sr-check-label">Can it start the motors?</span>
-                <StatusTag status={result.value.surge.status} />
-                <small style={muted}>{result.value.surge.detail}</small>
-              </div>
-            </div>
+            {checks && (
+              <>
+                {energyButNoPower && (
+                  <p className="ke-sr-alert" role="alert" data-testid="br-energy-not-power">
+                    <strong>Enough stored energy — but it can’t run everything.</strong> A battery can hold the energy for a device and still not be able to power or start it. Fix the output problem below first: a bigger inverter or power station, or running fewer things at once.
+                  </p>
+                )}
+                <h3 className="ke-sr-h3" style={{ marginTop: 4 }}>For {outageName}</h3>
+                <ol className="ke-sr-five" data-testid="br-checks">
+                  {(
+                    [
+                      ['energy', 'Enough stored energy?', checks.energy],
+                      ['running', 'Can it run everything that’s on together?', { ...checks.running, detail: checks.running.detail + (checks.running.status === 'unknown' ? ' Enter the rated output to check.' : '') }],
+                      ['motor', 'Can it start the motors?', checks.motor],
+                      ['reserve', 'Is the reserve left alone?', checks.reserve],
+                      ['schedule', 'Can you use things when you planned?', checks.schedule],
+                    ] as const
+                  ).map(([id, q, c]) => (
+                    <li key={id} data-testid={`br-check-${id}`} data-status={c.status}>
+                      <span className="ke-sr-check-label">{q}</span>
+                      <StatusTag status={c.status} />
+                      <small style={muted}>{c.detail}</small>
+                    </li>
+                  ))}
+                </ol>
+              </>
+            )}
             {result.value.totals.unresolved.length > 0 && (
               <p className="ke-sr-note">Not counted yet (needs watts and hours): {result.value.totals.unresolved.map((u) => u.name).join(', ')}.</p>
             )}
@@ -306,6 +426,67 @@ export default function BackupRuntime() {
           </>
         )}
       </div>
+      {result.ok && result.value.totals.devices.length > 0 && (
+        <div className="ke-sr-plan" data-testid="br-plan">
+          <h3 className="ke-sr-h3">Your priority plan{outageHours > 0 ? ` for ${outageName}` : ''}</h3>
+          <p style={{ ...muted, margin: 0, fontSize: 13.5 }}>You decide what matters most — the starting suggestions come only from each device’s name. Switch things off from the bottom up when the battery runs low.</p>
+          <div className="ke-sr-prios">
+            {result.value.totals.devices.map((d) => (
+              <label key={d.deviceId}>
+                <span>{d.name}</span>
+                <select aria-label={`${d.name} priority`} value={priorityOf(d.deviceId, d.name)} onChange={(e) => setPrio((p) => ({ ...p, [d.deviceId]: e.target.value as Priority }))}>
+                  {PRIORITIES.map((p) => (
+                    <option key={p} value={p}>{PRIORITY_LABEL[p]}{prio[d.deviceId] ? '' : p === suggestPriority(d.name) ? ' (suggested)' : ''}</option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+          {plan.length > 0 && (
+            <table className="ke-sr-table" data-testid="br-plan-table">
+              <thead>
+                <tr>
+                  <th scope="col">Keep running</th>
+                  <th scope="col">Needs for this outage</th>
+                  <th scope="col">With everything above</th>
+                  <th scope="col">Fits?</th>
+                </tr>
+              </thead>
+              <tbody>
+                {plan.map((t) => (
+                  <tr key={t.priority} data-fits={t.fits}>
+                    <th scope="row">
+                      {PRIORITY_LABEL[t.priority]}
+                      <small>{t.devices.join(', ')}</small>
+                    </th>
+                    <td>{fmt(t.neededWh.base, 0)} Wh</td>
+                    <td>{fmt(t.cumulativeWh.base, 0)} Wh</td>
+                    <td>
+                      {t.fits === 'yes' ? 'Yes' : t.fits === 'tight' ? 'Only just' : 'No'}
+                      {t.blocked.length > 0 && <small className="ke-sr-blocked">but {t.blocked.join(', ')} can’t run on this output</small>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {plan.length > 0 && <small style={muted}>Priority levels: {PRIORITIES.map((p) => `${PRIORITY_LABEL[p]} — ${PRIORITY_HINT[p].toLowerCase()}`).join('; ')}.</small>}
+          <label style={{ ...muted, display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
+            <input type="checkbox" checked={medical || medicalNamed} disabled={medicalNamed} onChange={(e) => setMedical(e.target.checked)} data-testid="br-medical" /> Someone here depends on powered medical equipment
+          </label>
+          {(medical || medicalNamed) && (
+            <div className="ke-sr-alert" role="note" data-testid="br-medical-guidance">
+              <strong>Plan this one with professionals, not only with this estimate.</strong>
+              <ul>
+                <li>Ask the doctor or the equipment supplier how long it must run, its exact power draw, and what backup they recommend — and whether it has its own battery.</li>
+                <li>Keep a second option: where you would go if the backup runs short (a relative’s home with a generator, a health facility), and how you’d get there.</li>
+                <li>If you may need to go to a shelter, say so when you register and ask whether it has power for medical devices — not all do.</li>
+                <li>In an emergency call 119 (police) or 110 (fire and ambulance).</li>
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
       {car && (
         <div className="ke-sr-car" data-testid="v2l-runtime">
           <strong style={{ color: '#fff' }}>Your {vehicleName(car)} could help</strong>

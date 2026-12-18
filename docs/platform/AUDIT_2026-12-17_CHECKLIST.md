@@ -219,7 +219,7 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 |---|---|---|---|
 | 17.1 | Error never shown as "zero locations" | ✅ | KE-007 |
 | 17.2 | Cached last-known list with date, warning and retry | ✅ | |
-| 17.3 | List view that works without the map | ⬜ | Check. |
+| 17.3 | List view that works without the map | ✅ | M3aw: 'List only' view on the energy map — no map script or tiles load; remembered in this browser, ?map=list links to it, and it's the default when the browser asks to save data. The registry list already had directions and details. |
 | 17.4 | Fields: name, parish/address, coordinates, operator, connectors, AC/DC, speed, timestamped price, hours, access, payment, status, last verified, directions, reports | ➖ | Station pages (M3e); checked. |
 | 17.5 | States: verified working, reported working, temporarily unavailable, permanently closed, unknown, data service unavailable | 🟡 | Added 'data service unavailable'; 'permanently closed' already exists as Closed; the three public charger states stay (owner decision M2i). |
 | 17.6 | Future layers (installers, battery suppliers, emergency charging, recycling) | ⬜ | Phase 5, only with verified coverage. |
@@ -227,11 +227,11 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 ## §18 Storm Ready
 | ID | Item | Status | Notes |
 |---|---|---|---|
-| 18.1 | Backup result checks five things separately: energy, running load, motor start, reserve, schedule | ⬜ | KE-012, KE-013, KE-024 |
-| 18.2a | Outage scenarios: evening, 12 h, 24 h, 3 days, 7 days, custom | ⬜ | |
-| 18.2b | Priority plan (critical / high / moderate / optional), set by the user; medical equipment prompts guidance | ⬜ | |
-| 18.3 | Offline preparedness pack (saved equipment, runtimes, checklist, official contacts, timestamped shelters, family plan, product instructions) | ⬜ | Service worker for the storm pages. KE-019. |
-| 18.4 | Storm mode: larger controls, no animation, low data, high contrast, official links | ⬜ | |
+| 18.1 | Backup result checks five things separately: energy, running load, motor start, reserve, schedule | ✅ | M3aw: engine 1.19.0 outageChecks() — stored energy, running output, motor start, reserve untouched, schedule achievable, each with its own status and reason. 'Enough energy but it can't run everything' shows as a red banner. Optional start-up watts for motor devices make the motor check usable from the quick list. |
+| 18.2a | Outage scenarios: evening, 12 h, 24 h, 3 days, 7 days, custom | ✅ | M3aw: evening (5 h), 12 h, 24 h, 3 days, 7 days and custom hours/days; remembered. |
+| 18.2b | Priority plan (critical / high / moderate / optional), set by the user; medical equipment prompts guidance | ✅ | M3aw: per-device priority (critical/high/moderate/optional) set by the visitor, suggestion from the name only; cumulative tier table with fits yes/only just/no and devices the output can't run. Medical equipment (ticked, or named) shows professional/emergency planning guidance. |
+| 18.3 | Offline preparedness pack (saved equipment, runtimes, checklist, official contacts, timestamped shelters, family plan, product instructions) | ✅ | M3ax: 'Download my pack' — one self-contained HTML file (no scripts) with saved equipment, backup plan and five checks, priority plan, checklist ticks, emergency contacts, family plan, last shelter list and storm update with retrieval times marked not live, safety guidance and a note to keep manuals. 'Keep this page available offline' caches /storm-ready and the hub pages; the service worker no longer answers /api/ from cache, so live data is live or fails to a labelled saved copy. |
+| 18.4 | Storm mode: larger controls, no animation, low data, high contrast, official links | ✅ | M3ax: storm mode toggle (remembered, ?storm=1): black high-contrast screen, 48 px controls, larger text, no animation, maps and forecast cones not loaded, official warning links + 119/110 call buttons + saved plans first, offline pack moved to the top. |
 
 ## §19 Business and Farm Tools
 | ID | Item | Status | Notes |
@@ -314,7 +314,7 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 | KE-016 | Zero efficiency rejected | ✅ |
 | KE-017 | Reversed billing dates → clear error | ✅ |
 | KE-018 | Stale weather data → timestamp and warning | ⬜ |
-| KE-019 | Offline → saved preparation info still opens | ⬜ |
+| KE-019 | Offline → saved preparation info still opens | ✅ | M3ax: browser test — offline (context.setOffline) reload of /storm-ready opens from the cache with the saved backup plan, and storms/shelters show as saved copies with their time. |
 | KE-020 | Mobile assistant open/closed → no covered controls | ✅ | Browser-checked: launcher above bar, hidden while typing, no page errors. |
 | KE-021 | Guest signs in → profiles merge without duplicates | ⬜ |
 | KE-022 | Product goes out of stock → cart revalidates before purchase | ⬜ |

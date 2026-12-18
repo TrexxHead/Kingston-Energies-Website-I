@@ -5,6 +5,9 @@ import dynamic from 'next/dynamic'
 import { ExternalLink, Wind, RefreshCw } from 'lucide-react'
 import { card, muted, h2, fmt } from '@/app/my-energy/_components/ui'
 import type { ActiveStorm } from '@/lib/storm/nhc'
+import { OFFICIAL } from '@/lib/storm/guidance'
+import { PACK_KEYS, type SavedStorms } from '@/lib/storm/pack'
+import { useStormMode } from './StormMode'
 
 const StormConeMap = dynamic(() => import('./StormConeMap'), { ssr: false })
 
@@ -16,11 +19,6 @@ const StormConeMap = dynamic(() => import('./StormConeMap'), { ssr: false })
 
 type State = { kind: 'loading' } | { kind: 'error'; message: string } | { kind: 'ok'; storms: ActiveStorm[]; checkedAt: string; attribution: string }
 
-const OFFICIAL = [
-  { href: 'https://www.metservice.gov.jm/', label: 'Jamaica Meteorological Service — watches & warnings for Jamaica' },
-  { href: 'https://www.odpem.org.jm/', label: 'ODPEM — shelters, evacuation and recovery' },
-  { href: 'https://www.nhc.noaa.gov/', label: 'National Hurricane Center — forecast cones & advisories' },
-]
 
 const time = (iso: string) => new Date(iso).toLocaleString('en-JM', { timeZone: 'America/Jamaica', weekday: 'short', hour: 'numeric', minute: '2-digit', day: 'numeric', month: 'short' })
 
@@ -34,10 +32,31 @@ export default function StormWatch() {
         const d = await r.json().catch(() => ({}))
         if (!r.ok) throw new Error(d.error ?? 'Storm information is unavailable right now.')
         setState({ kind: 'ok', storms: d.storms, checkedAt: d.checkedAt, attribution: d.attribution })
+        try {
+          const copy: SavedStorms = {
+            savedAt: new Date().toISOString(),
+            checkedAt: d.checkedAt,
+            attribution: d.attribution,
+            storms: (d.storms as ActiveStorm[]).map((s) => ({ name: s.name, classificationLabel: s.classificationLabel, windKmh: s.windKmh, lastUpdate: s.lastUpdate, movementText: s.movementText })),
+          }
+          localStorage.setItem(PACK_KEYS.storms, JSON.stringify(copy))
+        } catch {
+          /* storage off */
+        }
       })
-      .catch((e: Error) => setState({ kind: 'error', message: e.message }))
+      .catch((e: Error) => {
+        setState({ kind: 'error', message: e.message })
+        try {
+          setSaved(JSON.parse(localStorage.getItem(PACK_KEYS.storms) ?? 'null'))
+        } catch {
+          /* storage off */
+        }
+      })
   }
   useEffect(load, [])
+  // The last update this browser retrieved, shown only when live data can't be reached — and labelled as not current.
+  const [saved, setSaved] = useState<SavedStorms | null>(null)
+  const stormMode = useStormMode()
 
   return (
     <section style={{ ...card, display: 'grid', gap: 14 }} aria-labelledby="sw-title" aria-live="polite">
@@ -53,6 +72,19 @@ export default function StormWatch() {
         <p className="ke-sr-note" role="status">
           {state.message} Please check the official sources below — we won’t show storm information we couldn’t confirm.
         </p>
+      )}
+      {state.kind === 'error' && saved && (
+        <div className="ke-sr-saved" data-testid="sw-saved">
+          <strong>Saved copy — not a current warning.</strong> At {time(saved.checkedAt)}, {saved.attribution} listed{' '}
+          {saved.storms.length ? (
+            <>
+              {saved.storms.map((s) => `${s.name} (${s.classificationLabel}${s.windKmh != null ? `, ${fmt(s.windKmh, 0)} km/h` : ''})`).join('; ')}.
+            </>
+          ) : (
+            'no active tropical storms or hurricanes.'
+          )}{' '}
+          Things may have changed since — follow the Met Service and ODPEM.
+        </div>
       )}
       {state.kind === 'ok' && state.storms.length === 0 && (
         <p style={{ margin: 0, color: '#fff', fontSize: 16 }}>
@@ -103,7 +135,7 @@ export default function StormWatch() {
               </dl>
               <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap' }}>
                 {s.coneKmzUrl && (
-                  <button type="button" className="ke-sr-link" aria-expanded={coneFor === s.id} onClick={() => setConeFor(coneFor === s.id ? null : s.id)}>
+                  <button type="button" className={`ke-sr-link${stormMode ? ' ke-sr-heavy' : ''}`} aria-expanded={coneFor === s.id} onClick={() => setConeFor(coneFor === s.id ? null : s.id)}>
                     {coneFor === s.id ? 'Hide the map' : 'Show the forecast cone on the map'}
                   </button>
                 )}
@@ -118,7 +150,7 @@ export default function StormWatch() {
                   </a>
                 )}
               </div>
-              {coneFor === s.id && <StormConeMap id={s.id} name={s.name} />}
+              {coneFor === s.id && !stormMode && <StormConeMap id={s.id} name={s.name} />}
             </li>
           ))}
         </ul>

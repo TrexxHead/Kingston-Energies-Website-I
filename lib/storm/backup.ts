@@ -75,6 +75,8 @@ export interface QuickLoad {
   hoursPerDay: number | null
   quantity: number
   motor: boolean
+  /** Per-unit start-up demand from the label or manual, when known. */
+  startupWatts?: number | null
 }
 
 export function quickDevices(rows: QuickLoad[]): ScenarioDevice[] {
@@ -90,6 +92,7 @@ export function quickDevices(rows: QuickLoad[]): ScenarioDevice[] {
         hoursPerDay: { value: r.hoursPerDay ?? Number.NaN, basis: 'customer_entered' as const },
       },
       motorLoad: r.motor,
+      startupWatts: r.motor && r.startupWatts && r.startupWatts > 0 ? { value: r.startupWatts, basis: 'customer_entered' as const } : undefined,
       // Quick entry can't know which loads overlap — treat all as on together (the safe side for the output check).
       simultaneous: true,
       essential: true,

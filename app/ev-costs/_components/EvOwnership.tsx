@@ -51,7 +51,7 @@ export default function EvOwnership({ base, result }: { base: EvCostInput; resul
     <>
       <section style={{ ...card, display: 'grid', gap: 10 }} aria-labelledby="ev-sens">
         <h2 id="ev-sens" style={h2}>If you drive more or less</h2>
-        <div style={{ overflowX: 'auto' }}>
+        <div style={{ overflowX: 'auto' }} tabIndex={0} role="region" aria-label="Sensitivity table">
           <table className="ke-ev-table" data-testid="ev-distance">
             <thead>
               <tr>
@@ -88,7 +88,7 @@ export default function EvOwnership({ base, result }: { base: EvCostInput; resul
           <label htmlFor="ev-years" style={label}>Years you’d keep it</label>
           <input id="ev-years" style={input} inputMode="numeric" value={years} onChange={(e) => setYears(e.target.value.replace(/[^\d]/g, ''))} />
         </div>
-        <div style={{ overflowX: 'auto' }}>
+        <div style={{ overflowX: 'auto' }} tabIndex={0} role="region" aria-label="Ownership cost table">
           <table className="ke-ev-table" data-testid="ev-ownership">
             <thead>
               <tr>

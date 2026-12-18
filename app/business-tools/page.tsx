@@ -57,7 +57,7 @@ const CSS = `
 .ke-bt-link{display:inline-flex;gap:5px;align-items:center;background:none;border:0;padding:0;color:var(--ke-green-400);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;justify-self:start}
 .ke-bt-group{border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 12px 12px;margin:0}
 .ke-bt-group legend{font-size:13px;color:var(--ke-dark-text-muted);padding:0 6px}
-.ke-bt-table{width:100%;border-collapse:collapse;font-size:13.5px;color:var(--ke-dark-text);display:block;overflow-x:auto}
+.ke-bt-table{width:100%;border-collapse:collapse;font-size:13.5px;color:var(--ke-dark-text)}
 .ke-bt-table th,.ke-bt-table td{text-align:left;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:top}
 .ke-bt-table td{font-variant-numeric:tabular-nums;white-space:nowrap}
 .ke-bt-table thead th{font-size:12px;color:var(--ke-dark-text-muted);font-weight:600;white-space:nowrap}

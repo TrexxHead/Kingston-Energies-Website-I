@@ -1,0 +1,94 @@
+/*
+ * Calculator kit (audit §23.2 + §23.4). One visual role per kind of content, so a
+ * visitor can tell at a glance what they typed, what we worked out, what we assumed,
+ * what it means and what to watch for. Every role also carries a text eyebrow and an
+ * icon, so it never relies on colour alone.
+ *
+ * Contrast against --ke-dark-card (#111e1a) with the 9% tint behind each panel:
+ *   body text 12.6–12.9:1 · muted text 6.7:1 · eyebrow accents 6.5–8.3:1 · borders ≥3.2:1
+ */
+:root {
+  --ke-calc-input: rgba(255, 255, 255, .55);   /* neutral: your figures */
+  --ke-calc-result: var(--ke-green-400);         /* green: what we worked out */
+  --ke-calc-explain: var(--ke-blue-300);         /* blue: what it means */
+  --ke-calc-assume: #9fb0a8;                     /* grey-green: assumed */
+  --ke-calc-warn: var(--ke-sun-300);             /* amber: check this */
+}
+
+.ke-calc { display: grid; gap: 18px; color: var(--ke-dark-text) }
+.ke-calc-intro { margin: 0; color: var(--ke-dark-text-muted); font-size: 15px; line-height: 1.6; max-width: 70ch }
+
+/* Desktop: inputs left, results stay beside them. */
+.ke-calc-body { display: grid; gap: 18px; align-items: start }
+@media (min-width: 1000px) {
+  .ke-calc-body { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) }
+  .ke-calc-side { position: sticky; top: 88px; max-height: calc(100vh - 104px); overflow: auto }
+}
+.ke-calc-main, .ke-calc-side { display: grid; gap: 16px; min-width: 0; align-content: start }
+
+.ke-calc-panel { border-radius: 18px; padding: 20px; border: 1px solid var(--ke-dark-hairline); background: var(--ke-dark-card); display: grid; gap: 12px; min-width: 0 }
+.ke-calc-eyebrow { display: inline-flex; align-items: center; gap: 7px; margin: 0; font-family: var(--font-mono); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600 }
+.ke-calc-eyebrow svg { flex: none }
+.ke-calc-panel h2, .ke-calc-panel h3 { margin: 0; font-family: var(--font-display); font-weight: 700; color: #fff; font-size: 19px }
+
+.ke-calc-inputs { background: rgba(255, 255, 255, .025) }
+.ke-calc-inputs > .ke-calc-eyebrow { color: var(--ke-dark-text-muted) }
+
+.ke-calc-advanced { border: 1px dashed rgba(255, 255, 255, .18); border-radius: 14px; padding: 0 14px }
+.ke-calc-advanced > summary { cursor: pointer; padding: 12px 0; font-weight: 600; font-size: 14px; color: var(--ke-dark-text); list-style-position: inside }
+.ke-calc-advanced[open] { padding-bottom: 14px }
+.ke-calc-advanced > div { display: grid; gap: 12px }
+
+.ke-calc-result { border-color: color-mix(in srgb, var(--ke-calc-result) 55%, transparent); background: color-mix(in srgb, var(--ke-calc-result) 9%, var(--ke-dark-card)); border-left-width: 4px }
+.ke-calc-result > .ke-calc-eyebrow { color: var(--ke-calc-result) }
+.ke-calc-figure { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: clamp(26px, 4vw, 34px); line-height: 1.1; color: #fff; font-variant-numeric: tabular-nums }
+.ke-calc-figure small { display: block; font-size: 14px; font-weight: 500; color: var(--ke-dark-text-muted); margin-top: 4px }
+
+.ke-calc-meaning { border-color: color-mix(in srgb, var(--ke-calc-explain) 55%, transparent); background: color-mix(in srgb, var(--ke-calc-explain) 9%, var(--ke-dark-card)) }
+.ke-calc-meaning > .ke-calc-eyebrow { color: var(--ke-calc-explain) }
+.ke-calc-meaning p { margin: 0; line-height: 1.6 }
+
+.ke-calc-assumptions { border-style: dashed; border-color: color-mix(in srgb, var(--ke-calc-assume) 55%, transparent); background: color-mix(in srgb, var(--ke-calc-assume) 6%, var(--ke-dark-card)) }
+.ke-calc-assumptions > .ke-calc-eyebrow { color: var(--ke-calc-assume) }
+.ke-calc-assumptions ul, .ke-calc-warnings ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13.5px; line-height: 1.55 }
+.ke-calc-assumptions ul { color: var(--ke-dark-text-muted) }
+
+.ke-calc-warnings { border-color: color-mix(in srgb, var(--ke-calc-warn) 55%, transparent); background: color-mix(in srgb, var(--ke-calc-warn) 9%, var(--ke-dark-card)) }
+.ke-calc-warnings > .ke-calc-eyebrow { color: var(--ke-calc-warn) }
+
+.ke-calc-reliability { display: grid; gap: 6px; font-size: 13.5px; line-height: 1.55 }
+.ke-calc-reliability__level { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; color: #fff }
+.ke-calc-reliability__level[data-level=solid] svg { color: var(--ke-calc-result) }
+.ke-calc-reliability__level[data-level=estimate] svg { color: var(--ke-calc-explain) }
+.ke-calc-reliability__level[data-level=rough] svg { color: var(--ke-calc-warn) }
+.ke-calc-reliability p { margin: 0; color: var(--ke-dark-text-muted) }
+.ke-calc-reliability dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; color: var(--ke-dark-text-muted) }
+.ke-calc-reliability dt { font-weight: 600; color: var(--ke-dark-text) }
+.ke-calc-reliability dd { margin: 0 }
+
+.ke-calc-next ol, .ke-calc-next ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; line-height: 1.55 }
+.ke-calc-next > .ke-calc-eyebrow { color: var(--ke-dark-text-muted) }
+
+.ke-calc-actions { display: flex; flex-wrap: wrap; gap: 10px }
+.ke-calc-action { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 18px; border-radius: 12px; font-family: var(--font-display); font-weight: 700; font-size: 14.5px; text-decoration: none; cursor: pointer; border: 1px solid var(--ke-green-500); background: var(--ke-green-500); color: #0d1714 }
+.ke-calc-action.is-secondary { background: transparent; color: var(--ke-dark-text); border-color: rgba(255, 255, 255, .28) }
+.ke-calc-action:hover { filter: brightness(1.08) }
+
+/* Mobile: a collapsible live summary pinned to the bottom while the inputs are on screen. */
+.ke-calc-summary { display: none }
+@media (max-width: 999px) {
+  .ke-calc-summary { display: block; position: sticky; bottom: calc(var(--ke-bb-h, 0px) + 10px); z-index: 30; margin-top: 4px; border-radius: 16px; border: 1px solid color-mix(in srgb, var(--ke-calc-result) 55%, transparent); background: #0f1b17; box-shadow: 0 10px 30px rgba(0, 0, 0, .45) }
+  .ke-calc-summary__bar { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 8px 14px; background: none; border: 0; color: #fff; font: inherit; text-align: left; cursor: pointer }
+  .ke-calc-summary__bar > span { flex: 1; min-width: 0; font-weight: 700; font-variant-numeric: tabular-nums }
+  .ke-calc-summary__bar small { display: block; font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--ke-calc-result); font-weight: 600 }
+  .ke-calc-summary__more { padding: 0 14px 12px; display: grid; gap: 8px; font-size: 13.5px; color: var(--ke-dark-text-muted) }
+  .ke-calc-summary__more a { color: var(--ke-calc-result); font-weight: 600 }
+}
+@media (prefers-reduced-motion: no-preference) { .ke-calc-summary { transition: transform .2s ease } }
+@media print { .ke-calc-summary { display: none } .ke-calc-side { position: static; max-height: none } }
+
+/* Links inside calculator panels: brand green and underlined (contrast 7:1 on the panels). */
+.ke-calc-panel a:not([class]) { color: var(--ke-green-300); text-decoration: underline; text-underline-offset: 2px }
+.ke-calc-panel a:not([class]):hover { color: #fff }
+/* Keep a focused field clear of the pinned live summary on phones (WCAG 2.4.11). */
+@media (max-width: 999px) { html:has(.ke-calc-summary) { scroll-padding-bottom: calc(var(--ke-bb-h, 0px) + 120px) } }

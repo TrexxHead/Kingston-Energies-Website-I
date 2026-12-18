@@ -1,7 +1,10 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { card, label, input, muted, h2, fmt } from '@/app/my-energy/_components/ui'
+import Link from 'next/link'
+import { label, input, muted, fmt } from '@/app/my-energy/_components/ui'
+import { CalcLayout, CalcInputs, CalcAdvanced, CalcResult, CalcMeaning, CalcReliability, CalcWarnings, CalcAssumptions, CalcNextSteps, CalcActions } from '@/components/calc/CalcKit'
+import { reliability, type SourcedInput } from '@/lib/energy/reliability'
 import { solarPumpSize } from '@/lib/energy/engine/farm'
 import { PARISHES } from '@/lib/map/parishes'
 
@@ -60,12 +63,20 @@ export default function PumpCalc() {
     </div>
   )
 
-  return (
-    <section style={{ ...card, display: 'grid', gap: 14 }} aria-labelledby="pump-title">
-      <div>
-        <h2 id="pump-title" style={h2}>Solar water pump: how many panels?</h2>
-        <p style={{ ...muted, margin: '6px 0 0' }}>For irrigation, livestock or a tank. Sized for the least sunny month of an average year in your parish, using EU PVGIS solar data — with the spread for a duller year where PVGIS gives it.</p>
-      </div>
+  const sourced: SourcedInput[] = [
+    ...(water.trim() ? [{ label: 'Water a day', source: 'entered' as const }] : []),
+    ...(lift.trim() ? [{ label: 'Lift', source: 'entered' as const }] : []),
+    ...(friction.trim() ? [{ label: 'Pipe friction', source: 'entered' as const }] : []),
+    { label: 'Parish sunshine (EU PVGIS)', source: 'reference' as const },
+    { label: 'Pump efficiency', source: eff.trim() ? ('entered' as const) : ('assumed' as const) },
+  ]
+  const ok = r?.ok ? r : null
+  const rel = reliability(sourced, ok ? ok.warnings.length : 0)
+  const arrayText = ok ? (ok.value.hasRange ? `${Math.round(ok.value.pvKwp.low * 1000)}–${Math.round(ok.value.pvKwp.high * 1000)} W` : `about ${Math.round(ok.value.pvKwp.base * 1000)} W`) : ''
+
+  const inputs = (
+    <CalcInputs title="Solar water pump: how many panels?" id="pump-title">
+      <p style={{ ...muted, margin: 0 }}>For irrigation, livestock or a tank. Sized for the least sunny month of an average year in your parish, using EU PVGIS solar data — with the spread for a duller year where PVGIS gives it.</p>
       <div className="ke-bt-fields">
         <div>
           <label htmlFor="pump-parish" style={label}>Parish</label>
@@ -78,47 +89,86 @@ export default function PumpCalc() {
           <input id="pump-water" style={input} inputMode="decimal" placeholder="e.g. 5,000" value={water} onChange={(e) => setWater(digits(e.target.value))} />
         </div>
         {fld('pump-lift', 'Lift: water level to outlet (m)', lift, setLift, 'Vertical height')}
-        {fld('pump-friction', 'Pipe friction (m)', friction, setFriction, 'From the pipe chart (optional)')}
-        {fld('pump-drop', 'Dry-season water level drop (m)', drop, setDrop, 'Optional')}
         {fld('pump-hours', 'Hours a day it pumps', hours, setHours, 'Sun hours, e.g. 6')}
-        {fld('pump-eff', 'Pump efficiency (%)', eff, setEff, 'Datasheet, optional')}
-        {fld('pump-ctrl', 'Controller efficiency (%)', ctrl, setCtrl, 'If not in the pump figure')}
         {fld('pump-panel', 'Panel size you’re considering (W)', panelW, setPanelW, 'e.g. 400')}
-        {fld('pump-store', 'Days of water to store', store, setStore, 'For cloudy spells')}
       </div>
-      <div className="ke-bt-result" aria-live="polite">
+      <CalcAdvanced summary="Pipe friction, dry season, efficiencies and storage" defaultOpen={!!(friction || drop || eff || ctrl || store)}>
+        <div className="ke-bt-fields">
+          {fld('pump-friction', 'Pipe friction (m)', friction, setFriction, 'From the pipe chart (optional)')}
+          {fld('pump-drop', 'Dry-season water level drop (m)', drop, setDrop, 'Optional')}
+          {fld('pump-eff', 'Pump efficiency (%)', eff, setEff, 'Datasheet, optional')}
+          {fld('pump-ctrl', 'Controller efficiency (%)', ctrl, setCtrl, 'If not in the pump figure')}
+          {fld('pump-store', 'Days of water to store', store, setStore, 'For cloudy spells')}
+        </div>
+      </CalcAdvanced>
+    </CalcInputs>
+  )
+
+  const results = (
+    <>
+      <CalcResult title="Pump array">
         {!solar ? (
           <p style={{ ...muted, margin: 0 }}>Getting solar data for the parish…</p>
         ) : 'error' in solar ? (
           <p style={{ ...muted, margin: 0 }}>{solar.error} We can’t size the array without it.</p>
         ) : r && !r.ok ? (
           <p style={{ ...muted, margin: 0 }}>{r.message}</p>
-        ) : r?.ok ? (
+        ) : ok ? (
           <>
             <div className="ke-bt-tiles">
               <div data-testid="pump-array">
                 <span>Solar array</span>
-                <strong>{r.value.hasRange ? `${Math.round(r.value.pvKwp.low * 1000)}–${Math.round(r.value.pvKwp.high * 1000)} W` : `about ${Math.round(r.value.pvKwp.base * 1000)} W`}</strong>
-                <small>{r.value.hasRange ? `${Math.round(r.value.pvKwp.base * 1000)} W in an average year` : 'one figure: your datasheet efficiency and no year-to-year data'}</small>
+                <strong>{arrayText}</strong>
+                <small>{ok.value.hasRange ? `${Math.round(ok.value.pvKwp.base * 1000)} W in an average year` : 'one figure: your datasheet efficiency and no year-to-year data'}</small>
               </div>
-              {r.value.panels && <div data-testid="pump-panels"><span>Panels</span><strong>{r.value.panels.low === r.value.panels.high ? r.value.panels.low : `${r.value.panels.low}–${r.value.panels.high}`} × {num(panelW)} W</strong><small>rounded up</small></div>}
-              <div><span>Pump energy</span><strong>{fmt(r.value.electricalKwhPerDay.base, 2)} kWh/day</strong><small>{fmt(r.value.hydraulicKwhPerDay, 2)} kWh lifting the water</small></div>
-              {r.value.flowLpm != null && <div data-testid="pump-flow"><span>Pump must deliver</span><strong>{fmt(r.value.flowLpm, 0)} L/min</strong><small>at {fmt(r.value.head.total, 1)} m head — check the pump curve</small></div>}
-              <div><span>Least sunny month</span><strong>{MONTH[r.value.worstMonth]}</strong><small>{fmt(r.value.worstDailyKwhPerKwp, 2)} kWh per kW of panels a day{r.value.worstDailyKwhPerKwpLow != null ? `, ${fmt(r.value.worstDailyKwhPerKwpLow, 2)} in a dull year` : ''}</small></div>
-              {r.value.storageLitres != null && <div><span>Storage tank</span><strong>{fmt(r.value.storageLitres, 0)} L</strong><small>{num(store)} days of water</small></div>}
+              {ok.value.panels && <div data-testid="pump-panels"><span>Panels</span><strong>{ok.value.panels.low === ok.value.panels.high ? ok.value.panels.low : `${ok.value.panels.low}–${ok.value.panels.high}`} × {num(panelW)} W</strong><small>rounded up</small></div>}
+              <div><span>Pump energy</span><strong>{fmt(ok.value.electricalKwhPerDay.base, 2)} kWh/day</strong><small>{fmt(ok.value.hydraulicKwhPerDay, 2)} kWh lifting the water</small></div>
+              {ok.value.flowLpm != null && <div data-testid="pump-flow"><span>Pump must deliver</span><strong>{fmt(ok.value.flowLpm, 0)} L/min</strong><small>at {fmt(ok.value.head.total, 1)} m head — check the pump curve</small></div>}
+              <div><span>Least sunny month</span><strong>{MONTH[ok.value.worstMonth]}</strong><small>{fmt(ok.value.worstDailyKwhPerKwp, 2)} kWh per kW of panels a day{ok.value.worstDailyKwhPerKwpLow != null ? `, ${fmt(ok.value.worstDailyKwhPerKwpLow, 2)} in a dull year` : ''}</small></div>
+              {ok.value.storageLitres != null && <div><span>Storage tank</span><strong>{fmt(ok.value.storageLitres, 0)} L</strong><small>{num(store)} days of water</small></div>}
             </div>
             <p style={{ ...muted, fontSize: 13, margin: 0 }} data-testid="pump-head">
-              Head {fmt(r.value.head.total, 1)} m
-              {r.value.head.static != null && <> = lift {fmt(r.value.head.static, 1)} m{r.value.head.friction != null ? ` + friction ${fmt(r.value.head.friction, 1)} m` : ' + friction (not entered)'}{r.value.head.seasonal != null ? ` + dry-season drop ${fmt(r.value.head.seasonal, 1)} m` : ''}</>}
+              Head {fmt(ok.value.head.total, 1)} m
+              {ok.value.head.static != null && <> = lift {fmt(ok.value.head.static, 1)} m{ok.value.head.friction != null ? ` + friction ${fmt(ok.value.head.friction, 1)} m` : ' + friction (not entered)'}{ok.value.head.seasonal != null ? ` + dry-season drop ${fmt(ok.value.head.seasonal, 1)} m` : ''}</>}
             </p>
-            <ul style={{ ...muted, fontSize: 12.5, margin: 0, paddingLeft: 18 }}>
-              {r.assumptions.map((a) => <li key={a.id}>{a.description}{a.value != null && <> ({a.value})</>}</li>)}
-              {r.warnings.map((w) => <li key={w}>{w}</li>)}
-              <li>{solar.attribution}</li>
-            </ul>
           </>
         ) : null}
-      </div>
-    </section>
+      </CalcResult>
+      {ok && (
+        <>
+          <CalcMeaning>
+            <p>
+              Panels of {arrayText} should pump {fmt((num(water) ?? 0), 0)} litres a day even in {MONTH[ok.value.worstMonth]}, the parish’s least sunny month
+              {ok.value.hasRange ? '; the higher figure also covers a duller-than-usual year' : ''}. The rest of the year you will have spare water or spare hours.
+            </p>
+          </CalcMeaning>
+          <CalcReliability r={rel} />
+          <CalcWarnings items={ok.warnings} />
+          <CalcAssumptions items={[...ok.assumptions.map((a) => <>{a.description}{a.value != null && <> ({a.value})</>}</>), solar && !('error' in solar) ? solar.attribution : '']} />
+        </>
+      )}
+    </>
+  )
+
+  return (
+    <CalcLayout
+      inputs={inputs}
+      results={results}
+      summary={ok ? <>{arrayText} of panels</> : undefined}
+      nextSteps={
+        <CalcNextSteps>
+          <ul>
+            <li>Check the pump’s own curve can deliver the flow at your total head — a pump that is too small at that head will not keep up whatever the panels.</li>
+            <li>Ask for the pump and controller datasheet efficiency; entering it replaces the 30–50% assumption with your pump’s figure.</li>
+          </ul>
+        </CalcNextSteps>
+      }
+      actions={
+        <CalcActions>
+          <Link className="ke-calc-action" href="/book">Book a site visit</Link>
+          <Link className="ke-calc-action is-secondary" href="/contact">Ask about a pump system</Link>
+        </CalcActions>
+      }
+    />
   )
 }

@@ -4,9 +4,10 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Plus, Pencil, Trash2, Star, Cloud, HardDrive, Zap, Fuel, BatteryCharging, Map as MapIcon, Route, Sun, CloudLightning, Gauge, Plug } from 'lucide-react'
 import { useEnergyProfile } from '@/lib/energy/useEnergyProfile'
-import { POWERTRAIN_LABEL, BODY_LABEL, PAINT, SPEC_BASIS_LABEL, VEHICLE_LIMIT, plugsIn, primaryVehicle, vehicleName, type Vehicle, type Spec } from '@/lib/vehicles/vehicle'
+import { POWERTRAIN_LABEL, BODY_LABEL, PAINT, SPEC_BASIS_LABEL, VEHICLE_LIMIT, MARKET_LABEL, plugsIn, primaryVehicle, vehicleName, type Vehicle, type Spec } from '@/lib/vehicles/vehicle'
 import { card, muted, h2, Btn } from '@/app/my-energy/_components/ui'
 import VehicleForm from './VehicleForm'
+import EvOwnerDashboard from '@/components/garage/EvOwnerDashboard'
 
 import DesignNote from '@/components/garage/DesignNote'
 import VehicleIllustration, { VEHICLE_VIEW } from '@/components/garage/VehicleIllustration'
@@ -135,11 +136,22 @@ function Showcase({ v, onEdit, onRemove, onPrimary, onPaint, single, tripPlanner
         <div>
           <span className="ke-gar-badge">{v.powertrain === 'bev' ? <Zap size={13} aria-hidden /> : <Fuel size={13} aria-hidden />} {POWERTRAIN_LABEL[v.powertrain]}</span>
           <h2 style={{ ...h2, fontSize: 28, marginTop: 10 }}>{vehicleName(v)}</h2>
-          <p style={{ ...muted, margin: '4px 0 0' }}>{[v.nickname ? [v.year, v.make, v.model].filter(Boolean).join(' ') : null, v.trim, BODY_LABEL[v.bodyStyle]].filter(Boolean).join(' · ')}</p>
+          <p style={{ ...muted, margin: '4px 0 0' }}>{[v.nickname ? [v.year, v.make, v.model].filter(Boolean).join(' ') : null, v.trim, BODY_LABEL[v.bodyStyle], v.market ? MARKET_LABEL[v.market] : null].filter(Boolean).join(' · ')}</p>
         </div>
 
         <dl className="ke-gar-specs">
           {ev && <SpecRow icon={<BatteryCharging size={16} />} k="Battery" spec={s.batteryKwh} unit="kWh" />}
+          {ev && s.usableKwh && <SpecRow icon={<BatteryCharging size={16} />} k="Usable capacity" spec={s.usableKwh} unit="kWh" />}
+          {ev && v.batteryHealthPct != null && (
+            <div>
+              <dt>
+                <BatteryCharging size={16} aria-hidden /> Battery health
+              </dt>
+              <dd>
+                {v.batteryHealthPct}%<small>Your figure</small>
+              </dd>
+            </div>
+          )}
           {ev && <SpecRow icon={<Gauge size={16} />} k="Range" spec={s.rangeKm} unit="km" />}
           {ev && <SpecRow icon={<Zap size={16} />} k="Energy use" spec={s.kwhPer100km} unit="kWh/100 km" />}
           {v.powertrain !== 'bev' && <SpecRow icon={<Fuel size={16} />} k="Petrol use" spec={s.litresPer100km} unit="L/100 km" />}
@@ -163,6 +175,7 @@ function Showcase({ v, onEdit, onRemove, onPrimary, onPaint, single, tripPlanner
             </div>
           )}
         </dl>
+        {ev && <EvOwnerDashboard v={v} />}
         {v.source?.kind === 'epa' && <p className="ke-gar-fine">EPA figures are US lab tests including charging losses; island driving with A/C on often uses more.</p>}
 
         <div className="ke-gar-uses">
@@ -268,6 +281,13 @@ const CSS = `
 .ke-gar-specs dd small{display:block;font-weight:400;font-size:11px;color:var(--ke-dark-text-muted);margin-top:2px}
 .ke-gar-specs dd em{font-style:normal;font-weight:400;font-size:13px;color:var(--ke-dark-text-muted)}
 .ke-gar-fine{margin:0;font-size:12px;color:var(--ke-dark-text-muted)}
+.ke-gar-dash h3{margin:0 0 8px;font-size:15px;color:#fff}
+.ke-gar-dash__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
+.ke-gar-dash__grid>div{display:grid;gap:3px;align-content:start;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06)}
+.ke-gar-dash__grid span{font-size:12px;color:var(--ke-dark-text-muted)}
+.ke-gar-dash__grid strong{color:#fff;font-size:15px}
+.ke-gar-dash__grid small{font-size:11.5px;line-height:1.45;color:var(--ke-dark-text-muted)}
+.ke-gar-dash__grid a{color:var(--ke-green-400);font-weight:600;text-decoration:none}
 .ke-gar-uses h3{margin:0 0 8px;font-size:14px;color:#fff;font-family:var(--font-display)}
 .ke-gar-uses ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .ke-gar-uses a{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;color:var(--ke-green-400);text-decoration:none;font-size:13.5px;font-weight:600;background:rgba(62,207,142,.06)}

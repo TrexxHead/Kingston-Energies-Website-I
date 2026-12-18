@@ -209,8 +209,8 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 | ID | Item | Status | Notes |
 |---|---|---|---|
 | 16.1 | Catalogue covers Japanese, Chinese, European and other imports | 🟡 | 16 common Jamaican models were added in M3ai. |
-| 16.2 | Vehicle fields: market of origin, trim, usable capacity, battery health, AC/DC limits, connector, standards, reserve | ⬜ | Check which exist. |
-| 16.3 | EV ownership dashboard (monthly charging cost, cost/km, savings vs petrol, usable range, nearby compatible chargers, solar share) | ⬜ | |
+| 16.2 | Vehicle fields: market of origin, trim, usable capacity, battery health, AC/DC limits, connector, standards, reserve | ✅ | M3av: market of origin (import note), usable capacity, battery health %, reserve % and comparison petrol car added; trim, AC/DC limits and both connectors already existed. Range-checked as typed, saved only in range. |
+| 16.3 | EV ownership dashboard (monthly charging cost, cost/km, savings vs petrol, usable range, nearby compatible chargers, solar share) | ✅ | M3av: 'Your EV in numbers' on the garage card — charging a month (kWh + J$ at the last bill's average price), cost/km, saving vs petrol (approved pump price only), usable range (engine 1.18.0 usableRange), chargers in our registry that fit, share of a saved solar estimate. Missing inputs say what to add. |
 | 16.4 | Charging history and battery-health trend | ⬜ | Phase 5. |
 | 16.5 | Trip planner easy to find | ✅ | Nav entry. |
 

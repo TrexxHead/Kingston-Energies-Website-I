@@ -8,6 +8,8 @@ import {
   BODY_LABEL,
   BODY_STYLES,
   DC_INLETS,
+  MARKETS,
+  MARKET_LABEL,
   PAINT,
   POWERTRAIN_LABEL,
   SPEC_BASIS_LABEL,
@@ -27,8 +29,17 @@ import VehicleIllustration from '@/components/garage/VehicleIllustration'
 
 type SpecKey = keyof Vehicle['specs']
 type LookupResult = Pick<EpaVehicle, 'make' | 'model' | 'year' | 'trim' | 'powertrain' | 'specs'> & { bodyStyle: BodyStyle | null }
+/** Number from a text box, kept only when inside the schema's range (blank → unset). */
+function numIn(text: string, min: number, max: number, decimal = false): number | undefined {
+  const t = decimal ? text.replace(',', '.').replace(/[^\d.]/g, '') : text.replace(/\D/g, '')
+  if (!t) return undefined
+  const n = Number(t)
+  return Number.isFinite(n) && n >= min && n <= max ? n : undefined
+}
+
 const SPEC_FIELDS: { key: SpecKey; label: string; unit: string; when: (p: Powertrain) => boolean; hint?: string }[] = [
   { key: 'batteryKwh', label: 'Battery size', unit: 'kWh', when: plugsIn, hint: 'On the spec sheet or the charging screen' },
+  { key: 'usableKwh', label: 'Usable capacity', unit: 'kWh', when: plugsIn, hint: 'A little less than the battery size' },
   { key: 'rangeKm', label: 'Electric range', unit: 'km', when: plugsIn },
   { key: 'kwhPer100km', label: 'Energy use', unit: 'kWh per 100 km', when: plugsIn, hint: 'Your trip computer often shows this' },
   { key: 'litresPer100km', label: 'Petrol use', unit: 'L per 100 km', when: (p) => p !== 'bev' },
@@ -47,6 +58,19 @@ export default function VehicleForm({ initial, onSave, onCancel }: { initial: Ve
   const [draft, setDraft] = useState<Partial<Record<SpecKey, string>>>(() => Object.fromEntries(Object.entries(initial?.specs ?? {}).map(([k, s]) => [k, String((s as Spec).value)])))
 
   const set = (patch: Partial<Vehicle>) => setV((x) => ({ ...x, ...patch }))
+  // Typed text for the owner's own numbers (health, reserve, comparison car), so "9" on the way to "95" isn't wiped.
+  type OwnKey = 'batteryHealthPct' | 'reservePct' | 'comparePetrolLPer100km'
+  const [own, setOwn] = useState<Partial<Record<OwnKey, string>>>(() => ({
+    batteryHealthPct: initial?.batteryHealthPct != null ? String(initial.batteryHealthPct) : '',
+    reservePct: initial?.reservePct != null ? String(initial.reservePct) : '',
+    comparePetrolLPer100km: initial?.comparePetrolLPer100km != null ? String(initial.comparePetrolLPer100km) : '',
+  }))
+  const setOwnNum = (key: OwnKey, text: string, min: number, max: number, decimal = false) => {
+    const t = decimal ? text.replace(/[^\d.,]/g, '') : text.replace(/\D/g, '')
+    setOwn((o) => ({ ...o, [key]: t }))
+    set({ [key]: numIn(t, min, max, decimal) } as Partial<Vehicle>)
+  }
+  const ownBad = (key: OwnKey, min: number, max: number, decimal = false) => !!own[key] && numIn(own[key]!, min, max, decimal) == null
   // When we know this model's design, its body style follows (still editable).
   const design = designFor(v.make, v.model, v.year)
   useEffect(() => {
@@ -91,6 +115,9 @@ export default function VehicleForm({ initial, onSave, onCancel }: { initial: Ve
       out.acInlet = undefined
       out.dcInlet = undefined
       out.homeCharging = undefined
+      out.batteryHealthPct = undefined
+      out.reservePct = undefined
+      out.comparePetrolLPer100km = undefined
       out.specs = out.specs.litresPer100km ? { litresPer100km: out.specs.litresPer100km } : {}
     } else if (out.powertrain === 'phev') delete out.specs.dcChargeKw
     onSave(out)
@@ -230,6 +257,34 @@ export default function VehicleForm({ initial, onSave, onCancel }: { initial: Ve
                 </div>
               )}
             </div>
+            <div className="ke-vf-row">
+              <div>
+                <label htmlFor="vf-market" style={label}>Where it was built for</label>
+                <select id="vf-market" style={input} value={v.market ?? ''} onChange={(e) => set({ market: (e.target.value || undefined) as Vehicle['market'] })}>
+                  <option value="">Not set</option>
+                  {MARKETS.map((m) => (
+                    <option key={m} value={m}>{MARKET_LABEL[m]}</option>
+                  ))}
+                </select>
+              </div>
+              {plugsIn(v.powertrain) && (
+                <Field id="vf-health" label="Battery health (%, optional)" value={own.batteryHealthPct ?? ''} onChange={(s) => setOwnNum('batteryHealthPct', s, 30, 100)} inputMode="numeric" placeholder="From the car, an app or a battery scan" />
+              )}
+            </div>
+            {plugsIn(v.powertrain) && (
+              <div className="ke-vf-row">
+                <Field id="vf-reserve" label="Charge kept in reserve (%)" value={own.reservePct ?? ''} onChange={(s) => setOwnNum('reservePct', s, 0, 50)} inputMode="numeric" placeholder="e.g. 10" />
+                <Field id="vf-cmp" label="Petrol car it's compared with (L per 100 km)" value={own.comparePetrolLPer100km ?? ''} onChange={(s) => setOwnNum('comparePetrolLPer100km', s, 1, 40, true)} inputMode="decimal" placeholder="e.g. 9" />
+              </div>
+            )}
+            {plugsIn(v.powertrain) && (ownBad('batteryHealthPct', 30, 100) || ownBad('reservePct', 0, 50) || ownBad('comparePetrolLPer100km', 1, 40, true)) && (
+              <p role="status" style={{ ...muted, fontSize: 12.5, margin: '-4px 0 0', color: '#f6c38a' }}>
+                Not saved until it’s in range: battery health 30–100%, reserve 0–50%, petrol use 1–40 L per 100 km.
+              </p>
+            )}
+            {v.market && v.market !== 'jamaica_new' && v.market !== 'other' && plugsIn(v.powertrain) && (
+              <p style={{ ...muted, fontSize: 12.5, margin: '-4px 0 0' }}>Imports can differ from the local model — check the ports and battery size on the car itself rather than a brochure.</p>
+            )}
             <label style={{ ...muted, display: 'flex', gap: 8, alignItems: 'center' }}>
               <input type="checkbox" checked={v.primary} onChange={(e) => set({ primary: e.target.checked })} /> This is my main vehicle (tools use it by default)
             </label>

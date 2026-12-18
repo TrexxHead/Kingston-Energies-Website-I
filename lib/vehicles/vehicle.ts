@@ -37,6 +37,18 @@ export const BODY_LABEL: Record<BodyStyle, string> = {
 export const AC_INLETS = ['J1772', 'Type 2', 'NACS (Tesla)', 'GB/T AC'] as const
 export const DC_INLETS = ['CCS1', 'CCS2', 'CHAdeMO', 'NACS (Tesla)', 'GB/T DC'] as const
 
+/** Market the car was built for. Japanese/UK imports often have Type 1/CHAdeMO; Chinese-market cars GB/T. */
+export const MARKETS = ['jamaica_new', 'japan', 'uk', 'usa', 'china', 'europe', 'other'] as const
+export const MARKET_LABEL: Record<(typeof MARKETS)[number], string> = {
+  jamaica_new: 'Bought new in Jamaica',
+  japan: 'Japanese import',
+  uk: 'UK import',
+  usa: 'US import',
+  china: 'Chinese-market',
+  europe: 'European import',
+  other: 'Other / not sure',
+}
+
 const specBasis = z.enum(['epa', 'vin', 'manufacturer', 'customer_entered'])
 export type SpecBasis = z.infer<typeof specBasis>
 export const SPEC_BASIS_LABEL: Record<SpecBasis, string> = {
@@ -78,10 +90,20 @@ export const vehicleSchema = z.object({
       dcChargeKw: spec(500).optional(),
       /** Vehicle-to-load output (powering appliances from the car), kW. */
       v2lKw: spec(20).optional(),
+      /** Usable battery capacity, kWh (a little less than the nominal size). */
+      usableKwh: spec(250).optional(),
     })
     .default({}),
   acInlet: z.enum(AC_INLETS).optional(),
   dcInlet: z.enum(DC_INLETS).optional(),
+  /** Where the car was built for — Japanese and UK imports can differ in ports and specs. */
+  market: z.enum(MARKETS).optional(),
+  /** State of health from the car, an app or a battery scan, % of original capacity (owner-entered). */
+  batteryHealthPct: z.number().min(30).max(100).optional(),
+  /** Charge the owner keeps in reserve and doesn't plan to use, %. */
+  reservePct: z.number().min(0).max(50).optional(),
+  /** The petrol car it replaced or is compared with, L per 100 km — for "savings vs petrol". */
+  comparePetrolLPer100km: z.number().min(1).max(40).optional(),
   kmPerWeek: z.number().min(0).max(10_000).optional(),
   homeCharging: z.enum(['none', 'wall_outlet', 'level2']).optional(),
   primary: z.boolean().default(false),

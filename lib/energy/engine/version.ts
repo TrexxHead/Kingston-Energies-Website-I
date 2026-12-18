@@ -104,5 +104,8 @@
  *   purchase and resale only as entered, and a saving counts an item only
  *   when it's entered for both cars, so energy and ownership savings stay
  *   apart.
+ * 1.18.0 (2026-12-18) — usableRange(): owner's range from usable capacity
+ *   (nominal size as a stated fallback) × entered battery health × (1 −
+ *   reserve) ÷ energy use; health not entered is assumed as new and said.
  */
-export const CALC_ENGINE_VERSION = '1.17.0'
+export const CALC_ENGINE_VERSION = '1.18.0'

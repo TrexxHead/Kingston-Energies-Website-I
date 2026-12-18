@@ -1,5 +1,6 @@
 import { type CalcResult, type Assumption, refuse, isPositive, isNonNegative } from './result'
 import { type TariffVersion, periodCost } from './tariff'
+import { yearlyToMonthly, yearlyToDaily, MONTHS_PER_YEAR } from './units'
 
 /**
  * EV vs petrol running cost (roadmap P3). Energy only — insurance,
@@ -38,6 +39,9 @@ export interface EvCostInput {
   publicPricePerKwh?: number
   /** Optional: how much more the EV costs to buy (J$), for a simple payback. */
   purchasePremium?: number
+  /** Optional overrides of the default charging efficiencies (more than 0.5, at most 1). */
+  homeEfficiency?: number
+  publicEfficiency?: number
   onDate: string
 }
 
@@ -50,43 +54,130 @@ export interface EvCostResult {
   homeKwhPerYear: number
   publicKwhPerYear: number
   homePricePerKwh: number
+  /** Energy the car itself uses per year (before charging losses). */
+  batteryKwhPerYear: number
   paybackYears: number | null
+}
+
+/**
+ * Driving energy (engine 1.10.0) — the ONE place every EV tool turns
+ * distance into kWh. "Battery" energy is what the car uses; "wall" energy is
+ * what the meter (home) or the operator (public) bills: battery energy ÷
+ * charging efficiency. Calendar conversions come from units.ts.
+ */
+export interface DrivingEnergyInput {
+  kmPerYear: number
+  evKwhPer100km: number
+  /** Share of charging done at home, 0–1 (default 1). */
+  homeShare?: number
+  homeEfficiency?: number
+  publicEfficiency?: number
+}
+
+export interface EnergySplit {
+  perYear: number
+  perMonth: number
+  perDay: number
+}
+
+export interface DrivingEnergy {
+  battery: EnergySplit
+  homeWall: EnergySplit
+  publicWall: EnergySplit
+  homeEfficiency: number
+  publicEfficiency: number
+}
+
+const split = (perYear: number): EnergySplit => ({ perYear, perMonth: yearlyToMonthly(perYear), perDay: yearlyToDaily(perYear) })
+const effOk = (e: number) => e > 0.5 && e <= 1
+
+export function drivingEnergy(i: DrivingEnergyInput): CalcResult<DrivingEnergy> {
+  if (!isPositive(i.kmPerYear)) return refuse('missing_input', ['kmPerYear'], 'Enter how far you drive.')
+  if (!isPositive(i.evKwhPer100km) || i.evKwhPer100km > 60) return refuse('missing_input', ['evKwhPer100km'], 'Enter the EV’s energy use (kWh per 100 km).')
+  const homeShare = i.homeShare ?? 1
+  if (!(homeShare >= 0 && homeShare <= 1)) return refuse('invalid_input', ['homeShare'], 'Home charging share must be 0–100%.')
+  const homeEff = i.homeEfficiency ?? EV_DEFAULTS.homeChargingEfficiency
+  const publicEff = i.publicEfficiency ?? EV_DEFAULTS.publicChargingEfficiency
+  if (!effOk(homeEff)) return refuse('invalid_input', ['homeEfficiency'], 'Charging efficiency must be more than 50% and at most 100%.')
+  if (!effOk(publicEff)) return refuse('invalid_input', ['publicEfficiency'], 'Charging efficiency must be more than 50% and at most 100%.')
+  const batteryYear = (i.kmPerYear / 100) * i.evKwhPer100km
+  return {
+    ok: true,
+    value: {
+      battery: split(batteryYear),
+      homeWall: split((batteryYear * homeShare) / homeEff),
+      publicWall: split((batteryYear * (1 - homeShare)) / publicEff),
+      homeEfficiency: homeEff,
+      publicEfficiency: publicEff,
+    },
+    basis: 'customer_entered',
+    assumptions: [
+      { id: 'ev.charging_losses', description: `Charging losses: ${Math.round((1 - homeEff) * 100)}% at home, ${Math.round((1 - publicEff) * 100)}% at public chargers — you pay for the energy drawn, not what reaches the battery.` },
+      { id: 'ev.calendar', description: 'A year is 365.25 days (52.18 weeks); a month is a twelfth of a year.' },
+    ],
+    warnings: [],
+  }
+}
+
+export interface HomeChargingCostInput {
+  /** Wall (metered) kWh per year for home charging. */
+  homeKwhPerYear: number
+  householdMonthlyKwh?: number
+  tariff?: TariffVersion | null
+  homePricePerKwh?: number
+  onDate: string
+}
+
+/**
+ * Price of home charging: the added cost on the household bill at an
+ * approved tariff, else the visitor's own J$/kWh. Shared by /ev-costs and
+ * /home-charging so the two can't disagree.
+ */
+export function homeChargingCost(i: HomeChargingCostInput): CalcResult<{ perYear: number; perMonth: number; pricePerKwh: number; source: 'tariff' | 'customer' | 'none' }> {
+  if (!(i.homeKwhPerYear > 0)) return { ok: true, value: { perYear: 0, perMonth: 0, pricePerKwh: 0, source: 'none' }, basis: 'customer_entered', assumptions: [], warnings: [] }
+  if (i.tariff && isNonNegative(i.householdMonthlyKwh)) {
+    const evMonthly = yearlyToMonthly(i.homeKwhPerYear)
+    const without = periodCost(i.tariff, i.householdMonthlyKwh, i.onDate)
+    if (!without.ok) return without
+    const withEv = periodCost(i.tariff, i.householdMonthlyKwh + evMonthly, i.onDate)
+    if (!withEv.ok) return withEv
+    const perMonth = withEv.value.total - without.value.total
+    return {
+      ok: true,
+      value: { perYear: perMonth * MONTHS_PER_YEAR, perMonth, pricePerKwh: perMonth / evMonthly, source: 'tariff' },
+      basis: 'customer_entered',
+      assumptions: [...without.assumptions, { id: 'ev.home_marginal', description: `Home charging priced as the extra cost on a ${Math.round(i.householdMonthlyKwh)} kWh/month household bill.` }],
+      warnings: [],
+    }
+  }
+  if (isPositive(i.homePricePerKwh)) {
+    const perYear = i.homeKwhPerYear * i.homePricePerKwh
+    return {
+      ok: true,
+      value: { perYear, perMonth: yearlyToMonthly(perYear), pricePerKwh: i.homePricePerKwh, source: 'customer' },
+      basis: 'customer_entered',
+      assumptions: [{ id: 'ev.home_price', description: `Home electricity at J$${i.homePricePerKwh.toFixed(2)}/kWh (your figure).` }],
+      warnings: [],
+    }
+  }
+  return refuse('missing_input', ['householdMonthlyKwh', 'homePricePerKwh'], 'To price home charging, enter your household’s monthly kWh (with an approved tariff) or your price per kWh.')
 }
 
 export function evCostComparison(i: EvCostInput): CalcResult<EvCostResult> {
   if (!isPositive(i.kmPerYear)) return refuse('missing_input', ['kmPerYear'], 'Enter how far you drive.')
   if (!isPositive(i.petrolLPer100km) || i.petrolLPer100km > 40) return refuse('missing_input', ['petrolLPer100km'], 'Enter your petrol car’s fuel use (L per 100 km).')
   if (!isPositive(i.petrolPricePerL)) return refuse('missing_input', ['petrolPricePerL'], 'A pump price for petrol is needed.')
-  if (!isPositive(i.evKwhPer100km) || i.evKwhPer100km > 60) return refuse('missing_input', ['evKwhPer100km'], 'Enter the EV’s energy use (kWh per 100 km).')
-  if (!(i.homeShare >= 0 && i.homeShare <= 1)) return refuse('invalid_input', ['homeShare'], 'Home charging share must be 0–100%.')
+  const energy = drivingEnergy({ kmPerYear: i.kmPerYear, evKwhPer100km: i.evKwhPer100km, homeShare: i.homeShare, homeEfficiency: i.homeEfficiency, publicEfficiency: i.publicEfficiency })
+  if (!energy.ok) return energy
 
-  const assumptions: Assumption[] = []
-  const batteryKwh = (i.kmPerYear / 100) * i.evKwhPer100km
-  const homeKwh = (batteryKwh * i.homeShare) / EV_DEFAULTS.homeChargingEfficiency
-  const publicKwh = (batteryKwh * (1 - i.homeShare)) / EV_DEFAULTS.publicChargingEfficiency
-  assumptions.push({ id: 'ev.charging_losses', description: `Charging losses: ${Math.round((1 - EV_DEFAULTS.homeChargingEfficiency) * 100)}% at home, ${Math.round((1 - EV_DEFAULTS.publicChargingEfficiency) * 100)}% at public chargers.` })
-
-  // Home price: added cost on the household bill at an approved tariff, else the visitor's price.
-  let homeCost = 0
-  let homePrice = 0
-  if (homeKwh > 0) {
-    if (i.tariff && isNonNegative(i.householdMonthlyKwh)) {
-      const evMonthly = homeKwh / 12
-      const without = periodCost(i.tariff, i.householdMonthlyKwh, i.onDate)
-      if (!without.ok) return without
-      const withEv = periodCost(i.tariff, i.householdMonthlyKwh + evMonthly, i.onDate)
-      if (!withEv.ok) return withEv
-      homeCost = (withEv.value.total - without.value.total) * 12
-      homePrice = homeCost / homeKwh
-      assumptions.push(...without.assumptions, { id: 'ev.home_marginal', description: `Home charging priced as the extra cost on a ${Math.round(i.householdMonthlyKwh)} kWh/month household bill.` })
-    } else if (isPositive(i.homePricePerKwh)) {
-      homePrice = i.homePricePerKwh
-      homeCost = homeKwh * homePrice
-      assumptions.push({ id: 'ev.home_price', description: `Home electricity at J$${homePrice.toFixed(2)}/kWh (your figure).` })
-    } else {
-      return refuse('missing_input', ['householdMonthlyKwh', 'homePricePerKwh'], 'To price home charging, enter your household’s monthly kWh (with an approved tariff) or your price per kWh.')
-    }
-  }
+  const assumptions: Assumption[] = [...energy.assumptions]
+  const homeKwh = energy.value.homeWall.perYear
+  const publicKwh = energy.value.publicWall.perYear
+  const home = homeChargingCost({ homeKwhPerYear: homeKwh, householdMonthlyKwh: i.householdMonthlyKwh, tariff: i.tariff, homePricePerKwh: i.homePricePerKwh, onDate: i.onDate })
+  if (!home.ok) return home
+  assumptions.push(...home.assumptions)
+  const homeCost = home.value.perYear
+  const homePrice = home.value.pricePerKwh
   let publicCost = 0
   if (publicKwh > 0) {
     if (!isNonNegative(i.publicPricePerKwh)) return refuse('missing_input', ['publicPricePerKwh'], 'Enter a public charging price, or set home charging to 100%.')
@@ -109,6 +200,7 @@ export function evCostComparison(i: EvCostInput): CalcResult<EvCostResult> {
       homeKwhPerYear: homeKwh,
       publicKwhPerYear: publicKwh,
       homePricePerKwh: homePrice,
+      batteryKwhPerYear: energy.value.battery.perYear,
       paybackYears: payback,
     },
     basis: 'customer_entered',

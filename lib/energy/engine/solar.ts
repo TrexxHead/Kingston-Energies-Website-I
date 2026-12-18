@@ -1,5 +1,6 @@
 import { type CalcResult, type Assumption, refuse, isPositive, isNonNegative } from './result'
 import { type TariffVersion, marginalSaving } from './tariff'
+import { DAYS_PER_MONTH } from './units'
 
 /**
  * Rooftop solar estimate (roadmap P1).
@@ -241,11 +242,11 @@ export const BATTERY_ROUND_TRIP = 0.9
 export function solarBattery(production: ProductionEstimate, monthlyUsageKwh: number, daytimeShare: number, batteryKwh?: number): CalcResult<SolarBatteryResult> {
   if (!isPositive(monthlyUsageKwh)) return refuse('missing_input', ['monthlyUsageKwh'], 'Enter your monthly kWh to size a battery.')
   if (!(daytimeShare >= 0 && daytimeShare <= 1)) return refuse('invalid_input', ['daytimeShare'], 'Daytime share must be between 0% and 100%.')
-  const dailyUse = monthlyUsageKwh / 30.4
+  const dailyUse = monthlyUsageKwh / DAYS_PER_MONTH
   const dayUse = dailyUse * daytimeShare
   const eveningUse = dailyUse - dayUse
   const perMonth = production.monthlyKwh.map((m) => {
-    const solar = m / 30.4
+    const solar = m / DAYS_PER_MONTH
     const excess = Math.max(0, solar - dayUse)
     return { solar, excess, store: Math.min(excess, eveningUse / BATTERY_ROUND_TRIP) }
   })
@@ -256,8 +257,8 @@ export function solarBattery(production: ProductionEstimate, monthlyUsageKwh: nu
   for (const x of perMonth) {
     const out = Math.min(x.excess, size) * BATTERY_ROUND_TRIP
     const back = Math.min(out, eveningUse)
-    covered += (Math.min(x.solar, dayUse) + back) * 30.4
-    shifted += back * 30.4
+    covered += (Math.min(x.solar, dayUse) + back) * DAYS_PER_MONTH
+    shifted += back * DAYS_PER_MONTH
   }
   return {
     ok: true,

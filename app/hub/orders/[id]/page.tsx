@@ -136,6 +136,7 @@ export default async function HubOrderDetailPage({ params }: { params: Promise<{
                 initialDeliveryMethod={guessDeliveryMethod(order.items, order.shippingAddress)}
                 initialStreet={parsedAddress.street}
                 initialParish={parsedAddress.parish}
+                itemsSubtotal={order.items.filter((i) => i.price > 0 && !i.name.startsWith('Delivery:')).reduce((s, i) => s + i.price * i.qty, 0)}
                 initialPickupLocationIndex={parsedAddress.pickupLocationIndex}
                 initialPaymentMethod={order.paymentMethod}
               />

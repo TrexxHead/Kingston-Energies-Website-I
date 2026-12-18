@@ -4,8 +4,8 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { CircleCheck, CircleX, Star, Sun, Send } from 'lucide-react'
 import { card, label, input, muted, h2, Btn, fmt } from '@/app/my-energy/_components/ui'
-import { homeChargingOptions } from '@/lib/energy/engine/ev'
-import { marginalSaving } from '@/lib/energy/engine/tariff'
+import { homeChargingOptions, drivingEnergy, homeChargingCost, EV_DEFAULTS } from '@/lib/energy/engine/ev'
+import { weeklyToYearly } from '@/lib/energy/engine/units'
 import { useActiveRecord } from '@/lib/refdata/useRefData'
 import { tariffFromPublic } from '@/lib/refdata/types'
 import { useMyVehicle, VehicleChip } from '@/components/garage/useMyVehicle'
@@ -20,7 +20,7 @@ export default function HomeChargingClient() {
   const { vehicles, vehicle, setPick } = useMyVehicle((v) => plugsIn(v.powertrain))
   const { record: tariffRec } = useActiveRecord('tariff', 'residential')
   const tariff = tariffRec ? tariffFromPublic(tariffRec) : null
-  const [f, setF] = useState({ km: '', kwh100: '', battery: '', acKw: '', window: '10', household: '', price: '' })
+  const [f, setF] = useState({ km: '', kwh100: '', battery: '', acKw: '', window: '10', household: '', price: '', eff: String(Math.round(EV_DEFAULTS.homeChargingEfficiency * 100)), otherKw: '' })
   useEffect(() => {
     if (!vehicle) return
     const sp = vehicle.specs
@@ -34,20 +34,26 @@ export default function HomeChargingClient() {
   }, [vehicle?.clientId]) // eslint-disable-line react-hooks/exhaustive-deps
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: digits(e.target.value) })
 
-  const dailyKwh = ((num(f.km) ?? 0) / 7) * ((num(f.kwh100) ?? 0) / 100)
+  // Same engine as /ev-costs: distance → car kWh → wall kWh (÷ efficiency), 365.25-day year.
+  const effPct = num(f.eff)
+  const energy = useMemo(
+    () => drivingEnergy({ kmPerYear: weeklyToYearly(num(f.km) ?? 0), evKwhPer100km: num(f.kwh100) ?? 0, homeShare: 1, homeEfficiency: effPct != null ? effPct / 100 : undefined }),
+    [f.km, f.kwh100, effPct],
+  )
+  const carDailyKwh = energy.ok ? energy.value.battery.perDay : 0
+  const dailyKwh = energy.ok ? energy.value.homeWall.perDay : 0
+  const monthlyKwh = energy.ok ? energy.value.homeWall.perMonth : 0
   const result = useMemo(() => homeChargingOptions({ dailyKwh, batteryKwh: num(f.battery), carAcKw: num(f.acKw), windowHours: num(f.window) ?? 0 }), [dailyKwh, f.battery, f.acKw, f.window])
-  const monthlyKwh = dailyKwh * 30.4
   const today = new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 10)
   const extra = useMemo(() => {
-    if (!(monthlyKwh > 0)) return null
+    if (!energy.ok) return null
     const house = num(f.household)
-    if (tariff && house != null) {
-      const m = marginalSaving(tariff, house + monthlyKwh, monthlyKwh, today)
-      return m.ok ? { cost: m.value.saving, how: `at the approved JPS tariff on top of your ${fmt(house, 0)} kWh a month` } : null
-    }
-    const price = num(f.price)
-    return price ? { cost: price * monthlyKwh, how: `at your J$${fmt(price, 2)} per kWh` } : null
-  }, [monthlyKwh, f.household, f.price, tariff, today])
+    const c = homeChargingCost({ homeKwhPerYear: energy.value.homeWall.perYear, householdMonthlyKwh: tariff ? house : undefined, tariff, homePricePerKwh: num(f.price), onDate: today })
+    if (!c.ok) return null
+    return { cost: c.value.perMonth, perYear: c.value.perYear, how: c.value.source === 'tariff' ? `at the approved JPS tariff on top of your ${fmt(house ?? 0, 0)} kWh a month` : `at your J$${fmt(c.value.pricePerKwh, 2)} per kWh` }
+  }, [energy, f.household, f.price, tariff, today])
+  // Charger plus the rest of the house at the same time (15.2): a rough check that the supply isn't overloaded.
+  const otherKw = num(f.otherKw)
   const [chosen, setChosen] = useState<string | null>(null)
   const rec = result.ok ? result.value.recommended : null
   const picked = result.ok ? (result.value.options.find((o) => o.id === (chosen ?? rec)) ?? null) : null
@@ -67,10 +73,14 @@ export default function HomeChargingClient() {
             <Field id="hc-bat" l="Battery size (kWh)" v={f.battery} on={set('battery')} />
             <Field id="hc-ac" l="Car’s AC charging limit (kW)" v={f.acKw} on={set('acKw')} hint="Onboard charger" />
           </div>
-          <Field id="hc-win" l="Hours parked at home overnight" v={f.window} on={set('window')} />
+          <div className="ke-hc-row">
+            <Field id="hc-win" l="Hours parked at home overnight" v={f.window} on={set('window')} />
+            <Field id="hc-eff" l="Charging efficiency (%)" v={f.eff} on={set('eff')} hint="Typical 85–92" />
+          </div>
+          {!energy.ok && (num(f.km) ?? 0) > 0 && (num(f.kwh100) ?? 0) > 0 && <p style={{ ...muted, margin: 0, color: '#f6c66b' }} role="alert">{energy.message}</p>}
           {dailyKwh > 0 && (
             <p style={{ ...muted, margin: 0 }}>
-              That’s about <strong style={{ color: '#fff' }}>{fmt(dailyKwh, 1)} kWh a day</strong> ({fmt(monthlyKwh, 0)} kWh a month) to put back.
+              Your car uses about <strong style={{ color: '#fff' }}>{fmt(carDailyKwh, 1)} kWh a day</strong>. With charging losses you draw <strong style={{ color: '#fff' }}>{fmt(dailyKwh, 1)} kWh a day</strong> from the wall ({fmt(monthlyKwh, 0)} kWh a month) — that’s what the meter counts.
             </p>
           )}
           <h2 style={{ ...h2, fontSize: 17, marginTop: 6 }}>What it adds to your bill</h2>
@@ -81,13 +91,13 @@ export default function HomeChargingClient() {
           )}
           {extra ? (
             <p style={{ ...muted, margin: 0 }} data-testid="hc-extra">
-              Charging at home adds about <strong style={{ color: '#fff' }}>J${fmt(Math.round(extra.cost), 0)} a month</strong> {extra.how}.
+              Charging at home adds about <strong style={{ color: '#fff' }}>J${fmt(Math.round(extra.cost), 0)} a month</strong> (J${fmt(Math.round(extra.perYear), 0)} a year) {extra.how}. The <Link href="/ev-costs" style={{ color: 'var(--ke-green-400)' }}>EV vs petrol calculator</Link> uses the same method, so the two agree.
             </p>
           ) : (
             <p style={{ ...muted, margin: 0 }}>{tariff ? 'Enter your monthly kWh to see what charging adds.' : 'Enter your price per kWh to see what charging adds — we don’t guess tariffs.'}</p>
           )}
           <p style={{ ...muted, margin: 0, fontSize: 12.5 }}>
-            <Sun size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> Charging at midday from your own panels costs nothing per kWh. <Link href="/solar" style={{ color: 'var(--ke-green-400)' }}>Size solar with your car included</Link>.
+            <Sun size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> Charging at midday from your own panels can cut what you buy from JPS — but only from power your panels make beyond what the house is using, the panels themselves aren’t free, and power you’d otherwise export may have earned a credit. <Link href="/solar" style={{ color: 'var(--ke-green-400)' }}>Size solar with your car included</Link>.
           </p>
         </section>
 
@@ -119,6 +129,17 @@ export default function HomeChargingClient() {
                   </button>
                 ))}
               </div>
+              {picked && otherKw != null && otherKw > 0 && (
+                <p style={{ ...muted, margin: 0 }} data-testid="hc-simultaneous">
+                  With the charger ({fmt(picked.chargerKw, 1)} kW) and about {fmt(otherKw, 1)} kW of other appliances on at once, your home would draw around <strong style={{ color: '#fff' }}>{fmt(picked.chargerKw + otherKw, 1)} kW</strong>. Whether your panel and JPS service can carry that is for a licensed electrician to check — it isn’t something this tool can confirm.
+                </p>
+              )}
+              <div>
+                <Field id="hc-other" l="Other appliances on while charging (kW, optional)" v={f.otherKw} on={set('otherKw')} hint="e.g. 2 for an AC and fridge" />
+              </div>
+              <p style={{ ...muted, margin: 0, fontSize: 12.5 }}>
+                “Enough for you” means fast enough to put back a day’s driving overnight — not that your wiring is suitable. Any new circuit, or charging every night from an existing socket, should be checked by a licensed electrician first.
+              </p>
               {!rec && <p style={{ ...muted, margin: 0, color: '#f6c66b' }}>None of these puts a full day’s driving back in {f.window} hours — top up at a public fast charger on long days, or charge for longer.</p>}
               <ul style={{ ...muted, fontSize: 12.5, margin: 0, paddingLeft: 18 }}>
                 {result.assumptions.map((a) => (

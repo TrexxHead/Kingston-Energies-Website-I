@@ -41,7 +41,7 @@ describe('solar + battery', () => {
     expect(sug.value.suggestedKwh).toBe(9) // min(11.2 surplus, 7.9/0.9 = 8.8) → 8.8 → nearest 0.5 = 9
     expect(sug.value.coveredShare).toBeGreaterThan(0.95)
     const small = solarBattery(production, 400, 0.4, 3)
-    expect(small.ok && small.value.shiftedKwhPerYear).toBeCloseTo(3 * 0.9 * 30.4 * 12, 0)
+    expect(small.ok && small.value.shiftedKwhPerYear).toBeCloseTo(3 * 0.9 * 365.25, 0)
   })
   it('refuses without usage', () => {
     expect(solarBattery(production, 0, 0.4).ok).toBe(false)

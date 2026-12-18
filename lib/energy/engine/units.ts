@@ -9,6 +9,20 @@ export const W_PER_KW = 1000
 export const WH_PER_KWH = 1000
 export const BTUH_PER_THERMAL_WATT = 3.412142
 
+/**
+ * Calendar conversions (engine 1.10.0). Every tool converts weekly, monthly
+ * and yearly figures through these, so two tools given the same inputs can
+ * never disagree on the calendar: a year is 365.25 days, a month is a
+ * twelfth of a year (30.44 days) and a year has 365.25 ÷ 7 = 52.18 weeks.
+ */
+export const DAYS_PER_YEAR = 365.25
+export const MONTHS_PER_YEAR = 12
+export const DAYS_PER_MONTH = DAYS_PER_YEAR / MONTHS_PER_YEAR
+export const WEEKS_PER_YEAR = DAYS_PER_YEAR / 7
+export const weeklyToYearly = (perWeek: number) => perWeek * WEEKS_PER_YEAR
+export const yearlyToMonthly = (perYear: number) => perYear / MONTHS_PER_YEAR
+export const yearlyToDaily = (perYear: number) => perYear / DAYS_PER_YEAR
+
 export const wToKw = (w: number) => w / W_PER_KW
 export const whToKwh = (wh: number) => wh / WH_PER_KWH
 export const kwhToWh = (kwh: number) => kwh * WH_PER_KWH

@@ -12,7 +12,8 @@ import { useCart } from '@/components/cart/CartContext'
 import { useToast } from '@/components/cart/ToastContext'
 import { fmt } from '@/lib/catalog'
 import { linkifyText } from '@/lib/linkify'
-import { deliveryFee, deliveryTimeframe, PICKUP_LOCATIONS, PARISHES, type DeliveryMethod } from '@/lib/delivery'
+import { deliveryFee, baseDeliveryFee, deliveryTimeframe, estimatedArrival, collectionNote, freeDeliveryRemaining, viaKnutsford, PICKUP_LOCATIONS, PARISHES, type DeliveryMethod } from '@/lib/delivery'
+import { normalizeWhatsAppNumber, formatWhatsAppNumber } from '@/lib/whatsappInvoice'
 import { CAMPAIGN_CLICK_COOKIE } from '@/lib/campaignClick'
 
 /** Reads a first-party cookie by name — used for the campaign-click attribution cookie set in CampaignClickCapture. */
@@ -49,7 +50,7 @@ function CheckoutInner() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const { data: session } = useSession()
-  const { items, subtotal, discount, bulkDiscount, firstOrderDiscountAmt, pointsDiscount, promoCode, pointsApplied, clear, hydrated } = useCart()
+  const { items, subtotal, discount, bulkDiscount, firstOrderDiscountAmt, pointsDiscount, promoCode, pointsApplied, clear, hydrated, deliveryOptIn } = useCart()
   const { pushToast } = useToast()
   const [step, setStep] = useState(0)
   const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>('standard')
@@ -64,6 +65,14 @@ function CheckoutInner() {
   const [pickupLocation, setPickupLocation] = useState(0)
   const [billingSame, setBillingSame] = useState(true)
   const [billing, setBilling] = useState('')
+  const [knutsfordBranch, setKnutsfordBranch] = useState('')
+  const [methodTouched, setMethodTouched] = useState(false)
+  // Carry the cart's pickup/delivery choice into checkout (audit 6.2g).
+  useEffect(() => {
+    if (hydrated && !methodTouched) setDeliveryMethod(deliveryOptIn ? 'standard' : 'pickup')
+  }, [hydrated, deliveryOptIn, methodTouched])
+  const phoneE164 = normalizeWhatsAppNumber(phone)
+  const phoneProblem = phone.trim() !== '' && !phoneE164
   const paymentFailed = searchParams.get('payment') === 'failed'
   const empty = items.length === 0
 
@@ -112,7 +121,7 @@ function CheckoutInner() {
 
   const placeOrder = async () => {
     if (!selected) return
-    if (!name.trim() || !phone.trim()) {
+    if (!name.trim() || !phone.trim() || phoneProblem) {
       setStep(0)
       pushToast('x', 'Missing contact info', 'Please add your full name and a phone number.')
       return
@@ -123,7 +132,7 @@ function CheckoutInner() {
     const isPickup = deliveryMethod === 'pickup'
     const shippingAddress = isPickup
       ? `Pickup: ${PICKUP_LOCATIONS[pickupLocation].name}, ${PICKUP_LOCATIONS[pickupLocation].address}`
-      : [street.trim(), parish].filter(Boolean).join(', ') || undefined
+      : [street.trim() + (viaKnutsford(parish) && knutsfordBranch.trim() ? ` (collect at Knutsford ${knutsfordBranch.trim().replace(/,/g, ' ')})` : ''), parish].filter(Boolean).join(', ') || undefined
     const billingAddress = billingSame ? shippingAddress : (billing.trim() || undefined)
     let cartId: string | undefined
     try { cartId = localStorage.getItem('ke-cart-id') ?? undefined } catch { /* ignore */ }
@@ -235,12 +244,27 @@ function CheckoutInner() {
           ))}
         </div>
 
+        {step < 2 && (() => {
+          // Running total on every step (audit 6.2b) — same formula as the server.
+          const fee = deliveryFee(deliveryMethod, parish, subtotal)
+          const discounts = bulkDiscount + discount + firstOrderDiscountAmt + pointsDiscount
+          const total = Math.max(0, subtotal - discounts) + fee
+          return (
+            <div data-testid="running-total" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 18px', justifyContent: 'space-between', marginTop: 18, padding: '12px 16px', borderRadius: 14, background: 'var(--ke-green-50)', fontSize: 13.5, color: 'var(--color-text-muted)' }}>
+              <span>Items {fmt(subtotal)}{discounts > 0 && <> · Savings −{fmt(discounts)}</>} · {deliveryMethod === 'pickup' ? 'Pickup free' : `Delivery ${fee === 0 ? 'free' : fmt(fee)}`}</span>
+              <strong style={{ color: 'var(--color-text)' }}>Total {fmt(total)}</strong>
+            </div>
+          )
+        })()}
+
         <div style={{ background: '#fff', border: '1px solid var(--color-border)', borderRadius: 22, padding: 30, marginTop: 22, boxShadow: 'var(--shadow-md)' }}>
           {step === 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               <Field label="Full name *"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" style={inputStyle} /></Field>
               <div className="kp-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-                <Field label="Phone *"><input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="876…" style={inputStyle} /></Field>
+                <Field label="Phone *" hint={phoneProblem ? 'Use a Jamaican number (876 555 1234) or an international one starting with +' : phoneE164 ? `We’ll use ${formatWhatsAppNumber(phoneE164)}` : undefined}>
+                  <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="876…" inputMode="tel" autoComplete="tel" aria-invalid={phoneProblem || undefined} style={{ ...inputStyle, ...(phoneProblem ? { borderColor: '#d64545' } : {}) }} />
+                </Field>
                 <Field label="Email" hint="For your receipt and order updates">
                   <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="you@example.com" style={inputStyle} />
                 </Field>
@@ -252,20 +276,32 @@ function CheckoutInner() {
                 <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 13, color: 'var(--color-text)' }}>Delivery</span>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
                   {DELIVERY_METHODS.map((m) => {
-                    const fee = deliveryFee(m.id, parish)
+                    const fee = deliveryFee(m.id, parish, subtotal)
                     const time = deliveryTimeframe(m.id, parish)
-                    const priceText = fee === 0 ? 'Free' : fmt(fee)
+                    const base = baseDeliveryFee(m.id, parish)
+                    const priceText = fee === 0 ? (base > 0 ? `Free — was ${fmt(base)}` : 'Free') : fmt(fee)
                     return (
                       <Radio
                         key={m.id}
                         name="delm"
                         label={`${m.label}: ${time} (${priceText})`}
                         checked={deliveryMethod === m.id}
-                        onChange={() => setDeliveryMethod(m.id)}
+                        onChange={() => { setDeliveryMethod(m.id); setMethodTouched(true) }}
                       />
                     )
                   })}
                 </div>
+                {deliveryMethod !== 'pickup' && (() => {
+                  const left = freeDeliveryRemaining(subtotal)
+                  return (
+                    <p data-testid="free-delivery" style={{ fontSize: 12.5, color: left === 0 ? 'var(--ke-green-700)' : 'var(--color-text-muted)', marginTop: 8 }}>
+                      {left === 0 ? 'Your order qualifies for free standard delivery.' : `Add ${fmt(left)} more for free standard delivery.`}
+                    </p>
+                  )
+                })()}
+                <p style={{ fontSize: 12.5, color: 'var(--color-text-muted)', marginTop: 6 }} data-testid="delivery-eta">
+                  {deliveryMethod === 'pickup' ? collectionNote('pickup', parish) : <>Estimated arrival: <strong>{estimatedArrival(deliveryMethod, parish)}</strong> (business days; holidays can add a day). {collectionNote(deliveryMethod, parish)}</>}
+                </p>
                 <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 8 }}>
                   Full breakdown by parish: <a href="/legal/delivery" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ke-green-700)' }}>delivery rate sheet</a>.
                 </p>
@@ -288,6 +324,11 @@ function CheckoutInner() {
                       {PARISHES.map((p) => <option key={p}>{p}</option>)}
                     </select>
                   </Field>
+                  {viaKnutsford(parish) && (
+                    <Field label="Knutsford Express branch you’ll collect from" hint="e.g. Mandeville, Ocho Rios, Montego Bay — we’ll confirm it when we ship">
+                      <input value={knutsfordBranch} onChange={(e) => setKnutsfordBranch(e.target.value)} placeholder="Nearest branch" maxLength={60} style={inputStyle} />
+                    </Field>
+                  )}
                   <label style={{ display: 'flex', alignItems: 'center', gap: 9, fontSize: 13.5, color: 'var(--color-text)', cursor: 'pointer' }}>
                     <input type="checkbox" checked={billingSame} onChange={(e) => setBillingSame(e.target.checked)} />
                     Billing address same as shipping
@@ -353,7 +394,7 @@ function CheckoutInner() {
           )}
 
           {step === 2 && (() => {
-            const fee = deliveryFee(deliveryMethod, parish)
+            const fee = deliveryFee(deliveryMethod, parish, subtotal)
             // Mirrors the server's exact formula (app/api/orders/route.ts): clamp the
             // discounted subtotal to zero, THEN add delivery — not the other way round.
             // Clamping after folding in an estimated delivery fee (as this used to)
@@ -399,7 +440,7 @@ function CheckoutInner() {
               <Button
                 onClick={() => setStep((s) => s + 1)}
                 iconRight={<ArrowRight size={17} />}
-                disabled={(step === 0 && (!name.trim() || !phone.trim() || (deliveryMethod !== 'pickup' && !street.trim()))) || (step === 1 && !selected)}
+                disabled={(step === 0 && (!name.trim() || !phone.trim() || phoneProblem || (deliveryMethod !== 'pickup' && !street.trim()))) || (step === 1 && !selected)}
               >
                 Continue
               </Button>

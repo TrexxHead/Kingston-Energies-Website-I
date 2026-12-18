@@ -1,4 +1,5 @@
 import { type CalcResult, type Assumption, refuse, isPositive, isNonNegative } from './result'
+import { DAYS_PER_MONTH } from './units'
 
 /**
  * Whole-system design from a household's energy use: the six design steps
@@ -185,7 +186,7 @@ export function designSystem(i: SystemDesignInput): CalcResult<SystemDesign> {
 
   let billCheck: SystemDesign['billCheck'] = null
   if (isPositive(i.billMonthlyKwh)) {
-    const loadMonthlyKwh = (i.dailyWh * 30) / 1000
+    const loadMonthlyKwh = (i.dailyWh * DAYS_PER_MONTH) / 1000
     const differencePct = ((loadMonthlyKwh - i.billMonthlyKwh) / i.billMonthlyKwh) * 100
     const withinTolerance = Math.abs(differencePct) <= D.billTolerance * 100
     billCheck = { loadMonthlyKwh, billMonthlyKwh: i.billMonthlyKwh, differencePct, withinTolerance }

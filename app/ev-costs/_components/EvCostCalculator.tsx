@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { card, label, input, muted, h2, fmt } from '@/app/my-energy/_components/ui'
 import { evCostComparison } from '@/lib/energy/engine/ev'
+import { weeklyToYearly } from '@/lib/energy/engine/units'
 import { useActiveRecord } from '@/lib/refdata/useRefData'
 import { tariffFromPublic, type PublicRecord } from '@/lib/refdata/types'
 import { EveningWhy } from '@/components/energy/ChargePrice'
@@ -76,7 +77,7 @@ export default function EvCostCalculator() {
   const result = useMemo(
     () =>
       evCostComparison({
-        kmPerYear: (num(kmPerWeek) ?? 0) * 52,
+        kmPerYear: weeklyToYearly(num(kmPerWeek) ?? 0),
         petrolLPer100km: num(lPer100) ?? 0,
         petrolPricePerL: petrolPrice ?? 0,
         evKwhPer100km: num(kwhPer100) ?? 0,
@@ -211,7 +212,7 @@ export default function EvCostCalculator() {
             </p>
             <ul style={{ ...muted, fontSize: 12.5, margin: 0, paddingLeft: 18 }}>
               <li>
-                {fmt(result.value.homeKwhPerYear + result.value.publicKwhPerYear, 0)} kWh a year from the grid
+                The car uses {fmt(result.value.batteryKwhPerYear, 0)} kWh a year; with charging losses that’s {fmt(result.value.homeKwhPerYear + result.value.publicKwhPerYear, 0)} kWh drawn from the grid
                 {result.value.homeKwhPerYear > 0 && <> — home charging works out at J${fmt(result.value.homePricePerKwh, 2)} per kWh</>}.
               </li>
               {result.assumptions.map((a) => (

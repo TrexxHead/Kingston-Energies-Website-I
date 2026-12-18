@@ -51,5 +51,11 @@
  *   (grid-tied: array ÷ 1.2), surge ≤ 2 × rating, battery nameplate =
  *   energy × autonomy ÷ (DoD × efficiency), battery DC current = inverter W ÷
  *   (V × 0.943), bill cross-check ±15%; performance ratio check (0.75).
+ * 1.10.0 (2026-12-18) — one calendar (365.25-day year, month = year ÷ 12,
+ *   52.18 weeks) for every tool; drivingEnergy() is the single distance →
+ *   car kWh → metered kWh path (home 90% / public 95% efficiency, either
+ *   overridable) and homeChargingCost() the single home-charging price, so
+ *   /ev-costs and /home-charging agree (audit KE-005). Solar battery and
+ *   system-design monthly figures use the same month length.
  */
-export const CALC_ENGINE_VERSION = '1.9.0'
+export const CALC_ENGINE_VERSION = '1.10.0'

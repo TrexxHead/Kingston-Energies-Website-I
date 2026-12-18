@@ -33,6 +33,8 @@ import { encodeSnapshot, saveEstimate, simplifyRing, type SolarSnapshot } from '
 import { plugsIn, vehicleName } from '@/lib/vehicles/vehicle'
 import { useActiveRecord } from '@/lib/refdata/useRefData'
 import { tariffFromPublic } from '@/lib/refdata/types'
+import { drivingEnergy } from '@/lib/energy/engine/ev'
+import { weeklyToYearly } from '@/lib/energy/engine/units'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 interface Roof {
@@ -108,7 +110,9 @@ export default function SolarEstimator() {
   // My Garage: optionally add the car's home charging to the use solar is sized for.
   const { vehicle: ev } = useMyVehicle((v) => plugsIn(v.powertrain) && v.homeCharging !== 'none')
   const [addEv, setAddEv] = useState(false)
-  const evMonthlyKwh = ev?.kmPerWeek && ev.specs.kwhPer100km ? Math.round(((ev.kmPerWeek * 52) / 12) * (ev.specs.kwhPer100km.value / 100)) : null
+  // Same engine as the EV tools: metered kWh including home-charging losses.
+  const evEnergy = ev?.kmPerWeek && ev.specs.kwhPer100km ? drivingEnergy({ kmPerYear: weeklyToYearly(ev.kmPerWeek), evKwhPer100km: ev.specs.kwhPer100km.value, homeShare: 1 }) : null
+  const evMonthlyKwh = evEnergy?.ok ? Math.round(evEnergy.value.homeWall.perMonth) : null
   const [daytimePct, setDaytimePct] = useState('40')
   const { record: tariffRecord } = useActiveRecord('tariff', 'residential')
   const { record: priceRecord } = useActiveRecord('install_price')

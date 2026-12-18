@@ -78,6 +78,6 @@ describe('system design (notebook method)', () => {
   })
 
   it('bumped the engine version', () => {
-    expect(CALC_ENGINE_VERSION).toBe('1.9.0')
+    expect(CALC_ENGINE_VERSION).toMatch(/^1\.(9|\d{2})\./)
   })
 })

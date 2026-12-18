@@ -16,6 +16,7 @@ import { tariffFromPublic } from '@/lib/refdata/types'
 import SystemVisual from './SystemVisual'
 import QuoteRequest from './QuoteRequest'
 import type { DesignSnapshot } from '@/lib/solarProjects'
+import { DAYS_PER_MONTH } from '@/lib/energy/engine/units'
 
 /**
  * “Design your system” — one flow from a household to a system, a price and
@@ -67,7 +68,7 @@ export default function SystemDesigner() {
     try {
       const b = JSON.parse(localStorage.getItem('ke-bill-history-v1') ?? '[]') as { kwh: number; days: number }[]
       if (Array.isArray(b) && b.length) {
-        const avg = b.reduce((a, x) => a + (x.kwh / Math.max(1, x.days)) * 30, 0) / b.length
+        const avg = b.reduce((a, x) => a + (x.kwh / Math.max(1, x.days)) * DAYS_PER_MONTH, 0) / b.length
         setBillKwh(String(Math.round(avg)))
         setBillNote(`Average of ${b.length} saved bill${b.length === 1 ? '' : 's'}`)
       }
@@ -113,7 +114,7 @@ export default function SystemDesigner() {
 
   // Money: savings on the bill (approved tariff), installed price (approved price record).
   const tariff = tariffRecord ? tariffFromPublic(tariffRecord) : null
-  const monthlyUseKwh = (dailyWh * 30) / 1000
+  const monthlyUseKwh = (dailyWh * DAYS_PER_MONTH) / 1000
   const savings = useMemo(() => {
     if (!d || !tariff || monthlyUseKwh <= 0) return null
     const monthly = Array.from({ length: 12 }, (_, m) => (d.array.expectedDailyWh * [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m]) / 1000)

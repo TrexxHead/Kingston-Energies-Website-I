@@ -1,5 +1,6 @@
 'use client'
 
+import { categoryMismatch } from '@/lib/productKind'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Plus, Search, Trash2, Pencil, Archive, ArchiveRestore, Eye, Image as ImageIcon, PackagePlus } from 'lucide-react'
 import { CATALOG } from '@/lib/catalog'
@@ -432,7 +433,13 @@ export default function InventorySection() {
           const status = statusFor(p.stock, p.threshold)
           return (
             <div key={p.id} style={{ display: 'grid', gridTemplateColumns: GRID_COLS, gap: 10, padding: '11px 18px', borderTop: '1px solid var(--color-border)', alignItems: 'center' }}>
-              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 13 }}>{p.name}</span>
+              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 13 }}>
+                {p.name}
+                {(() => {
+                  const warn = categoryMismatch({ name: p.name, cat: (p.category ?? catalogCategoryFor(p.name, p.catalogId) ?? '').toLowerCase() })
+                  return warn ? <span style={{ display: 'block', fontWeight: 500, fontSize: 11.5, color: 'var(--ke-sun-500)' }} title="Fix the category so shop filters and homepage prices are right">⚠ {warn}</span> : null
+                })()}
+              </span>
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--color-text-muted)' }}>{p.sku ?? 'N/A'}</span>
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--color-text-subtle)' }}>{p.barcode ?? 'N/A'}</span>
               <span style={{ fontSize: 13 }}>{fmt(p.price)}</span>

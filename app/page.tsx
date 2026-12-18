@@ -12,6 +12,7 @@ import Stats from '@/components/home/Stats'
 import Reviews from '@/components/home/Reviews'
 import FaqTeaser from '@/components/home/FaqTeaser'
 import { getShopProducts } from '@/lib/products'
+import { lineupFloors } from '@/lib/productKind'
 
 // Re-render at most every 2 minutes so newly submitted reviews surface and the
 // featured strip reshuffles, without making the marketing homepage fully dynamic.
@@ -31,13 +32,9 @@ export default async function Home() {
   const products = await getShopProducts()
   const flagship = products.find((p) => p.id === 'pb10')
 
-  const minPriceByGroup: Record<string, number | null> = {}
-  for (const [group, cats] of Object.entries(LINEUP_GROUPS)) {
-    // Only in-stock items count toward "FROM" — a price nobody can actually
-    // buy at right now is a misleading floor to advertise.
-    const inGroup = products.filter((p) => cats.includes(p.cat) && p.inStock)
-    minPriceByGroup[group] = inGroup.length ? Math.min(...inGroup.map((p) => p.price)) : null
-  }
+  // Lowest in-stock price per card, counting only products that really are
+  // that kind of thing (a mis-filed cable can't set the power-bank floor).
+  const minPriceByGroup = lineupFloors(products, LINEUP_GROUPS)
   const stationsFeatured = products.find((p) => p.id === 'st300')
 
   return (

@@ -11,6 +11,7 @@ import { useCart } from '@/components/cart/CartContext'
 import { useToast } from '@/components/cart/ToastContext'
 import { analytics } from '@/lib/analytics'
 import { CATALOG, fmt } from '@/lib/catalog'
+import { FREE_DELIVERY_THRESHOLD } from '@/lib/pricing'
 
 interface PointsBalance {
   signedIn: boolean
@@ -185,7 +186,12 @@ export default function CartPage() {
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 18, fontSize: 14.5 }}>
                 <Row label="Subtotal" value={fmt(subtotal)} />
-                {deliveryOptIn && <Row label="Delivery (estimate)" value={delivery === 0 ? 'Free' : fmt(delivery)} valueColor="var(--ke-green-700)" />}
+                {deliveryOptIn && <Row label="Delivery (Kingston & St. Andrew estimate)" value={delivery === 0 ? 'Free' : fmt(delivery)} valueColor="var(--ke-green-700)" />}
+                {deliveryOptIn && subtotal > 0 && subtotal < FREE_DELIVERY_THRESHOLD && (
+                  <p data-testid="cart-free-delivery" style={{ fontSize: 12, color: 'var(--color-text-muted)', margin: 0 }}>
+                    Add {fmt(FREE_DELIVERY_THRESHOLD - subtotal)} more for free standard delivery anywhere in Jamaica. Standard delivery is J$700–J$1,500 depending on the parish; the exact fee is shown at checkout.
+                  </p>
+                )}
                 {bulkDiscount > 0 && <Row label={`Bulk discount (3+ of the same item): ${Math.round(bulkRate * 100)}% off`} value={'−' + fmt(bulkDiscount)} labelColor="var(--ke-green-700)" valueColor="var(--ke-green-700)" />}
                 {firstOrderDiscountAmt > 0 && <Row label="First order: 10% off your first item" value={'−' + fmt(firstOrderDiscountAmt)} labelColor="var(--ke-green-700)" valueColor="var(--ke-green-700)" />}
                 {promoOn && <Row label={`Promo: ${promoCode}`} value={'−' + fmt(discount)} labelColor="var(--ke-green-700)" valueColor="var(--ke-green-700)" />}

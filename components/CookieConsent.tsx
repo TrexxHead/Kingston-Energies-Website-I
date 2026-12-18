@@ -53,10 +53,11 @@ export default function CookieConsent() {
       aria-label="Cookie notice"
       style={{
         position: 'fixed',
-        left: 20,
-        bottom: 20,
+        left: 'var(--ke-cb-gap, 20px)',
+        bottom: 'calc(var(--ke-bb-h, 0px) + var(--ke-cb-gap, 20px))',
         zIndex: 70,
-        width: 'min(340px, calc(100vw - 40px))',
+        // Leaves room for the assistant launcher on the right.
+        width: 'min(340px, calc(100vw - var(--ke-cb-size, 60px) - 3 * var(--ke-cb-gap, 20px)))',
         background: 'rgba(255,255,255,.82)',
         backdropFilter: 'saturate(180%) blur(20px)',
         WebkitBackdropFilter: 'saturate(180%) blur(20px)',

@@ -101,3 +101,12 @@ select optgroup {
   color: FieldText;
   background-color: Field;
 }
+
+/* Scroll reveal (audit §23.5b): content starts hidden ONLY when scripts are
+   running (html.ke-js, set by the inline head script), and a failsafe shows
+   it after 3s even if the reveal script never runs. Reduced motion: never hidden. */
+html.ke-js .ke-rv-pending{opacity:0;transform:translateY(var(--ke-rv-y,30px))}
+/* Failsafe only until the page's scripts have started (ke-hydrated). */
+html.ke-js:not(.ke-hydrated) .ke-rv-pending{animation:ke-rv-failsafe 0s linear 3s forwards}
+@keyframes ke-rv-failsafe{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){html.ke-js .ke-rv-pending{opacity:1;transform:none;animation:none}}

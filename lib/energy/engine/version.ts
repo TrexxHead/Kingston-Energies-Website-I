@@ -57,5 +57,11 @@
  *   overridable) and homeChargingCost() the single home-charging price, so
  *   /ev-costs and /home-charging agree (audit KE-005). Solar battery and
  *   system-design monthly figures use the same month length.
+ * 1.11.0 (2026-12-18) — business outage cost (businessOutageCost): revenue
+ *   at risk = revenue/hour × disrupted share × (1 − backup cover) × (outage
+ *   + recovery hours); lost sales net of the share made up later; loss =
+ *   lost sales × gross margin + idle wages + spoilage + restart. No margin →
+ *   revenue at risk only. Replaces the legacy 0.35–0.7 × revenue heuristic
+ *   on the public business page.
  */
-export const CALC_ENGINE_VERSION = '1.10.0'
+export const CALC_ENGINE_VERSION = '1.11.0'

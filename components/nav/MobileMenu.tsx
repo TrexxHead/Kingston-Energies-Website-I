@@ -4,14 +4,19 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Menu, X } from 'lucide-react'
-import { ENERGY_GROUPS } from './energyNav'
+import { TOOL_GROUPS, SOLUTION_GROUPS, LEARN_GROUPS } from './energyNav'
 
 const MAIN = [
   { href: '/shop', label: 'Shop' },
-  { href: '/services', label: 'Services' },
+  { href: '/tools', label: 'All energy tools' },
+  { href: '/my-energy', label: 'My Energy' },
   { href: '/about', label: 'About' },
-  { href: '/energy', label: 'Solar & Energy' },
-  { href: '/#ke-roadmap', label: 'Roadmap' },
+  { href: '/contact', label: 'Contact us' },
+]
+const SECTIONS = [
+  { head: 'Energy Tools', groups: TOOL_GROUPS },
+  { head: 'Solutions', groups: SOLUTION_GROUPS },
+  { head: 'Learn', groups: LEARN_GROUPS },
 ]
 
 /** Phone menu (the desktop links are hidden on small screens): main pages plus the grouped My Energy tools. */
@@ -46,8 +51,10 @@ export default function MobileMenu() {
               </li>
             ))}
           </ul>
-          <p className="ke-mm__head">My Energy</p>
-          {ENERGY_GROUPS.map((g) => (
+          {SECTIONS.map((sec) => (
+            <div key={sec.head}>
+              <p className="ke-mm__head">{sec.head}</p>
+              {sec.groups.map((g) => (
             <div key={g.title} className="ke-mm__group">
               <p className="ke-mm__title">{g.title}</p>
               <ul>
@@ -59,6 +66,8 @@ export default function MobileMenu() {
                   </li>
                 ))}
               </ul>
+            </div>
+              ))}
             </div>
           ))}
         </div>
@@ -73,7 +82,7 @@ const CSS = `
 @media (max-width:440px){.ke-nav-word{font-size:11.5px!important;letter-spacing:.12em!important}.ke-nav-cta{display:none!important}.ke-nav-back{display:none!important}}
 @media (max-width:379px){.ke-nav-word{font-size:10.5px!important;letter-spacing:.08em!important}}
 .ke-mm__btn{display:grid;place-items:center;width:40px;height:40px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:transparent;color:#fff;cursor:pointer}
-.ke-mm__sheet{position:fixed;left:0;right:0;top:calc(var(--ke-ann-h, 0px) + 64px);bottom:0;z-index:60;overflow-y:auto;padding:14px 20px 40px;background:rgba(10,18,15,.98);border-top:1px solid rgba(255,255,255,.08);animation:ke-mm-in .16s ease-out}
+.ke-mm__sheet{position:fixed;left:0;right:0;top:calc(var(--ke-ann-h, 0px) + 64px);bottom:0;z-index:60;overflow-y:auto;padding:14px 20px calc(96px + env(safe-area-inset-bottom));background:rgba(10,18,15,.98);border-top:1px solid rgba(255,255,255,.08);animation:ke-mm-in .16s ease-out}
 @keyframes ke-mm-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1}}
 .ke-mm ul{list-style:none;margin:0;padding:0}
 .ke-mm__main{display:grid;gap:2px;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.08)}

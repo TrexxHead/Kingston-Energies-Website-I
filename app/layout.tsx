@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import BottomBar from '@/components/nav/BottomBar'
 import './globals.css'
 import './_design-system/tokens.css'
 import Providers from '@/components/Providers'
@@ -21,7 +22,8 @@ import { keFontVariables } from './_design-system/fonts'
 // unstyled default color renders near-white on the storefront's light
 // backgrounds. StorefrontTheme (mounted below) covers client-side
 // navigation; this covers the first, server-rendered paint.
-const storefrontThemeInitScript = `(function(){try{if(!location.pathname.startsWith('/admin')){document.documentElement.setAttribute('data-theme','light')}}catch(e){}})()`
+// ke-js: scroll-reveal may hide sections only when scripts run (audit §23.5b).
+const storefrontThemeInitScript = `(function(){try{document.documentElement.classList.add('ke-js');if(!location.pathname.startsWith('/admin')){document.documentElement.setAttribute('data-theme','light')}}catch(e){}})()`
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
 
@@ -86,6 +88,7 @@ export default function RootLayout({
         <Providers>
           <AnnouncementBar />
           {children}
+          <BottomBar />
           <Camille />
           <CampaignClickCapture />
           <CookieConsent />

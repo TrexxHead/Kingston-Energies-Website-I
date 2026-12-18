@@ -4,14 +4,14 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
-import { ENERGY_GROUPS, ENERGY_HREFS } from './energyNav'
+import { hrefsOf, type NavGroup } from './energyNav'
 
 /**
- * "My Energy ▾" in the navbar: every energy tool, grouped, in one panel.
+ * A navbar dropdown ("Energy Tools ▾", "Solutions ▾", "Learn ▾"): grouped links in one panel.
  * Opens on click (and on hover with a mouse); closes on Escape, outside
  * click, or navigation. Keyboard: Tab moves through the links.
  */
-export default function EnergyMenu() {
+export default function NavMenu({ label, groups, wide = true }: { label: string; groups: NavGroup[]; wide?: boolean }) {
   const [open, setOpen] = useState(false)
   const wrap = useRef<HTMLDivElement>(null)
   const btn = useRef<HTMLButtonElement>(null)
@@ -20,7 +20,7 @@ export default function EnergyMenu() {
   const hoverOpenedAt = useRef(0)
   const pathname = usePathname()
   const panelId = useId()
-  const active = ENERGY_HREFS.some((h) => pathname === h || pathname.startsWith(`${h}/`))
+  const active = hrefsOf(groups).some((h) => h !== '/' && (pathname === h || pathname.startsWith(`${h}/`)))
 
   useEffect(() => setOpen(false), [pathname])
   useEffect(() => {
@@ -55,11 +55,11 @@ export default function EnergyMenu() {
     <div ref={wrap} className="ke-em" onPointerEnter={hover(true)} onPointerLeave={hover(false)}>
       <style>{CSS}</style>
       <button ref={btn} type="button" className={`ke-em__btn${active ? ' is-active' : ''}`} aria-expanded={open} aria-controls={panelId} onClick={() => setOpen((o) => (o && Date.now() - hoverOpenedAt.current < 500 ? true : !o))}>
-        My Energy <ChevronDown size={14} aria-hidden style={{ transform: open ? 'rotate(180deg)' : undefined, transition: 'transform .2s' }} />
+        {label} <ChevronDown size={14} aria-hidden style={{ transform: open ? 'rotate(180deg)' : undefined, transition: 'transform .2s' }} />
       </button>
       {open && (
-        <div id={panelId} className="ke-em__panel" role="region" aria-label="My Energy tools">
-          {ENERGY_GROUPS.map((g) => (
+        <div id={panelId} className={`ke-em__panel${wide ? '' : ' is-narrow'}`} role="region" aria-label={label}>
+          {groups.map((g) => (
             <div key={g.title} className="ke-em__group">
               <p className="ke-em__title">{g.title}</p>
               <ul>
@@ -91,6 +91,7 @@ const CSS = `
 .ke-em__btn:hover,.ke-em__btn[aria-expanded=true],.ke-em__btn.is-active{color:#fff}
 .ke-em__btn:focus-visible{outline:2px solid var(--ke-green-400);outline-offset:4px;border-radius:4px}
 .ke-em__panel{position:absolute;top:calc(100% + 18px);left:50%;transform:translateX(-38%);width:min(760px,calc(100vw - 32px));display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px;padding:18px;border-radius:20px;background:#0e1814;border:1px solid rgba(255,255,255,.1);box-shadow:0 24px 60px -12px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);animation:ke-em-in .16s ease-out;white-space:normal}
+.ke-em__panel.is-narrow{width:min(560px,calc(100vw - 32px))}
 .ke-em__panel::before{content:'';position:absolute;left:0;right:0;top:-18px;height:18px}
 @keyframes ke-em-in{from{opacity:0;transform:translateX(-38%) translateY(-4px)}to{opacity:1;transform:translateX(-38%)}}
 .ke-em__group ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}

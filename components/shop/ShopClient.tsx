@@ -18,7 +18,7 @@ export default function ShopClient({ products }: { products: ShopProduct[] }) {
   // separated list.
   const initialCats = (searchParams.get('category')?.split(',').filter(Boolean) as ('all' | Category)[] | undefined) ?? []
   const [cats, setCats] = useState<('all' | Category)[]>(initialCats.length ? initialCats : ['all'])
-  const [query, setQuery] = useState('')
+  const [query, setQuery] = useState(() => searchParams.get('q') ?? '')
   const [compareOpen, setCompareOpen] = useState(false)
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set())
 

@@ -38,7 +38,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div
         style={{
           position: 'fixed',
-          bottom: 20,
+          bottom: 'calc(var(--ke-bb-h, 0px) + 20px)',
           right: 20,
           zIndex: 100,
           display: 'flex',

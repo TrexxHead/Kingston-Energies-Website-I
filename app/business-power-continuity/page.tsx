@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import OutageCostCalculator from './_components/OutageCostCalculator'
 import { ArrowRight, ZapOff, Clock, ShieldCheck, Calculator } from 'lucide-react'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
@@ -24,16 +25,16 @@ const STEPS = [
   {
     icon: Calculator,
     title: '1. Estimate the cost',
-    body: 'Run the business Energy Checkup — tell us your revenue per hour and what stops when the power does, and we\'ll estimate what an outage actually costs you.',
-    href: '/hub/energy-checkup',
-    cta: 'Run the checkup',
+    body: 'Use the calculator below — no sign-in. Your sales per hour, what stops, your margin and spoilage give what one outage really costs, kept apart from revenue that is only at risk.',
+    href: '#outage-calculator',
+    cta: 'Estimate it now',
   },
   {
     icon: ZapOff,
     title: '2. See what\'s exposed',
     body: 'Refrigeration, POS, Wi-Fi, lighting — the checkup breaks down what\'s running and how much of your load a backup system would need to cover.',
     href: '/hub/energy-checkup',
-    cta: 'See your breakdown',
+    cta: 'Full checkup (sign in)',
   },
   {
     icon: ShieldCheck,
@@ -75,8 +76,8 @@ export default function BusinessPowerContinuityPage() {
               what actually stops running when JPS does, followed by a plan that matches the risk.
             </p>
             <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginTop: 32 }}>
-              <Link href="/hub/energy-checkup" style={ctaPrimary}>
-                Run the business checkup <ArrowRight size={17} />
+              <Link href="#outage-calculator" style={ctaPrimary}>
+                Estimate your outage cost <ArrowRight size={17} />
               </Link>
               <Link href="/contact" style={ctaGhost}>
                 Talk to us directly
@@ -120,6 +121,8 @@ export default function BusinessPowerContinuityPage() {
           </Reveal>
         </section>
 
+        <OutageCostCalculator />
+
         <section style={{ background: 'var(--gradient-deep)' }}>
           <div style={{ maxWidth: 1240, margin: '0 auto', padding: 'clamp(64px,10vw,120px) 32px', textAlign: 'center' }}>
             <Reveal>
@@ -129,7 +132,7 @@ export default function BusinessPowerContinuityPage() {
               </h2>
               <div style={{ display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap', marginTop: 28 }}>
                 <Link href="/hub/energy-checkup" style={ctaPrimary}>
-                  Run the business checkup <ArrowRight size={17} />
+                  Run the full checkup (sign in) <ArrowRight size={17} />
                 </Link>
               </div>
             </Reveal>

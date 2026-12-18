@@ -7,7 +7,7 @@ import Promos from '@/components/home/Promos'
 import Story from '@/components/home/Story'
 import ProductChapter from '@/components/home/ProductChapter'
 import Lineup from '@/components/home/Lineup'
-import Roadmap from '@/components/home/Roadmap'
+import Needs from '@/components/home/Needs'
 import Stats from '@/components/home/Stats'
 import Reviews from '@/components/home/Reviews'
 import FaqTeaser from '@/components/home/FaqTeaser'
@@ -45,10 +45,11 @@ export default async function Home() {
           <Hero />
           <HeroPromos />
         </div>
+        <Needs />
         <Promos />
         <Reveal><Story /></Reveal>
         <Reveal>
-          <ProductChapter price={flagship?.price ?? 5500} inStock={flagship?.inStock ?? true} productId={flagship?.id ?? 'pb10'} />
+          <ProductChapter price={flagship?.price ?? 5500} inStock={flagship?.inStock ?? true} productId={flagship?.id ?? 'pb10'} cap={flagship?.cap} ports={flagship?.ports} warranty={flagship?.warranty} variants={flagship?.variants} />
         </Reveal>
         <Reveal>
           <Lineup
@@ -57,7 +58,6 @@ export default async function Home() {
             stationsImage={stationsFeatured?.image ?? null}
           />
         </Reveal>
-        <Reveal><Roadmap /></Reveal>
         <Reveal><Stats /></Reveal>
         <Reveal><Reviews /></Reveal>
         <Reveal><FaqTeaser /></Reveal>

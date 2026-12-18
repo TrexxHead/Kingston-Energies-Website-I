@@ -1,4 +1,6 @@
 import Image from 'next/image'
+import ServiceStatusBadge from '@/components/ServiceStatusBadge'
+import { SERVICES as SERVICE_STATUS, type ServiceId } from '@/lib/serviceStatus'
 import Link from 'next/link'
 import { ArrowRight, Recycle, Wrench, HeartHandshake, Sparkles } from 'lucide-react'
 import Navbar from '@/components/Navbar'
@@ -124,7 +126,7 @@ export default function About() {
         </section>
 
         {/* Roadmap phases */}
-        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '40px 32px 64px' }}>
+        <section id="roadmap" style={{ maxWidth: 1240, margin: '0 auto', padding: '40px 32px 64px', scrollMarginTop: 80 }}>
           <Reveal>
             <div style={overline}>02: THE ROADMAP</div>
             <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(28px,4.5vw,44px)', letterSpacing: '-.02em', color: '#fff', margin: '16px 0 40px' }}>
@@ -142,6 +144,19 @@ export default function About() {
               </Reveal>
             ))}
           </div>
+        </section>
+
+        {/* Where each service stands today — same source as every other page (lib/serviceStatus.ts). */}
+        <section aria-labelledby="ab-status" style={{ maxWidth: 1240, margin: '0 auto', padding: '0 32px 64px' }}>
+          <h2 id="ab-status" style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 24, color: '#fff', margin: '0 0 16px' }}>Where things stand today</h2>
+          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
+            {(Object.keys(SERVICE_STATUS) as ServiceId[]).map((id) => (
+              <li key={id} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, alignItems: 'center', padding: '12px 16px', borderRadius: 14, background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.08)' }}>
+                <span style={{ color: '#fff', fontWeight: 600 }}>{SERVICE_STATUS[id].name}</span>
+                <ServiceStatusBadge id={id} />
+              </li>
+            ))}
+          </ul>
         </section>
 
         {/* Stats */}

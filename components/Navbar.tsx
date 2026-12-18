@@ -1,5 +1,6 @@
 'use client'
 
+import { Search as SearchIcon } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname, useRouter } from 'next/navigation'
@@ -8,7 +9,8 @@ import { useSession } from 'next-auth/react'
 import { ChevronLeft, ShoppingBag } from 'lucide-react'
 import { useCart } from '@/components/cart/CartContext'
 import ProfileNav from '@/components/ProfileNav'
-import EnergyMenu from '@/components/nav/EnergyMenu'
+import NavMenu from '@/components/nav/EnergyMenu'
+import { TOOL_GROUPS, SOLUTION_GROUPS, LEARN_GROUPS } from '@/components/nav/energyNav'
 import MobileMenu from '@/components/nav/MobileMenu'
 
 export default function Navbar() {
@@ -100,23 +102,22 @@ export default function Navbar() {
           <Link href="/shop" style={{ fontSize: 13.5, color: 'rgba(234,242,236,.72)' }}>
             Shop
           </Link>
-          <Link href="/services" style={{ fontSize: 13.5, color: 'rgba(234,242,236,.72)' }}>
-            Services
-          </Link>
+          <NavMenu label="Energy Tools" groups={TOOL_GROUPS} />
+          <NavMenu label="Solutions" groups={SOLUTION_GROUPS} />
+          <NavMenu label="Learn" groups={LEARN_GROUPS} wide={false} />
           <Link href="/about" style={{ fontSize: 13.5, color: 'rgba(234,242,236,.72)' }}>
             About
           </Link>
-          <Link href="/energy" style={{ fontSize: 13.5, color: 'rgba(234,242,236,.72)' }}>
-            Solar &amp; Energy
-          </Link>
-          <EnergyMenu />
-          <Link href="/#ke-roadmap" style={{ fontSize: 13.5, color: 'rgba(234,242,236,.72)' }}>
-            Roadmap
+          <Link href="/my-energy" style={{ fontSize: 13.5, color: 'rgba(234,242,236,.72)' }}>
+            My Energy
           </Link>
         </div>
 
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 22 }}>
           <MobileMenu />
+          <Link href="/shop?search=1" aria-label="Search products" className="kad-hide-sm" style={{ display: 'grid', placeItems: 'center', width: 40, height: 40, borderRadius: 999, border: '1px solid rgba(255,255,255,.16)', color: '#fff' }}>
+            <SearchIcon size={17} aria-hidden />
+          </Link>
           <a
             href="tel:+18763389958"
             className="kad-hide-sm kad-hide-md"

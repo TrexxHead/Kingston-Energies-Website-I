@@ -161,6 +161,6 @@ describe('audit regression (§25)', () => {
   })
 
   it('engine version records the calendar consolidation', () => {
-    expect(CALC_ENGINE_VERSION).toBe('1.10.0')
+    expect(CALC_ENGINE_VERSION).toMatch(/^1\.1[0-9]\./)
   })
 })

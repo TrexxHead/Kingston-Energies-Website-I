@@ -38,6 +38,10 @@ export default function SmartSearch({
   const [recent, setRecent] = useState<string[]>([])
   const [recommended, setRecommended] = useState<ShopProduct[]>([])
   const [active, setActive] = useState(-1)
+  // Arriving from the navbar search button (/shop?search=1): focus the box.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).has('search')) document.getElementById('ke-shop-search')?.focus()
+  }, [])
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -128,6 +132,7 @@ export default function SmartSearch({
       <div style={{ position: 'relative' }}>
         <Search size={16} style={{ position: 'absolute', left: 15, top: '50%', transform: 'translateY(-50%)', color: 'var(--color-text-muted)' }} />
         <input
+          id="ke-shop-search"
           value={query}
           onChange={(e) => { onQuery(e.target.value); setOpen(true); setActive(-1) }}
           onFocus={() => setOpen(true)}

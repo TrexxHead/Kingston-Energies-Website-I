@@ -39,13 +39,13 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 ### P1 — high-priority customer experience
 | ID | Item | Status | Section |
 |---|---|---|---|
-| P1.1 | Energy tools easy to find from the homepage | ⬜ | §3.2, §4 |
-| P1.2 | Business Energy Checkup: no sign-in barrier for a first look | ⬜ | §19.3 |
+| P1.1 | Energy tools easy to find from the homepage | ✅ | Nav Energy Tools menu, /tools hub, hero CTA and needs section. |
+| P1.2 | Business Energy Checkup: no sign-in barrier for a first look | ✅ | Guest outage-cost calculator on /business-power-continuity (engine businessOutageCost). |
 | P1.3 | Product specifications and claims reconciled | ⬜ | §3.3, §5.2 |
 | P1.4 | Stronger compatibility guidance in the shop | ⬜ | §3.3, §5 |
 | P1.5 | Calculator results no more certain than their assumptions | ⬜ | §10.1, §19.2, §23.4 |
-| P1.6 | Floating assistant doesn't cover content on mobile | ⬜ | §4, KE-020 |
-| P1.7 | Homepage communicates the full business | ⬜ | §3 |
+| P1.6 | Floating assistant doesn't cover content on mobile | ✅ | Launcher sits above the bottom bar, smaller on phones, hides while a page field is focused (browser-checked 390px). |
+| P1.7 | Homepage communicates the full business | ✅ | §3 |
 | P1.8 | Useful failure states on JavaScript-loaded pages | ⬜ | §24.3 |
 
 ---
@@ -53,30 +53,30 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 ## §3 Homepage
 | ID | Item | Status | Notes |
 |---|---|---|---|
-| 3.1a | Hero: supporting line ("Smarter power for everyday life in Jamaica" plus the four things you can do) | ⬜ | |
-| 3.1b | Hero actions: **Shop Power Solutions** and **Explore Energy Tools**, plus a "Help me find what I need" shortcut | ⬜ | |
-| 3.1c | Hero: reduce the empty space above the heading on mobile | ⬜ | |
-| 3.1d | Hero visual moving through power banks → backup → solar → EV → dashboard, lightweight, with a static fallback and reduced-motion support | ⬜ | Uses the existing /energy imagery. |
-| 3.2 | "What can we help you with today?" section with 8 needs and where each goes | ⬜ | |
-| 3.3a | Flagship section driven by product data (price, stock, variants, warranty) | ⬜ | |
-| 3.3b | Device-specific charge estimates instead of "three full phone charges" | ⬜ | Battery-capacity maths only, using published phone battery sizes and a stated conversion efficiency. |
-| 3.3c | Warranty shown the same as the product page | ⬜ | |
-| 3.3d | "Configure yours" goes to the product itself | ⬜ | |
+| 3.1a | Hero: supporting line ("Smarter power for everyday life in Jamaica" plus the four things you can do) | ✅ | |
+| 3.1b | Hero actions: **Shop Power Solutions** and **Explore Energy Tools**, plus a "Help me find what I need" shortcut | ✅ | |
+| 3.1c | Hero: reduce the empty space above the heading on mobile | ✅ | |
+| 3.1d | Hero visual moving through power banks → backup → solar → EV → dashboard, lightweight, with a static fallback and reduced-motion support | ✅ | Uses the existing /energy imagery. |
+| 3.2 | "What can we help you with today?" section with 8 needs and where each goes | ✅ | |
+| 3.3a | Flagship section driven by product data (price, stock, variants, warranty) | ✅ | |
+| 3.3b | Device-specific charge estimates instead of "three full phone charges" | ✅ | chargesFor() using published battery sizes and a stated 65% conversion efficiency; shown as an estimate. |
+| 3.3c | Warranty shown the same as the product page | ✅ | |
+| 3.3d | "Configure yours" goes to the product itself | ✅ | |
 | 3.3e | Ports (input/output/both) and simultaneous-charging limits | 🔒 | Only where verified product specs exist; otherwise shown as "not yet confirmed". |
-| 3.3f | "How many times will it charge your phone?" device selector | ⬜ | |
+| 3.3f | "How many times will it charge your phone?" device selector | ✅ | |
 | 3.4 | Category "from" prices exclude unavailable, disabled, wrongly categorised and unrelated items | ✅ | Same as P0.7. |
 | 3.5a | Service availability statuses (Available now / Free online tool / Pilot / Coming soon / Under development) | ✅ | Same as P0.8. |
-| 3.5b | Move the detailed roadmap to About and keep the homepage for things people can use now | ⬜ | |
+| 3.5b | Move the detailed roadmap to About and keep the homepage for things people can use now | ✅ | Roadmap moved to /about#roadmap with a 'Where things stand today' status list. |
 
 ## §4 Navigation and information architecture
 | ID | Item | Status | Notes |
 |---|---|---|---|
-| 4.1 | Desktop nav: Shop · Energy Tools · Solutions · Learn · About · My Energy, plus search, cart and account | ⬜ | |
-| 4.2 | Energy Tools menu grouped (electricity & appliances, solar & backup, EV & transport, storm) | ⬜ | |
-| 4.3 | Solutions (homes, businesses & farms, installation & advice) and Learn (guides, education) | ⬜ | |
-| 4.4 | Mobile bottom bar: Home · Shop · Tools · My Energy · Cart | ⬜ | |
-| 4.5 | Assistant sits above the bottom bar and never covers inputs, results or actions | ⬜ | P1.6 |
-| 4.6 | Footer tools easier to discover | ⬜ | Covered by 4.2 and 3.2. |
+| 4.1 | Desktop nav: Shop · Energy Tools · Solutions · Learn · About · My Energy, plus search, cart and account | ✅ | |
+| 4.2 | Energy Tools menu grouped (electricity & appliances, solar & backup, EV & transport, storm) | ✅ | |
+| 4.3 | Solutions (homes, businesses & farms, installation & advice) and Learn (guides, education) | ✅ | |
+| 4.4 | Mobile bottom bar: Home · Shop · Tools · My Energy · Cart | ✅ | |
+| 4.5 | Assistant sits above the bottom bar and never covers inputs, results or actions | ✅ | P1.6 |
+| 4.6 | Footer tools easier to discover | ✅ | Covered by 4.2 and 3.2. |
 
 ## §5 Shop and e-commerce
 | ID | Item | Status | Notes |
@@ -212,7 +212,7 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 | 16.2 | Vehicle fields: market of origin, trim, usable capacity, battery health, AC/DC limits, connector, standards, reserve | ⬜ | Check which exist. |
 | 16.3 | EV ownership dashboard (monthly charging cost, cost/km, savings vs petrol, usable range, nearby compatible chargers, solar share) | ⬜ | |
 | 16.4 | Charging history and battery-health trend | ⬜ | Phase 5. |
-| 16.5 | Trip planner easy to find | ⬜ | Nav entry. |
+| 16.5 | Trip planner easy to find | ✅ | Nav entry. |
 
 ## §17 Jamaica Energy Map
 | ID | Item | Status | Notes |
@@ -244,10 +244,10 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 | 19.2a | Fix the "0.14–0.14 kW" non-range | ⬜ | |
 | 19.2b | Don't claim the lowest month guarantees all year | ⬜ | |
 | 19.2c | Pumping hours, flow rate, static lift vs friction, seasonal water level, controller efficiency, storage, panel sizes, uncertainty | ⬜ | |
-| 19.3a | Guest business assessment before sign-in | ⬜ | P1.2 |
-| 19.3b | Revenue per hour, % disrupted, gross margin, spoilage, idle labour, recovery time, restart cost, recoverable sales, existing backup | ⬜ | |
-| 19.3c | Presets: restaurant, supermarket, barbershop, salon, pharmacy, office, farm, cold storage, retail, guesthouse | ⬜ | Inputs only, labelled as starting points. |
-| 19.3d | Revenue at risk vs actual economic loss | ⬜ | |
+| 19.3a | Guest business assessment before sign-in | ✅ | P1.2 |
+| 19.3b | Revenue per hour, % disrupted, gross margin, spoilage, idle labour, recovery time, restart cost, recoverable sales, existing backup | ✅ | |
+| 19.3c | Presets: restaurant, supermarket, barbershop, salon, pharmacy, office, farm, cold storage, retail, guesthouse | ✅ | Inputs only, labelled as starting points. |
+| 19.3d | Revenue at risk vs actual economic loss | ✅ | Revenue at risk and economic loss shown separately; margin unknown → lost profit shown as unknown, not guessed. |
 
 ## §20 Guides
 | ID | Item | Status | Notes |
@@ -284,7 +284,7 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 | 23.3 | Optional light mode: dark / light / system | ⬜ | |
 | 23.4 | Standard calculator layout (intro → inputs → advanced → results → meaning → reliability → next steps → actions); results beside inputs on desktop; collapsible live summary on mobile | ⬜ | |
 | 23.5a | WCAG 2.2 AA target: keyboard, focus, contrast, labels, live result announcements, reduced motion, touch targets, zoom, non-colour status, map alternatives | ⬜ | |
-| 23.5b | Homepage reveal sections visible if scripts fail or motion is off | ⬜ | |
+| 23.5b | Homepage reveal sections visible if scripts fail or motion is off | ✅ | Reveal hides content only once JS runs (html.ke-js) plus a 3s failsafe; checked with JS off: opacity 1. |
 
 ## §24 Reliability and architecture
 | ID | Item | Status | Notes |
@@ -315,7 +315,7 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 | KE-017 | Reversed billing dates → clear error | ✅ |
 | KE-018 | Stale weather data → timestamp and warning | ⬜ |
 | KE-019 | Offline → saved preparation info still opens | ⬜ |
-| KE-020 | Mobile assistant open/closed → no covered controls | ⬜ |
+| KE-020 | Mobile assistant open/closed → no covered controls | ✅ | Browser-checked: launcher above bar, hidden while typing, no page errors. |
 | KE-021 | Guest signs in → profiles merge without duplicates | ⬜ |
 | KE-022 | Product goes out of stock → cart revalidates before purchase | ⬜ |
 | KE-023 | Solar exceeds demand → surplus and self-use separated | ⬜ |
@@ -338,7 +338,7 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 | 27.3 | Phase 3: customer experience | ⬜ | |
 | 27.4 | Phase 4: commercialisation (reports, CRM, quotes, assistant, solar investment, business assessments, analytics, follow-up) | ⬜ | |
 | 27.5 | Phase 5: expansion (forecasting, bigger databases, offline, monitoring, installer ecosystem, business energy management, interactive learning) | ⬜ | |
-| 28.1 | Three pillars (Shop · Intelligence · Solutions) reflected in the nav and homepage | ⬜ | |
+| 28.1 | Three pillars (Shop · Intelligence · Solutions) reflected in the nav and homepage | ✅ | |
 | 28.2 | Long-term journey linked end to end (bill → profile → savings → compare → solar/backup → financing → assessment → purchase → monitoring) | ⬜ | |
 
 ---

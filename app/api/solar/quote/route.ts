@@ -24,7 +24,15 @@ const schema = z.object({
     kwp: z.number().positive().max(2000),
     annualKwhBase: z.number().nonnegative().nullable(),
     monthlyUsageKwh: z.number().nonnegative().nullable(),
-    roofSource: z.enum(['map_footprint', 'drawn']),
+    roofSource: z.enum(['map_footprint', 'drawn', 'measured']),
+    survey: z
+      .object({
+        confidence: z.enum(['low', 'moderate', 'improved', 'verified']),
+        checks: z.array(z.string().max(80)).max(20),
+        equipment: z.array(z.string().max(60)).max(10),
+        sections: z.array(z.string().max(80)).max(20),
+      })
+      .optional(),
   }),
 })
 
@@ -43,7 +51,10 @@ export async function POST(request: Request) {
   const lines = [
     'Rooftop solar estimate request.',
     `Location: ${e.lat.toFixed(5)}, ${e.lng.toFixed(5)}${parishName ? ` (${parishName})` : ''} — https://www.google.com/maps?q=${e.lat},${e.lng}`,
-    `Roof: ${ROOF_LABEL[e.roofType]}${e.roofCondition ? ` — condition: ${{ good: 'good, no rust or leaks', worn: 'rusty or leaking (likely needs re-roofing first)', unsure: 'customer not sure' }[e.roofCondition]}` : ''}, ~${Math.round(e.footprintM2)} m² footprint (${e.roofSource === 'map_footprint' ? 'map building outline' : 'drawn by customer'}).`,
+    `Roof: ${ROOF_LABEL[e.roofType]}${e.roofCondition ? ` — condition: ${{ good: 'good, no rust or leaks', worn: 'rusty or leaking (likely needs re-roofing first)', unsure: 'customer not sure' }[e.roofCondition]}` : ''}, ~${Math.round(e.footprintM2)} m² footprint (${e.roofSource === 'map_footprint' ? 'map building outline' : e.roofSource === 'measured' ? 'measured by customer' : 'drawn by customer'}).`,
+    e.survey?.sections.length ? `Measured sections: ${e.survey.sections.join('; ')}.` : null,
+    e.survey ? `Estimate confidence: ${e.survey.confidence}. Rooftop equipment: ${e.survey.equipment.length ? e.survey.equipment.join(', ') : 'none listed'}.` : null,
+    e.survey?.checks.length ? `To check on site: ${e.survey.checks.join('; ')}.` : null,
     `Estimated system: ${e.modules} panels, ${e.kwp.toFixed(2)} kWp${e.annualKwhBase != null ? `, ~${Math.round(e.annualKwhBase).toLocaleString('en-JM')} kWh/yr (PVGIS)` : ''}.`,
     e.monthlyUsageKwh != null ? `Customer's usage: ${Math.round(e.monthlyUsageKwh)} kWh/month.` : 'Customer did not enter usage.',
     `Calculator version ${CALC_ENGINE_VERSION}. Estimate only — needs a site visit (shading, roof condition, structure).`,

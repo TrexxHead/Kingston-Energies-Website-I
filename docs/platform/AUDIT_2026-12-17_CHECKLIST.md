@@ -155,12 +155,12 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 | ID | Item | Status | Notes |
 |---|---|---|---|
 | 11.1a | Address search, map/satellite | ➖ | |
-| 11.1b | Drop a pin; use my location (with permission) | ⬜ | |
-| 11.1c | Draw or edit a roof; split it into sections; exclude obstructions; enter dimensions by hand | ⬜ | Check what M3l built. |
-| 11.2 | Roof suitability questions (material, age, pitch, orientation, shading, tanks, solar heater, existing panels, nearby trees/buildings, structure, coastal), with unknown kept as unknown | ⬜ | |
-| 11.3a | Roof utilisation breakdown (total → obstructions → unsuitable → clearances → usable → capacity) | ⬜ | |
-| 11.3b | Panel layout that fits rectangles rather than dividing area | ⬜ | |
-| 11.4 | Confidence rating (Low / Moderate / Improved / Professionally verified) | ⬜ | |
+| 11.1b | Drop a pin; use my location (with permission) | ✅ | Locate button (browser permission; /solar now allows same-origin geolocation — it was blocked by the site header). Tapping where there's no outline drops a pin used for sun data. |
+| 11.1c | Draw or edit a roof; split it into sections; exclude obstructions; enter dimensions by hand | ✅ | Edit outline (drag corners), add another drawn section, or enter measured rectangular sections (each with its own facing/pitch; PVGIS per direction, weighted). Equipment excluded by area. |
+| 11.2 | Roof suitability questions (material, age, pitch, orientation, shading, tanks, solar heater, existing panels, nearby trees/buildings, structure, coastal), with unknown kept as unknown | ✅ | Age, shade, nearby trees/buildings, structure, coastal, plus material/condition, pitch, orientation and rooftop equipment. Answers set site-survey checks, never the kWh; Not sure stays Unknown. |
+| 11.3a | Roof utilisation breakdown (total → obstructions → unsuitable → clearances → usable → capacity) | ✅ | Engine 1.14.0 roofUtilisation: total → equipment → faces away from sun → edge clearance → usable → panels that fit. |
+| 11.3b | Panel layout that fits rectangles rather than dividing area | ✅ | fitPanels places whole panel rectangles inside the outline (portrait/landscape, offsets), flat-roof rows spaced for winter-noon sun; drawn on the map. |
+| 11.4 | Confidence rating (Low / Moderate / Improved / Professionally verified) | ✅ | Low / Moderate / Improved from outline source, imagery, answers and unknowns; Professionally verified only after a survey. Badge shows what would raise it. Sent with the quote lead. |
 
 ## §12 Solar System Health Checker
 | ID | Item | Status | Notes |

@@ -3,12 +3,12 @@
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { MousePointerClick, PenLine, Check, Undo2, X, Sun, Send, Maximize2, Minimize2, Satellite, Map as MapIcon } from 'lucide-react'
+import { MousePointerClick, PenLine, Check, Undo2, X, Sun, Send, Maximize2, Minimize2, Satellite, Map as MapIcon, LocateFixed, Ruler, Plus, Pencil } from 'lucide-react'
 import { createKingstonMap } from '@/app/energy-map/_components/maps/mapSetup'
 import MapSearch from '@/app/energy-map/_components/maps/MapSearch'
 import { availableProviders, createSatellite, type Provider, type SatelliteView } from './satellite'
 import { zoomForKind, type SearchHit } from '@/lib/map/search'
-import { PARISHES, parishAt } from '@/lib/map/parishes'
+import { PARISHES, parishAt, JAMAICA_BOUNDS } from '@/lib/map/parishes'
 import { card, label, input, muted, h2, Btn, fmt } from '@/app/my-energy/_components/ui'
 import {
   SOLAR_DEFAULTS,
@@ -35,26 +35,22 @@ import { useActiveRecord } from '@/lib/refdata/useRefData'
 import { tariffFromPublic } from '@/lib/refdata/types'
 import { drivingEnergy } from '@/lib/energy/engine/ev'
 import { weeklyToYearly } from '@/lib/energy/engine/units'
+import { roofUtilisation, combineYields, ROOF_LAYOUT, type Equipment } from '@/lib/energy/engine/roofLayout'
+import { roofSuitability, roofConfidence, type RoofAnswers } from '@/lib/energy/engine/roofSurvey'
+import { MeasureRoof, RoofQuestions, SuitabilityList, ConfidenceBadge, UtilisationTable, FACINGS, newSection, type MeasuredSection } from './RoofDetails'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 interface Roof {
-  geometry: { type: 'Polygon' | 'MultiPolygon'; coordinates: any }
+  /** Null for a roof entered as measurements. */
+  geometry: { type: 'Polygon' | 'MultiPolygon'; coordinates: any } | null
   areaM2: number
   center: { lat: number; lng: number }
   parish: string | null
-  source: 'map_footprint' | 'drawn'
+  source: 'map_footprint' | 'drawn' | 'measured'
+  /** Chosen or drawn while looking at satellite imagery. */
+  imagery: boolean
 }
 
-const FACINGS: { label: string; aspect: number }[] = [
-  { label: 'South', aspect: 0 },
-  { label: 'South-east', aspect: -45 },
-  { label: 'South-west', aspect: 45 },
-  { label: 'East', aspect: -90 },
-  { label: 'West', aspect: 90 },
-  { label: 'North-east', aspect: -135 },
-  { label: 'North-west', aspect: 135 },
-  { label: 'North', aspect: 180 },
-]
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const MIN_PICK_ZOOM = 15.5
 
@@ -62,7 +58,9 @@ function centroid(ring: [number, number][]) {
   const pts = ring.slice(0, ring.length > 1 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1] ? -1 : undefined)
   return { lng: pts.reduce((a, p) => a + p[0], 0) / pts.length, lat: pts.reduce((a, p) => a + p[1], 0) / pts.length }
 }
-const outerRing = (g: Roof['geometry']): [number, number][] => (g.type === 'Polygon' ? g.coordinates[0] : g.coordinates[0][0])
+const outerRing = (g: Roof['geometry']): [number, number][] => (!g ? [] : g.type === 'Polygon' ? g.coordinates[0] : g.coordinates[0][0])
+/** Every outer ring — one per drawn section. */
+const outerRings = (g: Roof['geometry']): [number, number][][] => (!g ? [] : g.type === 'Polygon' ? [g.coordinates[0]] : g.coordinates.map((p: any) => p[0]))
 
 export default function SolarEstimator() {
   const el = useRef<HTMLDivElement>(null)
@@ -118,6 +116,23 @@ export default function SolarEstimator() {
   const { record: priceRecord } = useActiveRecord('install_price')
   const [batteryKwh, setBatteryKwh] = useState('')
 
+  // Audit §11: pin / my location, measured sections, what's on the roof, suitability questions.
+  const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null)
+  const pinMarker = useRef<any>(null)
+  const mlRef = useRef<any>(null)
+  const [locating, setLocating] = useState(false)
+  const [measuring, setMeasuring] = useState(false)
+  const [sections, setSections] = useState<MeasuredSection[]>([newSection()])
+  const [measureParish, setMeasureParish] = useState('')
+  const [measureError, setMeasureError] = useState<string | null>(null)
+  const [appendTo, setAppendTo] = useState<Roof | null>(null)
+  const dragIdx = useRef<number | null>(null)
+  const [sunShare, setSunShare] = useState<'half' | 'one' | 'unsure'>('unsure')
+  const [equipment, setEquipment] = useState<Equipment[]>([])
+  const [nothingOnRoof, setNothingOnRoof] = useState(false)
+  const [answers, setAnswers] = useState<RoofAnswers>({})
+  const [setbackM, setSetbackM] = useState('')
+
   // ── Map ────────────────────────────────────────────────────────────────
   useEffect(() => {
     let cancelled = false
@@ -127,11 +142,15 @@ export default function SolarEstimator() {
         const { ml, map: m, parishes: geo } = await createKingstonMap(el.current, 'light', { center: [-76.79, 18.01], zoom: 12, bounds: undefined })
         if (cancelled) return m.remove()
         parishes.current = geo
+        mlRef.current = ml
         m.addControl(new ml.NavigationControl({ showCompass: false }), 'bottom-right')
         m.on('load', () => {
           m.addSource('roof', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
           m.addLayer({ id: 'roof-fill', type: 'fill', source: 'roof', paint: { 'fill-color': '#f7b500', 'fill-opacity': 0.45 } })
           m.addLayer({ id: 'roof-line', type: 'line', source: 'roof', paint: { 'line-color': '#c07d00', 'line-width': 2.5 } })
+          m.addSource('panels', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
+          m.addLayer({ id: 'panels-fill', type: 'fill', source: 'panels', paint: { 'fill-color': '#1f3a68', 'fill-opacity': 0.85 } })
+          m.addLayer({ id: 'panels-line', type: 'line', source: 'panels', paint: { 'line-color': '#9cc3ff', 'line-width': 0.8 } })
           m.addSource('draft', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
           m.addLayer({ id: 'draft-line', type: 'line', source: 'draft', paint: { 'line-color': '#2f80ed', 'line-width': 2, 'line-dasharray': [2, 1] } })
           m.addLayer({ id: 'draft-pts', type: 'circle', source: 'draft', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 5, 'circle-color': '#fff', 'circle-stroke-color': '#2f80ed', 'circle-stroke-width': 2 } })
@@ -139,7 +158,33 @@ export default function SolarEstimator() {
         })
         m.on('mousemove', 'building', () => modeRef.current === 'pick' && (m.getCanvas().style.cursor = 'pointer'))
         m.on('mouseleave', 'building', () => (m.getCanvas().style.cursor = ''))
+        // Drag a corner of the outline being drawn or edited.
+        const grab = (e: any) => {
+          if (modeRef.current !== 'draw' || !e.features?.length) return
+          e.preventDefault()
+          dragIdx.current = Number(e.features[0].properties.i)
+          m.dragPan.disable()
+        }
+        const move = (e: any) => {
+          const i = dragIdx.current
+          if (i == null) return
+          setDraft((d) => d.map((p, j) => (j === i ? [e.lngLat.lng, e.lngLat.lat] : p)))
+        }
+        const drop = () => {
+          if (dragIdx.current == null) return
+          setTimeout(() => (dragIdx.current = null), 0)
+          m.dragPan.enable()
+        }
+        m.on('mousedown', 'draft-pts', grab)
+        m.on('touchstart', 'draft-pts', grab)
+        m.on('mousemove', move)
+        m.on('touchmove', move)
+        m.on('mouseup', drop)
+        m.on('touchend', drop)
+        m.on('mouseenter', 'draft-pts', () => modeRef.current === 'draw' && (m.getCanvas().style.cursor = 'move'))
+        m.on('mouseleave', 'draft-pts', () => (m.getCanvas().style.cursor = ''))
         m.on('click', (e: any) => {
+          if (dragIdx.current != null) return
           if (modeRef.current === 'draw') {
             setDraft((d) => [...d, [e.lngLat.lng, e.lngLat.lat]])
             return
@@ -149,7 +194,7 @@ export default function SolarEstimator() {
             m.easeTo({ center: e.lngLat, zoom: 17, duration: 900 })
             return
           }
-          pickFeature(m.queryRenderedFeatures(e.point, { layers: ['building'] })[0])
+          pickFeature(m.queryRenderedFeatures(e.point, { layers: ['building'] })[0], { lng: e.lngLat.lng, lat: e.lngLat.lat })
         })
         map.current = m
       } catch {
@@ -167,25 +212,103 @@ export default function SolarEstimator() {
   useEffect(() => {
     const m = map.current
     if (mapState !== 'ready' || !m) return
-    m.getSource('roof')?.setData({ type: 'FeatureCollection', features: roof ? [{ type: 'Feature', properties: {}, geometry: roof.geometry }] : [] })
+    m.getSource('roof')?.setData({ type: 'FeatureCollection', features: roof?.geometry ? [{ type: 'Feature', properties: {}, geometry: roof.geometry }] : [] })
   }, [roof, mapState])
   useEffect(() => {
     const m = map.current
     if (mapState !== 'ready' || !m) return
-    const feats: any[] = draft.map((p) => ({ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: p } }))
+    const feats: any[] = draft.map((p, i) => ({ type: 'Feature', properties: { i }, geometry: { type: 'Point', coordinates: p } }))
     if (draft.length > 1) feats.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: draft.length > 2 ? [...draft, draft[0]] : draft } })
     m.getSource('draft')?.setData({ type: 'FeatureCollection', features: feats })
   }, [draft, mapState])
 
-  function pickFeature(f: any) {
+  function pickFeature(f: any, at?: { lng: number; lat: number }) {
     if (!f) {
-      setHint('No building outline here — use “Draw my roof” and tap its corners.')
+      // Drop a pin there: it gives the sun data a location for a drawn or measured roof.
+      if (at) setPin(at)
+      setHint('No building outline here — we dropped a pin. Use “Draw my roof” to tap its corners, or “Enter measurements”.')
       return
     }
-    const g = f.geometry as Roof['geometry']
+    const g = f.geometry as NonNullable<Roof['geometry']>
     const c = centroid(outerRing(g))
     setHint(null)
-    setRoof({ geometry: g, areaM2: footprintAreaM2(g), center: c, parish: parishes.current ? parishAt(parishes.current, c.lng, c.lat) : null, source: 'map_footprint' })
+    setRoof({ geometry: g, areaM2: footprintAreaM2(g), center: c, parish: parishes.current ? parishAt(parishes.current, c.lng, c.lat) : null, source: 'map_footprint', imagery: viewRef.current === 'satellite' })
+  }
+
+  // ── Pin and “use my location” ──────────────────────────────────────────
+  useEffect(() => {
+    const m = map.current
+    if (mapState !== 'ready' || !m || !mlRef.current) return
+    if (!pin) {
+      pinMarker.current?.remove()
+      pinMarker.current = null
+      return
+    }
+    if (!pinMarker.current) pinMarker.current = new mlRef.current.Marker({ color: '#2f80ed' }).setLngLat([pin.lng, pin.lat]).addTo(m)
+    else pinMarker.current.setLngLat([pin.lng, pin.lat])
+  }, [pin, mapState])
+
+  function useMyLocation() {
+    if (!('geolocation' in navigator)) return setHint('This browser can’t share its location — search your address instead.')
+    setLocating(true)
+    setHint('Asking your browser for your location…')
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false)
+        const at = { lat: pos.coords.latitude, lng: pos.coords.longitude }
+        if (at.lat < JAMAICA_BOUNDS.south || at.lat > JAMAICA_BOUNDS.north || at.lng < JAMAICA_BOUNDS.west || at.lng > JAMAICA_BOUNDS.east) {
+          setHint('Your location looks to be outside Jamaica — search your address instead.')
+          return
+        }
+        setPin(at)
+        map.current?.flyTo({ center: [at.lng, at.lat], zoom: 18, duration: viewRef.current === 'map' ? 1600 : 0, essential: true })
+        if (viewRef.current === 'satellite') sat.current?.moveTo(at.lat, at.lng, 19)
+        setHint(`Pinned to within about ${Math.max(5, Math.round(pos.coords.accuracy))} m. Now tap your roof.`)
+      },
+      (err) => {
+        setLocating(false)
+        setHint(err.code === err.PERMISSION_DENIED ? 'Location permission was declined — search your address or move the map instead.' : 'Couldn’t get your location — search your address instead.')
+      },
+      { enableHighAccuracy: true, timeout: 12_000, maximumAge: 60_000 },
+    )
+  }
+
+  // ── Edit, add a section, or measure ────────────────────────────────────
+  function editOutline() {
+    if (!roof?.geometry) return
+    const rings = outerRings(roof.geometry)
+    const last = rings[rings.length - 1]
+    const open = last.slice(0, last.length > 1 && last[0][0] === last[last.length - 1][0] && last[0][1] === last[last.length - 1][1] ? -1 : undefined)
+    // Earlier sections stay; the last one comes back as draggable corners.
+    setAppendTo(rings.length > 1 ? { ...roof, geometry: rings.length === 2 ? { type: 'Polygon', coordinates: [rings[0]] } : { type: 'MultiPolygon', coordinates: rings.slice(0, -1).map((r) => [r]) } } : null)
+    setDraft(open)
+    setRoof(null)
+    setMode('draw')
+    setHint('Drag any corner to move it, tap to add corners, then “Finish”.')
+  }
+  function addSection() {
+    if (!roof?.geometry) return
+    setAppendTo(roof)
+    setRoof(null)
+    setDraft([])
+    setMode('draw')
+    setHint('Tap each corner of the next roof section, then “Finish”.')
+  }
+  function useMeasurements() {
+    const rows = sections.map((x) => ({ l: Number(x.lengthM), w: Number(x.widthM) }))
+    if (rows.some((r) => !(r.l > 0 && r.w > 0))) return setMeasureError('Enter a length and width for every section.')
+    const place = pin ?? PARISHES.find((p) => p.id === measureParish)?.center ?? null
+    if (!place) return setMeasureError('Drop a pin on the map or choose your parish, so we can use the right sun data.')
+    setMeasureError(null)
+    setRoof({
+      geometry: null,
+      areaM2: rows.reduce((a, r) => a + r.l * r.w, 0),
+      center: place,
+      parish: pin ? (parishes.current ? parishAt(parishes.current, pin.lng, pin.lat) : null) : measureParish,
+      source: 'measured',
+      imagery: false,
+    })
+    setMeasuring(false)
   }
 
   // ── Bigger map ─────────────────────────────────────────────────────────
@@ -293,19 +416,21 @@ export default function SolarEstimator() {
   // Our roof and the outline being drawn, on top of the imagery.
   useEffect(() => {
     if (gState !== 'ready') return
-    sat.current?.drawShapes(roof ? outerRing(roof.geometry) : null, draft)
+    sat.current?.drawShapes(roof?.geometry ? outerRing(roof.geometry) : null, draft)
   }, [roof, draft, gState])
 
   const finishDraw = useCallback(() => {
     if (draft.length < 3) return setHint('Tap at least three corners of your roof.')
     const ring = [...draft, draft[0]]
-    const g = { type: 'Polygon' as const, coordinates: [ring] }
-    const c = centroid(ring)
-    setRoof({ geometry: g, areaM2: footprintAreaM2(g), center: c, parish: parishes.current ? parishAt(parishes.current, c.lng, c.lat) : null, source: 'drawn' })
+    const prior = appendTo?.geometry ? outerRings(appendTo.geometry) : []
+    const g: NonNullable<Roof['geometry']> = prior.length ? { type: 'MultiPolygon', coordinates: [...prior, ring].map((r) => [r]) } : { type: 'Polygon', coordinates: [ring] }
+    const c = centroid(prior.length ? [...prior.flat(), ...ring] : ring)
+    setRoof({ geometry: g, areaM2: footprintAreaM2(g), center: c, parish: parishes.current ? parishAt(parishes.current, c.lng, c.lat) : null, source: 'drawn', imagery: viewRef.current === 'satellite' || !!appendTo?.imagery })
+    setAppendTo(null)
     setDraft([])
     setMode('pick')
     setHint(null)
-  }, [draft])
+  }, [draft, appendTo])
 
   function pickSearch(hit: SearchHit) {
     map.current?.flyTo({ center: [hit.lng, hit.lat], zoom: Math.max(17, zoomForKind(hit.kind)), duration: viewRef.current === 'map' ? 1600 : 0, essential: true })
@@ -318,35 +443,82 @@ export default function SolarEstimator() {
   // Flat roofs are racked facing south; pitched roofs face where the roof faces.
   const aspect = roofType === 'flat' ? 0 : facing
   const loss = Math.min(40, Math.max(0, Number(lossPct) || SOLAR_DEFAULTS.systemLossPct))
+  // Measured sections can face different ways: one PVGIS query per direction, weighted by area.
+  const measuredRows = useMemo(() => sections.map((x) => ({ l: Number(x.lengthM) || 0, w: Number(x.widthM) || 0, facing: x.facing, pitch: Math.min(60, Math.max(0, Number(x.pitch) || SOLAR_DEFAULTS.pitchedTiltDeg)) })), [sections])
+  const faces = useMemo(() => {
+    if (roof?.source !== 'measured' || roofType === 'flat') return [{ tilt, aspect, weight: 1 }]
+    return measuredRows.map((r) => ({ tilt: r.pitch, aspect: r.facing, weight: r.l * r.w }))
+  }, [roof?.source, roofType, measuredRows, tilt, aspect])
+  const facesKey = JSON.stringify(faces)
+  const mixedFaces = new Set(faces.map((f) => `${f.tilt}/${f.aspect}`)).size > 1
   useEffect(() => {
     if (!roof) return
     const ctrl = new AbortController()
     setYieldState({ status: 'loading' })
-    const qs = new URLSearchParams({ lat: String(roof.center.lat), lng: String(roof.center.lng), tilt: String(tilt), aspect: String(aspect), loss: String(loss) })
-    fetch(`/api/solar/yield?${qs}`, { signal: ctrl.signal })
-      .then(async (r) => {
+    const list: { tilt: number; aspect: number; weight: number }[] = JSON.parse(facesKey)
+    const one = (f: { tilt: number; aspect: number }) =>
+      fetch(`/api/solar/yield?${new URLSearchParams({ lat: String(roof.center.lat), lng: String(roof.center.lng), tilt: String(f.tilt), aspect: String(f.aspect), loss: String(loss) })}`, { signal: ctrl.signal }).then(async (r) => {
         const d = await r.json()
         if (!r.ok) throw new Error(d.error ?? 'Solar data unavailable.')
-        setYieldState({ status: 'ok', data: d.yield, attribution: d.attribution })
+        return d as { yield: SpecificYield; attribution: string }
+      })
+    const keys = [...new Set(list.map((f) => `${f.tilt}/${f.aspect}`))]
+    Promise.all(keys.map((k) => one({ tilt: Number(k.split('/')[0]), aspect: Number(k.split('/')[1]) })))
+      .then((res) => {
+        const by = new Map(keys.map((k, i) => [k, res[i]]))
+        const data = combineYields(list.map((f) => ({ y: by.get(`${f.tilt}/${f.aspect}`)!.yield, weight: f.weight })))
+        if (!data) throw new Error('Solar data unavailable.')
+        setYieldState({ status: 'ok', data, attribution: res[0].attribution })
       })
       .catch((e) => e.name !== 'AbortError' && setYieldState({ status: 'error', error: e.message }))
     return () => ctrl.abort()
-  }, [roof, tilt, aspect, loss])
+  }, [roof, facesKey, loss])
 
   // ── Engine ─────────────────────────────────────────────────────────────
-  const sizing = useMemo(
+  // Audit §11.3: whole panels laid out inside the outline, with a breakdown. The "usable %" override keeps the simple area method.
+  const utilisation = useMemo(
     () =>
-      roof
-        ? sizeRoof({
-            footprintM2: roof.areaM2,
+      roof && !usablePct.trim()
+        ? roofUtilisation({
+            sections: roof.source === 'measured' ? measuredRows.map((r) => ({ lengthM: r.l, widthM: r.w })) : outerRings(roof.geometry).map((ring) => ({ ring })),
             roofType,
-            usableFraction: usablePct.trim() ? Number(usablePct) / 100 : undefined,
+            latDeg: roof.center.lat,
+            sunFacingShare: roof.source === 'measured' ? 1 : sunShare === 'one' ? 1 : undefined,
+            equipment,
+            setbackM: setbackM.trim() ? Number(setbackM) : undefined,
             moduleWatts: Number(moduleW),
             moduleAreaM2: Number(moduleM2),
           })
         : null,
-    [roof, roofType, usablePct, moduleW, moduleM2],
+    [roof, usablePct, measuredRows, roofType, sunShare, equipment, setbackM, moduleW, moduleM2],
   )
+  const sizing = useMemo(
+    () =>
+      utilisation ??
+      (roof
+        ? sizeRoof({
+            footprintM2: roof.areaM2,
+            roofType,
+            usableFraction: Number(usablePct) / 100,
+            moduleWatts: Number(moduleW),
+            moduleAreaM2: Number(moduleM2),
+          })
+        : null),
+    [utilisation, roof, roofType, usablePct, moduleW, moduleM2],
+  )
+  // Show where the panels fit on the map.
+  useEffect(() => {
+    const m = map.current
+    if (mapState !== 'ready' || !m) return
+    const rings = utilisation?.ok ? utilisation.value.panelRings : []
+    m.getSource('panels')?.setData({ type: 'FeatureCollection', features: rings.map((r) => ({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [r] } })) })
+  }, [utilisation, mapState])
+  const mainFace = faces.reduce((a, f) => (f.weight > a.weight ? f : a), faces[0])
+  const checks = useMemo(
+    () => roofSuitability(answers, { roofType, zincCondition: roofType === 'zinc' ? roofCondition : undefined, pitchDeg: isSloped(roofType) ? mainFace.tilt : undefined, aspectDeg: isSloped(roofType) ? mainFace.aspect : undefined, equipmentChecked: nothingOnRoof || equipment.length > 0 }),
+    [answers, roofType, roofCondition, mainFace.tilt, mainFace.aspect, nothingOnRoof, equipment],
+  )
+  const confidence = roof ? roofConfidence({ outline: roof.source, imagery: roof.imagery, checks }) : null
   const usageKwh = Number(usage) + (addEv && evMonthlyKwh ? evMonthlyKwh : 0)
   // With the household's use, size to that (capped by the roof); without it, show what the roof can hold.
   const recommendation = useMemo(
@@ -391,7 +563,7 @@ export default function SolarEstimator() {
           engine: CALC_ENGINE_VERSION,
           place: { parish: roof.parish ? (PARISHES.find((p) => p.id === roof.parish)?.name ?? null) : null, lat: Math.round(roof.center.lat * 1e5) / 1e5, lng: Math.round(roof.center.lng * 1e5) / 1e5 },
           roof: { type: ROOF_LABEL[roofType], areaM2: Math.round(roof.areaM2), source: roof.source, ring: simplifyRing(outerRing(roof.geometry)) },
-          system: { modules: system.modules, kwp: system.kwp, tiltDeg: tilt, facing: aspectText(aspect), lossPct: loss },
+          system: { modules: system.modules, kwp: system.kwp, tiltDeg: faces[0].tilt, facing: mixedFaces ? 'several directions' : aspectText(faces[0].aspect), lossPct: loss },
           production: production?.ok ? { low: production.value.annualKwh.low, base: production.value.annualKwh.base, high: production.value.annualKwh.high, monthly: production.value.monthlyKwh.map((m) => Math.round(m)), source: 'PVGIS (EU Joint Research Centre)' } : null,
           usage: usage.trim() ? { monthlyKwh: usageKwh, daytimePct: Math.round(dayFrac * 100), evKwh: addEv ? evMonthlyKwh : null } : null,
           savings: savings?.ok && tariffRecord ? { daytime: savings.value.annualDaytime, upper: savings.value.annualUpper, tariff: tariffRecord.name } : null,
@@ -464,6 +636,16 @@ export default function SolarEstimator() {
               <button type="button" aria-pressed={mode === 'draw'} onClick={() => (setMode('draw'), setHint('Tap each corner of your roof, then “Finish”.'))}>
                 <PenLine size={15} aria-hidden /> Draw my roof
               </button>
+              {mode === 'pick' && (
+                <>
+                  <button type="button" onClick={useMyLocation} disabled={locating} aria-label="Use my location" title="Use my location" data-testid="solar-locate">
+                    <LocateFixed size={15} aria-hidden />
+                  </button>
+                  <button type="button" onClick={() => (setRoof(null), setMeasuring(true), setHint(null))} data-testid="solar-measure">
+                    <Ruler size={15} aria-hidden /> Measure
+                  </button>
+                </>
+              )}
               {mode === 'draw' && (
                 <>
                   <button type="button" onClick={() => setDraft((d) => d.slice(0, -1))} disabled={!draft.length} aria-label="Undo last corner">
@@ -486,12 +668,37 @@ export default function SolarEstimator() {
         {mapState === 'failed' && <p className="ke-solar-hint" role="alert">The map couldn’t start in this browser.</p>}
       </section>
 
-      {!roof && (
+      {!roof && measuring && (
+        <MeasureRoof
+          sections={sections}
+          onChange={setSections}
+          sloped={isSloped(roofType)}
+          pinLabel={pin ? `${pin.lat.toFixed(4)}, ${pin.lng.toFixed(4)}${parishes.current && parishAt(parishes.current, pin.lng, pin.lat) ? `, ${PARISHES.find((p) => p.id === parishAt(parishes.current, pin.lng, pin.lat))?.name}` : ''}` : null}
+          parish={measureParish}
+          onParish={setMeasureParish}
+          onUse={useMeasurements}
+          onCancel={() => setMeasuring(false)}
+          error={measureError}
+        />
+      )}
+      {!roof && measuring && (
+        <fieldset style={{ ...card, border: 0, display: 'grid', gap: 8 }}>
+          <legend style={{ ...label, float: 'left', marginBottom: 6 }}>Roof type</legend>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {ROOF_TYPES.map((t) => (
+              <button key={t} type="button" className="ke-chip" aria-pressed={roofType === t} onClick={() => setRoofType(t)}>
+                {ROOF_LABEL[t]}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {!roof && !measuring && (
         <section style={{ ...card, display: 'grid', gap: 8 }}>
           <h2 style={h2}>How it works</h2>
           <ol style={{ ...muted, margin: 0, paddingLeft: 20, display: 'grid', gap: 4 }}>
             <li>Search your address or area, then zoom in.</li>
-            <li>Tap your roof (or draw it if the outline is missing or wrong).</li>
+            <li>Tap your roof (or draw it if the outline is missing or wrong). The locate button finds you; “Measure” lets you type the roof’s length and width instead.</li>
             <li>Tell us the roof type — we estimate panels, yearly output from PVGIS solar data, and what it could save on your JPS bill.</li>
           </ol>
         </section>
@@ -504,13 +711,29 @@ export default function SolarEstimator() {
               <div>
                 <h2 id="roof-title" style={h2}>Your roof</h2>
                 <p style={{ ...muted, margin: '4px 0 0' }}>
-                  ~{fmt(roof.areaM2, 0)} m² footprint · {roof.source === 'map_footprint' ? 'map building outline' : 'drawn by you'}
+                  ~{fmt(roof.areaM2, 0)} m² footprint · {roof.source === 'map_footprint' ? 'map building outline' : roof.source === 'measured' ? 'measured by you' : 'drawn by you'}
                   {roof.parish ? ` · ${PARISHES.find((p) => p.id === roof.parish)?.name}` : ''}
                 </p>
               </div>
               <Btn variant="ghost" onClick={() => (setRoof(null), setYieldState({ status: 'idle' }))} ariaLabel="Choose a different roof">
                 <X size={15} aria-hidden />
               </Btn>
+            </div>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {roof.geometry ? (
+                <>
+                  <button type="button" className="ke-chip" onClick={editOutline} data-testid="roof-edit">
+                    <Pencil size={13} aria-hidden /> Edit outline
+                  </button>
+                  <button type="button" className="ke-chip" onClick={addSection} data-testid="roof-add-section">
+                    <Plus size={13} aria-hidden /> Add a section
+                  </button>
+                </>
+              ) : (
+                <button type="button" className="ke-chip" onClick={() => (setRoof(null), setMeasuring(true))} data-testid="roof-edit-measure">
+                  <Ruler size={13} aria-hidden /> Edit measurements
+                </button>
+              )}
             </div>
             <fieldset style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: 8 }}>
               <legend style={label}>Roof type</legend>
@@ -535,7 +758,7 @@ export default function SolarEstimator() {
               </fieldset>
             )}
             <RoofNote type={roofType} condition={roofCondition} />
-            {isSloped(roofType) && (
+            {isSloped(roofType) && roof.source !== 'measured' && (
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                 <div>
                   <label htmlFor="s-facing" style={label}>Best face points</label>
@@ -551,12 +774,29 @@ export default function SolarEstimator() {
                 </div>
               </div>
             )}
+            <RoofQuestions
+              sloped={isSloped(roofType)}
+              sunShare={sunShare}
+              onSunShare={setSunShare}
+              measured={roof.source === 'measured'}
+              equipment={equipment}
+              onEquipment={setEquipment}
+              nothingOnRoof={nothingOnRoof}
+              onNothing={setNothingOnRoof}
+              answers={answers}
+              onAnswer={setAnswers}
+            />
+            <SuitabilityList checks={checks} />
             <details>
               <summary style={{ cursor: 'pointer', color: 'var(--ke-green-400)', fontWeight: 600, fontSize: 14 }}>Assumptions you can change</summary>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: 10, marginTop: 10 }}>
                 <div>
                   <label htmlFor="s-usable" style={label}>Usable roof %</label>
-                  <input id="s-usable" style={input} inputMode="numeric" placeholder={String(defaultUsable)} value={usablePct} onChange={(e) => setUsablePct(e.target.value.replace(/[^\d.]/g, ''))} />
+                  <input id="s-usable" style={input} inputMode="numeric" placeholder={`auto (~${defaultUsable})`} value={usablePct} onChange={(e) => setUsablePct(e.target.value.replace(/[^\d.]/g, ''))} />
+                </div>
+                <div>
+                  <label htmlFor="s-setback" style={label}>Edge clearance m</label>
+                  <input id="s-setback" style={input} inputMode="decimal" placeholder={String(ROOF_LAYOUT.edgeSetbackM)} value={setbackM} onChange={(e) => setSetbackM(e.target.value.replace(/[^\d.]/g, ''))} />
                 </div>
                 <div>
                   <label htmlFor="s-mw" style={label}>Panel watts</label>
@@ -572,13 +812,14 @@ export default function SolarEstimator() {
                 </div>
               </div>
               <p style={{ ...muted, fontSize: 12.5, margin: '8px 0 0' }}>
-                Usable share allows for edge setbacks, water tanks, AC units and row spacing ({SOLAR_DEFAULTS.usableFractionFlat * 100}% flat, {SOLAR_DEFAULTS.usableFractionPitched * 100}% zinc or sloped by default). Flat roofs are assumed racked at {SOLAR_DEFAULTS.flatTiltDeg}° facing south; on zinc and sloped roofs panels follow the roof.
+                By default we lay whole panels out inside your outline after the edge clearance and take out what’s on the roof (see the breakdown). Typing a usable roof % instead switches to a simple share of the area ({SOLAR_DEFAULTS.usableFractionFlat * 100}% flat, {SOLAR_DEFAULTS.usableFractionPitched * 100}% zinc or sloped is typical). Flat roofs are assumed racked at {SOLAR_DEFAULTS.flatTiltDeg}° facing south; on zinc and sloped roofs panels follow the roof.
               </p>
             </details>
           </section>
 
           <section style={{ ...card, display: 'grid', gap: 14, alignContent: 'start' }} aria-labelledby="result-title" aria-live="polite">
             <h2 id="result-title" style={h2}>Estimate</h2>
+            {confidence && <ConfidenceBadge c={confidence} />}
             {sizing && !sizing.ok && <p role="alert" style={muted}>{sizing.message}</p>}
             {sizing?.ok && system && (
               <>
@@ -609,6 +850,7 @@ export default function SolarEstimator() {
                       : `Sized to your use. This roof could hold up to ${sizing.value.modules} panels (${fmt(sizing.value.kwp, 1)} kWp).`
                     : `The most this roof could hold. Enter your monthly kWh below to size a system to your use.`}
                 </p>
+                {utilisation?.ok && <UtilisationTable u={utilisation.value} assumptions={utilisation.assumptions} warnings={utilisation.warnings} moduleAreaM2={Number(moduleM2) || SOLAR_DEFAULTS.moduleAreaM2} />}
               </>
             )}
             {yieldState.status === 'loading' && <p role="status" style={muted}>Getting solar data for this spot…</p>}
@@ -616,7 +858,7 @@ export default function SolarEstimator() {
             {production?.ok && (
               <>
                 <p style={{ ...muted, margin: 0 }}>
-                  About <strong style={{ color: '#fff' }}>{fmt(production.value.annualKwh.low, 0)}–{fmt(production.value.annualKwh.high, 0)} kWh a year</strong> (typical {fmt(production.value.annualKwh.base, 0)}), roughly {fmt(production.value.annualKwh.base / 12, 0)} kWh a month, at {tilt}° facing {aspectText(aspect)}.
+                  About <strong style={{ color: '#fff' }}>{fmt(production.value.annualKwh.low, 0)}–{fmt(production.value.annualKwh.high, 0)} kWh a year</strong> (typical {fmt(production.value.annualKwh.base, 0)}), roughly {fmt(production.value.annualKwh.base / 12, 0)} kWh a month, {mixedFaces ? `across ${faces.length} roof sections facing different ways` : `at ${faces[0].tilt}° facing ${aspectText(faces[0].aspect)}`}.
                 </p>
                 <figure style={{ margin: 0 }}>
                   <figcaption style={{ ...muted, fontSize: 12.5, marginBottom: 6 }}>Expected output by month (kWh)</figcaption>
@@ -631,7 +873,7 @@ export default function SolarEstimator() {
                   </div>
                 </figure>
                 <ul style={{ ...muted, fontSize: 12.5, margin: 0, paddingLeft: 18 }}>
-                  {[...(sizing?.ok ? sizing.assumptions : []), ...production.assumptions].map((a) => (
+                  {[...(sizing?.ok && !utilisation ? sizing.assumptions : []), ...production.assumptions].map((a) => (
                     <li key={a.id}>{a.description}</li>
                   ))}
                   {production.warnings.map((w) => (
@@ -770,7 +1012,7 @@ export default function SolarEstimator() {
             {savedNote && <span role="status" style={{ ...muted, fontSize: 13 }}>{savedNote}</span>}
           </section>
 
-          <QuoteForm roof={roof} roofType={roofType} roofCondition={roofType === 'zinc' ? roofCondition : null} sizing={system} annualKwh={production?.ok ? production.value.annualKwh.base : null} usage={usage.trim() ? usageKwh : null} />
+          <QuoteForm roof={roof} survey={{ confidence: confidence?.level ?? 'low', checks: checks.filter((c) => c.status !== 'ok').map((c) => `${c.topic}: ${c.status}`), equipment: equipment.map((e) => `${e.count}× ${e.kind.replace('_', ' ')}`), sections: roof.source === 'measured' ? measuredRows.map((r) => `${r.l}×${r.w} m${isSloped(roofType) ? ` facing ${aspectText(r.facing)} at ${r.pitch}°` : ''}`) : [] }} roofType={roofType} roofCondition={roofType === 'zinc' ? roofCondition : null} sizing={system} annualKwh={production?.ok ? production.value.annualKwh.base : null} usage={usage.trim() ? usageKwh : null} />
         </div>
       )}
       <p style={{ ...muted, fontSize: 12 }}>
@@ -837,7 +1079,7 @@ function BatteryCompare({ suggested, size, sizeText, onSize, shifted, solar, wit
   )
 }
 
-function QuoteForm({ roof, roofType, roofCondition, sizing, annualKwh, usage }: { roof: Roof; roofType: RoofType; roofCondition: 'good' | 'worn' | 'unsure' | null; sizing: { modules: number; kwp: number } | null; annualKwh: number | null; usage: number | null }) {
+function QuoteForm({ roof, survey, roofType, roofCondition, sizing, annualKwh, usage }: { roof: Roof; survey: { confidence: string; checks: string[]; equipment: string[]; sections: string[] }; roofType: RoofType; roofCondition: 'good' | 'worn' | 'unsure' | null; sizing: { modules: number; kwp: number } | null; annualKwh: number | null; usage: number | null }) {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
@@ -856,7 +1098,7 @@ function QuoteForm({ roof, roofType, roofCondition, sizing, annualKwh, usage }: 
         email,
         phone: phone || undefined,
         note: note || undefined,
-        estimate: { lat: roof.center.lat, lng: roof.center.lng, parish: roof.parish, roofType, roofCondition, footprintM2: roof.areaM2, modules: sizing.modules, kwp: sizing.kwp, annualKwhBase: annualKwh, monthlyUsageKwh: usage, roofSource: roof.source },
+        estimate: { lat: roof.center.lat, lng: roof.center.lng, parish: roof.parish, roofType, roofCondition, footprintM2: roof.areaM2, modules: sizing.modules, kwp: sizing.kwp, annualKwhBase: annualKwh, monthlyUsageKwh: usage, roofSource: roof.source, survey },
       }),
     })
     const d = await res.json().catch(() => ({}))
@@ -923,7 +1165,7 @@ const CSS = `
 .ke-solar-tools button:disabled{opacity:.4;cursor:default}
 .ke-solar-hint{position:absolute;left:50%;transform:translateX(-50%);bottom:76px;z-index:4;margin:0;padding:8px 16px;border-radius:999px;background:rgba(31,31,35,.86);color:#fff;font-size:13.5px;font-weight:500;max-width:calc(100% - 28px);text-align:center}
 .ke-solar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
-.ke-chip{height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:transparent;color:var(--ke-dark-text);font-weight:600;font-size:13.5px;cursor:pointer}
+.ke-chip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:transparent;color:var(--ke-dark-text);font-weight:600;font-size:13.5px;cursor:pointer}
 .ke-chip[aria-pressed=true]{background:var(--ke-green-400);border-color:var(--ke-green-400);color:#0d1714}
 .ke-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .ke-stats div{display:grid;gap:2px;padding:12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--ke-dark-hairline)}
@@ -951,5 +1193,5 @@ const CSS = `
 .ke-solar-gmsg{position:absolute;inset:0;z-index:1;display:grid;place-items:center;background:#1b2a24;color:#fff;font-size:14px;padding:20px;text-align:center}
 @media (max-width:600px){.ke-solar-views{top:66px;right:8px}}
 @keyframes ke-shimmer{from{background-position:150% 0}to{background-position:-50% 0}}
-@media (max-width:600px){.ke-solar-tools{left:8px;right:8px;bottom:8px;justify-content:center}.ke-solar-hint{bottom:70px}}
+@media (max-width:600px){.ke-solar-tools{left:8px;right:8px;bottom:8px;justify-content:center}.ke-solar-hint{bottom:112px}}
 `

@@ -73,5 +73,15 @@
  *   cloudiest month from PVGIS monthly yield, overcast (assumed 20–40% of
  *   an average day) and high-use (assumed 1.3× use) days, and an extended
  *   outage refill check; designTiers() Essential / Balanced / Resilient.
+ * 1.14.0 (2026-12-18) — rooftop utilisation and layout: total → equipment
+ *   (typical footprints + 0.5 m access each) → faces away from the sun
+ *   (gable/hip roofs assumed half) → 0.6 m edge clearance → usable; whole
+ *   panel rectangles (1.52:1, ~1.72 × 1.13 m) placed inside the outline in
+ *   rows along the longest side, flat-roof rows spaced for no shading at
+ *   winter-solstice noon; equipment displaces panels by area. Measured
+ *   rectangular sections. Roof suitability checks and a confidence rating
+ *   (Low / Moderate / Improved; Professionally verified only after a
+ *   survey). Sections facing different ways combine PVGIS yields weighted
+ *   by area. The "usable roof %" override keeps the 1.1.0 area method.
  */
-export const CALC_ENGINE_VERSION = '1.13.0'
+export const CALC_ENGINE_VERSION = '1.14.0'

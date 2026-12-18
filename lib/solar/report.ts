@@ -8,7 +8,7 @@ export interface SolarSnapshot {
   date: string
   engine: string
   place: { parish: string | null; lat: number; lng: number }
-  roof: { type: string; areaM2: number; source: 'map_footprint' | 'drawn'; ring: [number, number][] }
+  roof: { type: string; areaM2: number; source: 'map_footprint' | 'drawn' | 'measured'; ring: [number, number][] }
   system: { modules: number; kwp: number; tiltDeg: number; facing: string; lossPct: number }
   production: { low: number; base: number; high: number; monthly: number[]; source: string } | null
   usage: { monthlyKwh: number; daytimePct: number; evKwh: number | null } | null

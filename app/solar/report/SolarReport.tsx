@@ -41,7 +41,7 @@ export default function SolarReport() {
 
       <section className="rp-grid">
         <Fact k="System" v={`${s.system.modules} panels · ${s.system.kwp.toFixed(2)} kWp`} />
-        <Fact k="Roof" v={`${s.roof.type} · ~${k(s.roof.areaM2)} m² (${s.roof.source === 'drawn' ? 'drawn by you' : 'map outline'})`} />
+        <Fact k="Roof" v={`${s.roof.type} · ~${k(s.roof.areaM2)} m² (${s.roof.source === 'drawn' ? 'drawn by you' : s.roof.source === 'measured' ? 'measured by you' : 'map outline'})`} />
         <Fact k="Panels face" v={`${s.system.facing}, ${s.system.tiltDeg}° tilt · ${s.system.lossPct}% losses`} />
         {s.production && <Fact k="Yearly output" v={`${k(s.production.low)}–${k(s.production.high)} kWh (most likely ${k(s.production.base)})`} />}
         {s.usage && <Fact k="Your use" v={`${k(s.usage.monthlyKwh)} kWh a month${s.usage.evKwh ? ` incl. ~${k(s.usage.evKwh)} for your EV` : ''} · ${s.usage.daytimePct}% in daytime`} />}

@@ -182,7 +182,7 @@ export default function MyEnergyClient() {
         </span>
         {!signedIn && (
           <span style={muted}>
-            <Link href="/login?callbackUrl=/my-energy" style={{ color: 'var(--ke-green-400)', textDecoration: 'underline' }}>Sign in</Link> to keep this profile on your account — what you’ve entered here will be merged, not duplicated.
+            <Link href="/login?callbackUrl=/my-energy" style={{ color: 'var(--ke-accent-text)', textDecoration: 'underline' }}>Sign in</Link> to keep this profile on your account — what you’ve entered here will be merged, not duplicated.
           </span>
         )}
       </div>
@@ -279,7 +279,7 @@ export default function MyEnergyClient() {
               const bases = Object.values(d.load).filter((v): v is { value: number; basis: 'measured' } => typeof v === 'object' && v !== null && 'basis' in v).map((v) => v.basis)
               return (
                 <div key={d.clientId} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center', padding: '10px 0', borderTop: '1px solid var(--ke-dark-hairline)' }}>
-                  <span style={{ color: '#fff' }}>
+                  <span style={{ color: 'var(--ke-ink-strong)' }}>
                     {d.quantity > 1 ? `${d.quantity} × ` : ''}
                     {d.name} <span style={{ ...muted, fontSize: 12 }}>· {MODEL_TEXT[d.load.kind]}</span>
                   </span>
@@ -362,7 +362,7 @@ export default function MyEnergyClient() {
                       const item = scenario.items.find((i) => i.deviceClientId === d.clientId)
                       return (
                         <tr key={d.clientId} style={{ borderTop: '1px solid var(--ke-dark-hairline)' }}>
-                          <td style={{ padding: '8px 4px', color: '#fff' }}>{d.name}</td>
+                          <td style={{ padding: '8px 4px', color: 'var(--ke-ink-strong)' }}>{d.name}</td>
                           <td style={{ padding: '8px 4px' }}>
                             <input type="checkbox" aria-label={`Include ${d.name}`} checked={!!item} onChange={(e) => toggleItem(d.clientId, 'included', e.target.checked)} />
                           </td>

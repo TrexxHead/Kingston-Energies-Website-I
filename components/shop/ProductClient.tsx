@@ -251,7 +251,7 @@ export default function ProductClient({
         </div>
 
         <div>
-          <Link href="/shop" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, ...monoOverline, color: 'var(--ke-green-600)', letterSpacing: '.24em' }}>
+          <Link href="/shop" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, ...monoOverline, color: 'var(--color-primary)', letterSpacing: '.24em' }}>
             ←&nbsp;ALL&nbsp;PRODUCTS
           </Link>
           <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(36px,5vw,52px)', letterSpacing: '-.025em', lineHeight: 1.02, color: 'var(--color-text)', margin: '16px 0 0' }}>
@@ -277,7 +277,7 @@ export default function ProductClient({
             {!activeVariant && product.listPrice && product.listPrice > activePrice && (
               <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 20, color: 'var(--color-text-muted)', textDecoration: 'line-through' }}>{fmt(product.listPrice)}</span>
             )}
-            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.1em', color: 'var(--ke-green-700)', background: 'var(--ke-green-50)', borderRadius: 999, padding: '4px 10px' }}>
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.1em', color: 'var(--color-primary-strong)', background: 'var(--color-primary-soft)', borderRadius: 999, padding: '4px 10px' }}>
               {BULK_SUMMARY}
             </span>
             {soldOut ? (
@@ -308,8 +308,8 @@ export default function ProductClient({
                       fontWeight: 600,
                       fontSize: 14,
                       border: `1.5px solid ${variantIdx === i ? 'var(--color-primary)' : 'var(--color-border)'}`,
-                      background: variantIdx === i ? 'var(--color-primary-soft)' : '#fff',
-                      color: variantIdx === i ? 'var(--color-primary)' : 'var(--color-text)',
+                      background: variantIdx === i ? 'var(--color-primary-soft)' : 'var(--color-surface)',
+                      color: variantIdx === i ? 'var(--color-primary-strong)' : 'var(--color-text)',
                     }}
                   >
                     {v.label}
@@ -335,9 +335,9 @@ export default function ProductClient({
           </div>
 
           {soldOut && (
-            <div style={{ marginTop: 14, padding: '14px 16px', borderRadius: 14, border: '1px solid var(--color-border)', background: 'var(--ke-green-50)' }}>
+            <div style={{ marginTop: 14, padding: '14px 16px', borderRadius: 14, border: '1px solid var(--color-border)', background: 'var(--color-primary-soft)' }}>
               {notifySent ? (
-                <p style={{ fontSize: 13.5, color: 'var(--ke-green-700)', margin: 0, fontWeight: 600 }}>
+                <p style={{ fontSize: 13.5, color: 'var(--color-primary-strong)', margin: 0, fontWeight: 600 }}>
                   You&apos;re on the list, we&apos;ll email you the moment it&apos;s back in stock.
                 </p>
               ) : (
@@ -392,7 +392,7 @@ export default function ProductClient({
                 {BENCHMARK_DEVICES.map((d) => (
                   <div key={d.name} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 16px', border: '1px solid var(--color-border)', borderRadius: 12 }}>
                     <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14.5 }}>{d.name}</span>
-                    <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 20, color: 'var(--ke-green-700)' }}>{formatCharges(chargesFor(capMah, d.mah))}</span>
+                    <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 20, color: 'var(--color-primary-strong)' }}>{formatCharges(chargesFor(capMah, d.mah))}</span>
                   </div>
                 ))}
               </div>
@@ -436,7 +436,7 @@ export default function ProductClient({
               </>
             )}
             {reviewed ? (
-              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 13, color: 'var(--ke-green-700)' }}>✓ You reviewed this</span>
+              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 13, color: 'var(--color-primary-strong)' }}>✓ You reviewed this</span>
             ) : (
               <Button size="sm" variant="outline" onClick={() => setRevOpen((v) => !v)}>
                 {revOpen ? 'Cancel' : 'Write a review'}
@@ -446,7 +446,7 @@ export default function ProductClient({
         </div>
 
         {revOpen && (
-          <div style={{ background: '#fff', border: '1px solid var(--color-border)', borderRadius: 18, padding: 24, marginTop: 22, boxShadow: 'var(--shadow-sm)' }}>
+          <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 18, padding: 24, marginTop: 22, boxShadow: 'var(--shadow-sm)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14 }}>Your rating</span>
               <div style={{ display: 'flex', gap: 4 }}>
@@ -478,14 +478,14 @@ export default function ProductClient({
         )}
 
         {reviews.length === 0 && !revOpen && (
-          <div style={{ background: '#fff', border: '1px solid var(--color-border)', borderRadius: 18, padding: '32px 24px', marginTop: 22, textAlign: 'center', color: 'var(--color-text-muted)', fontSize: 14 }}>
+          <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 18, padding: '32px 24px', marginTop: 22, textAlign: 'center', color: 'var(--color-text-muted)', fontSize: 14 }}>
             No reviews yet, be the first to share your experience.
           </div>
         )}
 
         <div className="kp-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginTop: 24 }}>
           {reviews.map((r, i) => (
-            <div key={i} style={{ background: '#fff', border: '1px solid var(--color-border)', borderRadius: 18, padding: 22, boxShadow: 'var(--shadow-sm)' }}>
+            <div key={i} style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 18, padding: 22, boxShadow: 'var(--shadow-sm)' }}>
               <div style={{ color: '#f7941e', fontSize: 14, letterSpacing: 2 }}>
                 {'★'.repeat(r.stars)}
                 <span style={{ color: 'var(--ke-gray-300)' }}>{'★'.repeat(5 - r.stars)}</span>
@@ -502,7 +502,7 @@ export default function ProductClient({
       {faq}
 
       {product.cat === 'powerbanks' && (activeVariant?.cap ?? product.cap) && product.ports && product.speed && (
-        <div style={{ background: '#0d1714' }}>
+        <div data-ke-mode="dark" style={{ background: '#0d1714' }}>
           <section className="kp-3col" style={{ maxWidth: 1240, margin: '0 auto', padding: '64px 32px', display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 32 }}>
             <StatBand value={<>{activeVariant?.cap ?? product.cap}</>} label="BATTERY CAPACITY (LISTED)" />
             <StatBand value={product.ports} label="PORTS" />
@@ -533,7 +533,7 @@ function StatBand({ value, label }: { value: React.ReactNode; label: string }) {
   return (
     <div>
       <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 44, letterSpacing: '-.03em', color: '#fff', lineHeight: 1 }}>{value}</div>
-      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.24em', color: 'rgba(234,242,236,.45)', marginTop: 10 }}>{label}</div>
+      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.24em', color: 'rgba(234,242,236,.7)', marginTop: 10 }}>{label}</div>
     </div>
   )
 }

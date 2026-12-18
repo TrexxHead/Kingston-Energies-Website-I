@@ -31,16 +31,18 @@ export default function Navbar() {
 
   return (
     <nav
+      // Over the home page's dark hero the bar is see-through, so it keeps the dark look (audit §23.3).
+      data-ke-mode={navSolid ? undefined : 'dark'}
       style={{
         position: 'fixed',
         top: 'var(--ke-ann-h, 0px)',
         left: 0,
         right: 0,
         zIndex: 50,
-        background: navSolid ? 'rgba(10,18,15,.82)' : 'transparent',
+        background: navSolid ? 'rgb(var(--ke-bg-rgb) / .86)' : 'transparent',
         backdropFilter: navSolid ? 'blur(16px)' : 'none',
         WebkitBackdropFilter: navSolid ? 'blur(16px)' : 'none',
-        borderBottom: navSolid ? '1px solid rgba(255,255,255,.08)' : '1px solid transparent',
+        borderBottom: navSolid ? '1px solid rgb(var(--ke-fg-rgb) / .08)' : '1px solid transparent',
         transition: 'background .3s ease, border-color .3s ease',
       }}
     >
@@ -66,9 +68,9 @@ export default function Navbar() {
               width: 40,
               height: 40,
               borderRadius: 999,
-              border: '1px solid rgba(255,255,255,.16)',
+              border: '1px solid rgb(var(--ke-fg-rgb) / .16)',
               background: 'transparent',
-              color: '#fff',
+              color: 'var(--ke-ink-strong)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -90,7 +92,7 @@ export default function Navbar() {
               fontWeight: 800,
               fontSize: 14,
               letterSpacing: '.22em',
-              color: '#fff',
+              color: 'var(--ke-ink-strong)',
               whiteSpace: 'nowrap',
             }}
           >
@@ -99,23 +101,23 @@ export default function Navbar() {
         </Link>
 
         <div className="kad-hide-sm" style={{ display: 'flex', gap: 22, marginLeft: 12, whiteSpace: 'nowrap', alignItems: 'center' }}>
-          <Link href="/shop" style={{ fontSize: 13.5, color: 'rgba(234,242,236,.72)' }}>
+          <Link href="/shop" style={{ fontSize: 13.5, color: 'rgb(var(--ke-text-rgb) / .72)' }}>
             Shop
           </Link>
           <NavMenu label="Energy Tools" groups={TOOL_GROUPS} />
           <NavMenu label="Solutions" groups={SOLUTION_GROUPS} />
           <NavMenu label="Learn" groups={LEARN_GROUPS} wide={false} />
-          <Link href="/about" style={{ fontSize: 13.5, color: 'rgba(234,242,236,.72)' }}>
+          <Link href="/about" style={{ fontSize: 13.5, color: 'rgb(var(--ke-text-rgb) / .72)' }}>
             About
           </Link>
-          <Link href="/my-energy" style={{ fontSize: 13.5, color: 'rgba(234,242,236,.72)' }}>
+          <Link href="/my-energy" style={{ fontSize: 13.5, color: 'rgb(var(--ke-text-rgb) / .72)' }}>
             My Energy
           </Link>
         </div>
 
         <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 22 }}>
           <MobileMenu />
-          <Link href="/shop?search=1" aria-label="Search products" className="kad-hide-sm" style={{ display: 'grid', placeItems: 'center', width: 40, height: 40, borderRadius: 999, border: '1px solid rgba(255,255,255,.16)', color: '#fff' }}>
+          <Link href="/shop?search=1" aria-label="Search products" className="kad-hide-sm" style={{ display: 'grid', placeItems: 'center', width: 40, height: 40, borderRadius: 999, border: '1px solid rgb(var(--ke-fg-rgb) / .16)', color: 'var(--ke-ink-strong)' }}>
             <SearchIcon size={17} aria-hidden />
           </Link>
           <a
@@ -125,7 +127,7 @@ export default function Navbar() {
               fontFamily: 'var(--font-mono)',
               fontSize: 12,
               letterSpacing: '.08em',
-              color: 'rgba(234,242,236,.6)',
+              color: 'rgb(var(--ke-text-rgb) / max(.6, var(--ke-text-min-a)))',
               whiteSpace: 'nowrap',
             }}
           >
@@ -142,7 +144,7 @@ export default function Navbar() {
               padding: '0 16px',
               borderRadius: 999,
               background: 'var(--color-primary)',
-              color: '#fff',
+              color: 'var(--color-primary-contrast)',
               fontFamily: 'var(--font-display)',
               fontWeight: 600,
               fontSize: 12.5,
@@ -160,11 +162,11 @@ export default function Navbar() {
               width: 40,
               height: 40,
               borderRadius: 999,
-              border: '1px solid rgba(255,255,255,.16)',
+              border: '1px solid rgb(var(--ke-fg-rgb) / .16)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#fff',
+              color: 'var(--ke-ink-strong)',
               flex: 'none',
             }}
           >
@@ -195,7 +197,7 @@ export default function Navbar() {
           </Link>
 
           {status !== 'authenticated' ? (
-            <Link href="/login" style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, color: '#fff', whiteSpace: 'nowrap' }}>
+            <Link href="/login" style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, color: 'var(--ke-ink-strong)', whiteSpace: 'nowrap' }}>
               Sign in
             </Link>
           ) : (

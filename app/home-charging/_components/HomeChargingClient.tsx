@@ -77,10 +77,10 @@ export default function HomeChargingClient() {
             <Field id="hc-win" l="Hours parked at home overnight" v={f.window} on={set('window')} />
             <Field id="hc-eff" l="Charging efficiency (%)" v={f.eff} on={set('eff')} hint="Typical 85–92" />
           </div>
-          {!energy.ok && (num(f.km) ?? 0) > 0 && (num(f.kwh100) ?? 0) > 0 && <p style={{ ...muted, margin: 0, color: '#f6c66b' }} role="alert">{energy.message}</p>}
+          {!energy.ok && (num(f.km) ?? 0) > 0 && (num(f.kwh100) ?? 0) > 0 && <p style={{ ...muted, margin: 0, color: 'var(--ke-amber-text)' }} role="alert">{energy.message}</p>}
           {dailyKwh > 0 && (
             <p style={{ ...muted, margin: 0 }}>
-              Your car uses about <strong style={{ color: '#fff' }}>{fmt(carDailyKwh, 1)} kWh a day</strong>. With charging losses you draw <strong style={{ color: '#fff' }}>{fmt(dailyKwh, 1)} kWh a day</strong> from the wall ({fmt(monthlyKwh, 0)} kWh a month) — that’s what the meter counts.
+              Your car uses about <strong style={{ color: 'var(--ke-ink-strong)' }}>{fmt(carDailyKwh, 1)} kWh a day</strong>. With charging losses you draw <strong style={{ color: 'var(--ke-ink-strong)' }}>{fmt(dailyKwh, 1)} kWh a day</strong> from the wall ({fmt(monthlyKwh, 0)} kWh a month) — that’s what the meter counts.
             </p>
           )}
           <h2 style={{ ...h2, fontSize: 17, marginTop: 6 }}>What it adds to your bill</h2>
@@ -91,13 +91,13 @@ export default function HomeChargingClient() {
           )}
           {extra ? (
             <p style={{ ...muted, margin: 0 }} data-testid="hc-extra">
-              Charging at home adds about <strong style={{ color: '#fff' }}>J${fmt(Math.round(extra.cost), 0)} a month</strong> (J${fmt(Math.round(extra.perYear), 0)} a year) {extra.how}. The <Link href="/ev-costs" style={{ color: 'var(--ke-green-400)' }}>EV vs petrol calculator</Link> uses the same method, so the two agree.
+              Charging at home adds about <strong style={{ color: 'var(--ke-ink-strong)' }}>J${fmt(Math.round(extra.cost), 0)} a month</strong> (J${fmt(Math.round(extra.perYear), 0)} a year) {extra.how}. The <Link href="/ev-costs" style={{ color: 'var(--ke-accent-text)' }}>EV vs petrol calculator</Link> uses the same method, so the two agree.
             </p>
           ) : (
             <p style={{ ...muted, margin: 0 }}>{tariff ? 'Enter your monthly kWh to see what charging adds.' : 'Enter your price per kWh to see what charging adds — we don’t guess tariffs.'}</p>
           )}
           <p style={{ ...muted, margin: 0, fontSize: 12.5 }}>
-            <Sun size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> Charging at midday from your own panels can cut what you buy from JPS — but only from power your panels make beyond what the house is using, the panels themselves aren’t free, and power you’d otherwise export may have earned a credit. <Link href="/solar" style={{ color: 'var(--ke-green-400)' }}>Size solar with your car included</Link>. Or price a <Link href="/ev-costs" style={{ color: 'var(--ke-green-400)' }}>solar-surplus charging scenario</Link>.
+            <Sun size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> Charging at midday from your own panels can cut what you buy from JPS — but only from power your panels make beyond what the house is using, the panels themselves aren’t free, and power you’d otherwise export may have earned a credit. <Link href="/solar" style={{ color: 'var(--ke-accent-text)' }}>Size solar with your car included</Link>. Or price a <Link href="/ev-costs" style={{ color: 'var(--ke-accent-text)' }}>solar-surplus charging scenario</Link>.
           </p>
         </section>
 
@@ -131,7 +131,7 @@ export default function HomeChargingClient() {
               </div>
               {picked && otherKw != null && otherKw > 0 && (
                 <p style={{ ...muted, margin: 0 }} data-testid="hc-simultaneous">
-                  With the charger ({fmt(picked.chargerKw, 1)} kW) and about {fmt(otherKw, 1)} kW of other appliances on at once, your home would draw around <strong style={{ color: '#fff' }}>{fmt(picked.chargerKw + otherKw, 1)} kW</strong>. Whether your panel and JPS service can carry that is for a licensed electrician to check — it isn’t something this tool can confirm.
+                  With the charger ({fmt(picked.chargerKw, 1)} kW) and about {fmt(otherKw, 1)} kW of other appliances on at once, your home would draw around <strong style={{ color: 'var(--ke-ink-strong)' }}>{fmt(picked.chargerKw + otherKw, 1)} kW</strong>. Whether your panel and JPS service can carry that is for a licensed electrician to check — it isn’t something this tool can confirm.
                 </p>
               )}
               <div>
@@ -140,7 +140,7 @@ export default function HomeChargingClient() {
               <p style={{ ...muted, margin: 0, fontSize: 12.5 }}>
                 “Enough for you” means fast enough to put back a day’s driving overnight — not that your wiring is suitable. Any new circuit, or charging every night from an existing socket, should be checked by a licensed electrician first.
               </p>
-              {!rec && <p style={{ ...muted, margin: 0, color: '#f6c66b' }}>None of these puts a full day’s driving back in {f.window} hours — top up at a public fast charger on long days, or charge for longer.</p>}
+              {!rec && <p style={{ ...muted, margin: 0, color: 'var(--ke-amber-text)' }}>None of these puts a full day’s driving back in {f.window} hours — top up at a public fast charger on long days, or charge for longer.</p>}
               <ul style={{ ...muted, fontSize: 12.5, margin: 0, paddingLeft: 18 }}>
                 {result.assumptions.map((a) => (
                   <li key={a.id}>{a.description}</li>
@@ -225,7 +225,7 @@ function QuoteForm({ vehicle, option, dailyKwh, carAcKw }: { vehicle: string; op
         <TextField id="q-dist" l="Metres from the electrical panel (about)" v={q.distance} on={(v) => setQ({ ...q, distance: digits(v) })} />
       </div>
       <TextField id="q-note" l="Anything else (optional)" v={q.note} on={(v) => setQ({ ...q, note: v })} />
-      {msg && <p role="alert" style={{ ...muted, color: '#f6a5a5', margin: 0 }}>{msg}</p>}
+      {msg && <p role="alert" style={{ ...muted, color: 'var(--ke-danger-text)', margin: 0 }}>{msg}</p>}
       <div>
         <Btn onClick={send} disabled={state === 'sending' || !q.name.trim() || !q.email.includes('@')}>
           {state === 'sending' ? 'Sending…' : 'Request a survey and quote'}
@@ -248,13 +248,13 @@ const CSS = `
 .ke-hc-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
 .ke-hc-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ke-hc-row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.ke-hc-opt{display:grid;gap:5px;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.03);color:var(--ke-dark-text);cursor:pointer}
+.ke-hc-opt{display:grid;gap:5px;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid rgb(var(--ke-fg-rgb) / .12);background:rgb(var(--ke-fg-rgb) / .03);color:var(--ke-dark-text);cursor:pointer}
 .ke-hc-opt[aria-checked="true"]{border-color:var(--ke-green-400);background:rgba(62,207,142,.08)}
 .ke-hc-opt__top{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
-.ke-hc-opt__top strong{color:#fff;font-size:15px}
-.ke-hc-opt__fig{display:flex;gap:6px;align-items:center;font-size:14px;color:#fff}
+.ke-hc-opt__top strong{color:var(--ke-ink-strong);font-size:15px}
+.ke-hc-opt__fig{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--ke-ink-strong)}
 .ke-hc-opt__sub{font-size:12.5px;color:var(--ke-dark-text-muted);line-height:1.45}
-.ke-hc-rec{display:inline-flex;gap:4px;align-items:center;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(62,207,142,.16);color:var(--ke-green-400)}
+.ke-hc-rec{display:inline-flex;gap:4px;align-items:center;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(62,207,142,.16);color:var(--ke-accent-text)}
 @media (max-width:860px){.ke-hc-grid{grid-template-columns:1fr}.ke-hc-row3{grid-template-columns:1fr}}
 @media (max-width:420px){.ke-hc-row{grid-template-columns:1fr}}
 `

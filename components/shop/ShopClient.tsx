@@ -58,7 +58,7 @@ export default function ShopClient({ products }: { products: ShopProduct[] }) {
       <section style={{ maxWidth: 1240, margin: '0 auto', padding: '56px 32px 96px' }}>
         <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap' }}>
           <div>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-green-600)' }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--color-primary)' }}>
               THE&nbsp;CATALOG:&nbsp;{countLabel}
             </div>
             <h1
@@ -111,14 +111,14 @@ export default function ShopClient({ products }: { products: ShopProduct[] }) {
           <div data-testid="search-understood" style={{ marginTop: 14, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, fontSize: 13 }}>
             <span style={{ color: 'var(--color-text-muted)' }}>Showing products for:</span>
             {intent.understood.map((u) => (
-              <span key={u} style={{ padding: '4px 10px', borderRadius: 999, background: 'var(--ke-green-50)', color: 'var(--ke-green-700)', fontWeight: 600, fontSize: 12.5 }}>{u}</span>
+              <span key={u} style={{ padding: '4px 10px', borderRadius: 999, background: 'var(--color-primary-soft)', color: 'var(--color-primary-strong)', fontWeight: 600, fontSize: 12.5 }}>{u}</span>
             ))}
             {intent.device && <span style={{ color: 'var(--color-text-muted)', fontSize: 12.5 }}>{intent.device.note}</span>}
             {intent.need === 'backup' && (
               <span style={{ fontSize: 12.5, color: 'var(--color-text-muted)' }}>
                 How long a battery lasts depends on what you plug in —{' '}
-                <Link href="/storm-ready#backup-runtime" style={{ color: 'var(--ke-green-700)', textDecoration: 'underline' }}>work it out with the backup calculator</Link>{' '}or{' '}
-                <Link href="/find-my-power" style={{ color: 'var(--ke-green-700)', textDecoration: 'underline' }}>answer a few questions</Link>.
+                <Link href="/storm-ready#backup-runtime" style={{ color: 'var(--color-primary-strong)', textDecoration: 'underline' }}>work it out with the backup calculator</Link>{' '}or{' '}
+                <Link href="/find-my-power" style={{ color: 'var(--color-primary-strong)', textDecoration: 'underline' }}>answer a few questions</Link>.
               </span>
             )}
           </div>
@@ -176,7 +176,7 @@ export default function ShopClient({ products }: { products: ShopProduct[] }) {
               return (
                 <div key={p.id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   <ProductCard product={p} initialSaved={savedIds.has(p.id)} onCompare={() => setCompareOpen(true)} />
-                  {why && <p style={{ margin: 0, fontSize: 12.5, color: 'var(--ke-green-700)' }}>✓ {why}</p>}
+                  {why && <p style={{ margin: 0, fontSize: 12.5, color: 'var(--color-primary-strong)' }}>✓ {why}</p>}
                 </div>
               )
             })}

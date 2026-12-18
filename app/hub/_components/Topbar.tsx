@@ -47,7 +47,7 @@ export default function Topbar({ title, subtitle }: TopbarProps) {
         justifyContent: 'space-between',
         padding: '16px 20px',
         borderBottom: '1px solid var(--color-border)',
-        background: '#fff',
+        background: 'var(--color-surface)',
         gap: 12,
       }}
     >
@@ -62,7 +62,7 @@ export default function Topbar({ title, subtitle }: TopbarProps) {
             flex: 'none',
             borderRadius: 10,
             border: '1px solid var(--color-border)',
-            background: '#fff',
+            background: 'var(--color-surface)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -85,7 +85,7 @@ export default function Topbar({ title, subtitle }: TopbarProps) {
             display: 'flex',
             alignItems: 'center',
             gap: 8,
-            background: connection === 'offline' ? 'var(--color-danger-soft)' : 'var(--ke-green-50)',
+            background: connection === 'offline' ? 'var(--color-danger-soft)' : 'var(--color-primary-soft)',
             borderRadius: 999,
             padding: '6px 12px',
           }}
@@ -104,7 +104,7 @@ export default function Topbar({ title, subtitle }: TopbarProps) {
               fontFamily: 'var(--font-display)',
               fontWeight: 600,
               fontSize: 12.5,
-              color: connection === 'offline' ? 'var(--color-danger)' : 'var(--ke-green-700)',
+              color: connection === 'offline' ? 'var(--color-danger)' : 'var(--color-primary-strong)',
             }}
           >
             {connection === 'offline' ? 'No connection' : connection === 'checking' ? 'Checking…' : 'Connected'}
@@ -123,7 +123,7 @@ export default function Topbar({ title, subtitle }: TopbarProps) {
             justifyContent: 'center',
             borderRadius: 10,
             border: '1px solid var(--color-border)',
-            background: '#fff',
+            background: 'var(--color-surface)',
             cursor: 'pointer',
           }}
         >

@@ -75,7 +75,7 @@ export default function EnergyDashboard({ profile, property }: { profile: Energy
         <h3 style={{ ...h2, fontSize: 17 }}>Your bill vs your equipment</h3>
         {reconcile ? (
           <>
-            <p style={{ margin: '6px 0 0', color: '#fff', fontSize: 15 }}>
+            <p style={{ margin: '6px 0 0', color: 'var(--ke-ink-strong)', fontSize: 15 }}>
               {reconcile.status === 'over' ? (
                 <>Your equipment list adds up to <strong>{fmt(reconcile.explainedKwh, 0)} kWh</strong> — more than the <strong>{fmt(reconcile.billedKwh, 0)} kWh</strong> on your bill.</>
               ) : (
@@ -111,15 +111,15 @@ const CSS = `
 .ke-db-tile summary{list-style:none;cursor:pointer;display:grid;gap:3px;padding:14px 16px}
 .ke-db-tile summary::-webkit-details-marker{display:none}
 .ke-db-tile summary:focus-visible{outline:2px solid var(--ke-green-400);outline-offset:2px;border-radius:16px}
-.ke-db-label{font-size:12.5px;color:var(--ke-green-400);font-weight:600}
-.ke-db-tile strong{font-family:var(--font-display);font-size:21px;color:#fff;line-height:1.2}
+.ke-db-label{font-size:12.5px;color:var(--ke-accent-text);font-weight:600}
+.ke-db-tile strong{font-family:var(--font-display);font-size:21px;color:var(--ke-ink-strong);line-height:1.2}
 .ke-db-needs{font-size:14px;color:var(--ke-dark-text-muted);font-style:italic}
 .ke-db-detail{font-size:12px;color:var(--ke-dark-text-muted)}
 .ke-db-how{padding:0 16px 14px;font-size:13px;color:var(--ke-dark-text-muted);line-height:1.5}
 .ke-db-how ul{margin:4px 0 8px;padding-left:16px}
-.ke-db-hhead{font-weight:600;color:#fff;font-size:12.5px}
-.ke-db-how a{display:inline-flex;align-items:center;gap:4px;color:var(--ke-green-400);font-weight:600;text-decoration:none}
+.ke-db-hhead{font-weight:600;color:var(--ke-ink-strong);font-size:12.5px}
+.ke-db-how a{display:inline-flex;align-items:center;gap:4px;color:var(--ke-accent-text);font-weight:600;text-decoration:none}
 .ke-db-rec{padding:16px;border-radius:16px;background:var(--ke-dark-card);border:1px solid var(--ke-dark-hairline)}
-.ke-db-bar{height:8px;border-radius:999px;background:rgba(255,255,255,.1);margin-top:10px;overflow:hidden}
+.ke-db-bar{height:8px;border-radius:999px;background:rgb(var(--ke-fg-rgb) / .1);margin-top:10px;overflow:hidden}
 .ke-db-bar span{display:block;height:100%;background:var(--ke-green-400);border-radius:999px}
 `

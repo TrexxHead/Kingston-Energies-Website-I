@@ -16,13 +16,13 @@ export default function FaqTeaser() {
             fontWeight: 800,
             fontSize: 'clamp(28px,4vw,40px)',
             letterSpacing: '-.02em',
-            color: '#fff',
+            color: 'var(--ke-ink-strong)',
             margin: 0,
           }}
         >
           Frequently asked questions
         </h2>
-        <p style={{ fontSize: 15, lineHeight: 1.6, color: 'rgba(234,242,236,.65)', maxWidth: 480, margin: '10px auto 0' }}>
+        <p style={{ fontSize: 15, lineHeight: 1.6, color: 'rgb(var(--ke-text-rgb) / max(.65, var(--ke-text-min-a)))', maxWidth: 480, margin: '10px auto 0' }}>
           Delivery, warranty, returns and bulk orders — the short version.
         </p>
 
@@ -49,7 +49,7 @@ export default function FaqTeaser() {
             padding: '0 24px',
             borderRadius: 999,
             background: 'var(--color-primary)',
-            color: '#fff',
+            color: 'var(--color-primary-contrast)',
             fontFamily: 'var(--font-display)',
             fontWeight: 600,
             fontSize: 14.5,

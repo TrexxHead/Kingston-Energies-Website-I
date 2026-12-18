@@ -27,13 +27,13 @@ export function VehicleChip({ vehicles, vehicle, onPick, emptyText = 'Add your c
   const href = `/garage${returnTo ? `?from=${encodeURIComponent(returnTo)}` : ''}`
   return (
     <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '10px 14px', borderRadius: 14, border: '1px solid rgba(62,207,142,.25)', background: 'rgba(62,207,142,.06)', fontSize: 14 }} data-testid="vehicle-chip">
-      <Car size={16} aria-hidden style={{ color: 'var(--ke-green-400)' }} />
+      <Car size={16} aria-hidden style={{ color: 'var(--ke-accent-text)' }} />
       {vehicle ? (
         <>
-          <span style={{ color: '#fff' }}>
+          <span style={{ color: 'var(--ke-ink-strong)' }}>
             Using {vehicles.length > 1 ? '' : 'your '}
             {vehicles.length > 1 ? (
-              <select aria-label="Which vehicle" value={vehicle.clientId} onChange={(e) => onPick(e.target.value)} style={{ background: 'transparent', color: '#fff', colorScheme: 'dark', border: '1px solid rgba(255,255,255,.2)', borderRadius: 8, padding: '2px 6px' }}>
+              <select aria-label="Which vehicle" value={vehicle.clientId} onChange={(e) => onPick(e.target.value)} style={{ background: 'transparent', color: 'var(--ke-ink-strong)', colorScheme: 'var(--ke-scheme)' as React.CSSProperties['colorScheme'], border: '1px solid rgb(var(--ke-fg-rgb) / .2)', borderRadius: 8, padding: '2px 6px' }}>
                 {vehicles.map((v) => (
                   <option key={v.clientId} value={v.clientId}>
                     {vehicleName(v)}
@@ -45,14 +45,14 @@ export function VehicleChip({ vehicles, vehicle, onPick, emptyText = 'Add your c
             )}{' '}
             from My Garage
           </span>
-          <Link href={href} style={{ color: 'var(--ke-green-400)', fontWeight: 600 }}>
+          <Link href={href} style={{ color: 'var(--ke-accent-text)', fontWeight: 600 }}>
             Edit
           </Link>
         </>
       ) : (
         <span style={{ color: 'var(--ke-dark-text-muted)' }}>
           {emptyText}{' '}
-          <Link href={href} style={{ color: 'var(--ke-green-400)', fontWeight: 600 }}>
+          <Link href={href} style={{ color: 'var(--ke-accent-text)', fontWeight: 600 }}>
             Open My Garage
           </Link>
         </span>

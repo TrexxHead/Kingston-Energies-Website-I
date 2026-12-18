@@ -46,7 +46,7 @@ export default function QuickReport({ stationId }: { stationId: string }) {
 
 const CSS = `.ke-card__quick{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px;font-size:12.5px;color:var(--g-muted,inherit)}
 .ke-card__quick span{opacity:.75;margin-right:2px}
-.ke-card__quick button{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--g-line,rgba(255,255,255,.18));background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}
-.ke-card__quick button:hover{background:var(--g-hover,rgba(255,255,255,.07))}
+.ke-card__quick button{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px;border-radius:999px;border:1px solid var(--g-line,rgb(var(--ke-fg-rgb) / .18));background:transparent;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.ke-card__quick button:hover{background:var(--g-hover,rgb(var(--ke-fg-rgb) / .07))}
 .ke-card__quick button:disabled{opacity:.55;cursor:wait}
 .ke-card__report{margin:10px 0 0;font-size:12.5px;line-height:1.45}`

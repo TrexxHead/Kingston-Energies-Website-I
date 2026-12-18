@@ -103,7 +103,7 @@ export default function TripPlannerClient() {
           <div>
             <Btn onClick={plan} disabled={!from || !to || busy}>{busy ? 'Finding the route…' : 'Plan the trip'}</Btn>
           </div>
-          {error && <p role="alert" style={{ ...muted, color: '#f6a5a5', margin: 0 }}>{error}</p>}
+          {error && <p role="alert" style={{ ...muted, color: 'var(--ke-danger-text)', margin: 0 }}>{error}</p>}
         </section>
         <section style={{ ...card, display: 'grid', gap: 12, alignContent: 'start' }} aria-labelledby="tp-car">
           <h2 id="tp-car" style={h2}>Your car</h2>
@@ -133,7 +133,7 @@ export default function TripPlannerClient() {
             <p style={{ ...muted, margin: 0 }}>{result?.message}</p>
           ) : (
             <>
-              <p style={{ margin: 0, fontSize: 17, color: '#fff' }}>
+              <p style={{ margin: 0, fontSize: 17, color: 'var(--ke-ink-strong)' }}>
                 {result.value.stranded ? (
                   <>With the chargers we know of near this road, you’d drop below {car.reserve}% around km {fmt(result.value.stranded.atKm, 0)}.</>
                 ) : result.value.stops.length === 0 ? (
@@ -181,10 +181,10 @@ function PlaceChip({ hit, onClear }: { hit: SearchHit; onClear: () => void }) {
 const CSS = `
 .ke-tp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:16px}
 .ke-tp-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
-.ke-tp-chip{display:flex;justify-content:space-between;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.14);color:#fff}
-.ke-tp-chip button{background:none;border:0;color:var(--ke-green-400);font:inherit;font-weight:600;cursor:pointer}
+.ke-tp-chip{display:flex;justify-content:space-between;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:12px;border:1px solid rgb(var(--ke-fg-rgb) / .14);color:var(--ke-ink-strong)}
+.ke-tp-chip button{background:none;border:0;color:var(--ke-accent-text);font:inherit;font-weight:600;cursor:pointer}
 .ke-tp-map{height:clamp(260px,40vh,420px);border-radius:16px;overflow:hidden;background:#a7d3ee}
-.ke-tp-stops{margin:0;padding-left:20px;display:grid;gap:8px;color:#fff;font-size:14.5px}
+.ke-tp-stops{margin:0;padding-left:20px;display:grid;gap:8px;color:var(--ke-ink-strong);font-size:14.5px}
 .ke-tp-stops small{display:block;color:var(--ke-dark-text-muted);font-size:12.5px}
-.ke-tp-stops a{color:var(--ke-green-400)}
+.ke-tp-stops a{color:var(--ke-accent-text)}
 `

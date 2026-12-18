@@ -18,7 +18,7 @@ const overline = {
   fontFamily: 'var(--font-mono)',
   fontSize: 12,
   letterSpacing: '.3em',
-  color: 'var(--ke-green-400)',
+  color: 'var(--ke-accent-text)',
 } as const
 
 interface Service {
@@ -102,7 +102,7 @@ export default function Services() {
                 fontSize: 'clamp(40px,7vw,80px)',
                 lineHeight: 1.02,
                 letterSpacing: '-.03em',
-                color: '#fff',
+                color: 'var(--ke-ink-strong)',
                 margin: '18px 0 0',
                 maxWidth: 860,
               }}
@@ -112,7 +112,7 @@ export default function Services() {
                 charged.
               </span>
             </h1>
-            <p style={{ fontSize: 18, lineHeight: 1.65, color: 'rgba(234,242,236,.72)', margin: '24px 0 0', maxWidth: 600 }}>
+            <p style={{ fontSize: 18, lineHeight: 1.65, color: 'rgb(var(--ke-text-rgb) / .72)', margin: '24px 0 0', maxWidth: 600 }}>
               From the power bank in your pocket to the energy that will one day run your home. Here&apos;s how Kingston
               Energies can help.
             </p>
@@ -142,14 +142,14 @@ export default function Services() {
                         <Icon size={20} color="var(--ke-green-400)" />
                       </span>
                       {s.badge && (
-                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, letterSpacing: '.18em', color: 'var(--ke-sun-300)', border: '1px solid rgba(253,184,19,.35)', borderRadius: 999, padding: '4px 9px' }}>
+                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, letterSpacing: '.18em', color: 'var(--ke-warn-text)', border: '1px solid rgba(253,184,19,.35)', borderRadius: 999, padding: '4px 9px' }}>
                           {s.badge}
                         </span>
                       )}
                     </div>
-                    <h3 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 21, color: '#fff', margin: '18px 0 0' }}>{s.title}</h3>
-                    <p style={{ fontSize: 15, lineHeight: 1.65, color: 'rgba(234,242,236,.66)', margin: '10px 0 20px', flex: 1 }}>{s.body}</p>
-                    <Link href={s.href} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14, color: 'var(--ke-green-400)' }}>
+                    <h3 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 21, color: 'var(--ke-ink-strong)', margin: '18px 0 0' }}>{s.title}</h3>
+                    <p style={{ fontSize: 15, lineHeight: 1.65, color: 'rgb(var(--ke-text-rgb) / .66)', margin: '10px 0 20px', flex: 1 }}>{s.body}</p>
+                    <Link href={s.href} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14, color: 'var(--ke-accent-text)' }}>
                       {s.cta} <ArrowRight size={15} />
                     </Link>
                   </div>
@@ -163,8 +163,8 @@ export default function Services() {
         <section style={{ background: 'var(--gradient-deep)' }}>
           <div style={{ maxWidth: 1240, margin: '0 auto', padding: 'clamp(64px,10vw,120px) 32px', textAlign: 'center' }}>
             <Reveal>
-              <div style={{ ...overline, color: 'rgba(234,242,236,.6)' }}>NOT SURE WHERE TO START?</div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(32px,5vw,56px)', letterSpacing: '-.025em', color: '#fff', lineHeight: 1.05, margin: '16px 0 0' }}>
+              <div style={{ ...overline, color: 'rgb(var(--ke-text-rgb) / max(.6, var(--ke-text-min-a)))' }}>NOT SURE WHERE TO START?</div>
+              <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(32px,5vw,56px)', letterSpacing: '-.025em', color: 'var(--ke-ink-strong)', lineHeight: 1.05, margin: '16px 0 0' }}>
                 Tell us what you need.
               </h2>
               <div style={{ display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap', marginTop: 28 }}>
@@ -204,8 +204,8 @@ const ctaGhost = {
   height: 52,
   padding: '0 26px',
   borderRadius: 999,
-  border: '1.5px solid rgba(255,255,255,.4)',
-  color: '#fff',
+  border: '1.5px solid rgb(var(--ke-fg-rgb) / .4)',
+  color: 'var(--ke-ink-strong)',
   fontFamily: 'var(--font-display)',
   fontWeight: 600,
   fontSize: 15,

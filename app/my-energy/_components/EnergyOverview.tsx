@@ -109,10 +109,10 @@ const CSS = `
 .ke-ov-tile{display:grid;gap:4px;align-content:start;padding:16px;border-radius:18px;background:var(--ke-dark-card);border:1px solid var(--ke-dark-hairline);text-decoration:none;color:var(--ke-dark-text-muted);font-size:13px;line-height:1.45;transition:border-color .15s}
 .ke-ov-tile:hover{border-color:var(--ke-green-400)}
 .ke-ov a.ke-ov-tile,.ke-ov a.ke-ov-tile>span:not(.ke-ov-head){color:var(--ke-dark-text-muted)}
-.ke-ov-tile strong{color:#fff;font-size:16px;font-family:var(--font-display)}
-.ke-ov-head{display:flex;align-items:center;gap:6px;color:var(--ke-green-400);font-weight:600;font-size:12.5px;margin-bottom:4px}
+.ke-ov-tile strong{color:var(--ke-ink-strong);font-size:16px;font-family:var(--font-display)}
+.ke-ov-head{display:flex;align-items:center;gap:6px;color:var(--ke-accent-text);font-weight:600;font-size:12.5px;margin-bottom:4px}
 .ke-ov-car{margin:-6px -8px 0;border-radius:12px;background:radial-gradient(100% 80% at 50% 100%,rgba(62,207,142,.12),transparent 60%)}
 .ke-ov-next{display:grid;gap:6px}
 .ke-ov-next ul{list-style:none;margin:0;padding:0;display:flex;gap:8px;flex-wrap:wrap}
-.ke-ov-next a{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;border:1px solid rgba(62,207,142,.3);color:var(--ke-green-400);text-decoration:none;font-size:13.5px;font-weight:600}
+.ke-ov-next a{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;border:1px solid rgba(62,207,142,.3);color:var(--ke-accent-text);text-decoration:none;font-size:13.5px;font-weight:600}
 `

@@ -66,7 +66,7 @@ function BillFields({ id, f, set, flags }: { id: string; f: BillForm; set: (f: B
         onChange={(e) => set({ ...f, [k]: opts.type ? e.target.value : e.target.value.replace(/[^\d.,]/g, '') })}
       />
       {flags?.[k] && flags[k]!.confidence !== 'high' && (
-        <small id={`${id}-${k}-chk`} style={{ display: 'block', marginTop: 4, fontSize: 11.5, color: '#f6c66b' }}>
+        <small id={`${id}-${k}-chk`} style={{ display: 'block', marginTop: 4, fontSize: 11.5, color: 'var(--ke-amber-text)' }}>
           {flags[k]!.seen ? `Read as “${flags[k]!.seen}” — check this` : 'Couldn’t read this — check your bill'}
         </small>
       )}
@@ -285,12 +285,12 @@ export default function BillExplainer() {
               </p>
               {lastKwh?.ok && (
                 <p style={{ ...muted, margin: 0 }}>
-                  <strong style={{ color: '#fff' }}>Each kWh you cut saves about J${fmt(lastKwh.value.perKwh, 2)}</strong> at this level of use — {summary.value.averageVariablePrice != null && lastKwh.value.perKwh > summary.value.averageVariablePrice ? 'more than' : 'different from'} the J${fmt(summary.value.averageVariablePrice ?? 0, 2)} average, because the last kWh on a bill is charged at the highest block and fixed charges don’t fall.
+                  <strong style={{ color: 'var(--ke-ink-strong)' }}>Each kWh you cut saves about J${fmt(lastKwh.value.perKwh, 2)}</strong> at this level of use — {summary.value.averageVariablePrice != null && lastKwh.value.perKwh > summary.value.averageVariablePrice ? 'more than' : 'different from'} the J${fmt(summary.value.averageVariablePrice ?? 0, 2)} average, because the last kWh on a bill is charged at the highest block and fixed charges don’t fall.
                 </p>
               )}
               {priced?.ok && (
                 <details>
-                  <summary style={{ cursor: 'pointer', color: 'var(--ke-green-400)', fontWeight: 600, fontSize: 14 }}>Compare with the published tariff</summary>
+                  <summary style={{ cursor: 'pointer', color: 'var(--ke-accent-text)', fontWeight: 600, fontSize: 14 }}>Compare with the published tariff</summary>
                   <table className="ke-table">
                     <tbody>
                       {priced.value.lines.map((l) => (
@@ -409,14 +409,14 @@ function ReadSummary({ read, onDone }: { read: { checks: string[]; notes: string
   const unsure = Object.values(read.flags).filter((x) => x && x.confidence !== 'high').length
   return (
     <div role="status" style={{ display: 'grid', gap: 6, padding: '12px 14px', borderRadius: 14, background: unsure || read.checks.length ? 'rgba(246,198,107,.08)' : 'rgba(62,207,142,.08)', border: `1px solid ${unsure || read.checks.length ? 'rgba(246,198,107,.35)' : 'rgba(62,207,142,.3)'}` }} data-testid="bill-read-summary">
-      <strong style={{ color: '#fff', fontSize: 14 }}>{unsure ? `Filled in — please check the ${unsure} highlighted figure${unsure === 1 ? '' : 's'}` : 'Filled in from your bill — check it matches'}</strong>
+      <strong style={{ color: 'var(--ke-ink-strong)', fontSize: 14 }}>{unsure ? `Filled in — please check the ${unsure} highlighted figure${unsure === 1 ? '' : 's'}` : 'Filled in from your bill — check it matches'}</strong>
       {read.checks.map((c) => (
         <span key={c} style={{ ...muted, fontSize: 13 }}>{c}</span>
       ))}
       {read.notes && <span style={{ ...muted, fontSize: 13 }}>{read.notes}</span>}
       {read.fuelRate != null && <span style={{ ...muted, fontSize: 13 }}>Fuel &amp; IPP rate on this bill: J${fmt(read.fuelRate, 4)} per kWh.</span>}
       <div>
-        <button type="button" onClick={onDone} style={{ background: 'none', border: 0, padding: 0, color: 'var(--ke-green-400)', fontWeight: 600, cursor: 'pointer', fontSize: 13 }}>
+        <button type="button" onClick={onDone} style={{ background: 'none', border: 0, padding: 0, color: 'var(--ke-accent-text)', fontWeight: 600, cursor: 'pointer', fontSize: 13 }}>
           Looks right — hide this
         </button>
       </div>
@@ -452,32 +452,32 @@ const CSS = `
 .ke-sbs figcaption{font-size:12px;color:var(--ke-dark-text-muted)}
 .ke-sbs-pdf{padding:18px;border-radius:12px;border:1px dashed var(--ke-dark-hairline);color:var(--ke-dark-text-muted);font-size:13px}
 .ke-abcd{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
-.ke-abcd>div{padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--ke-dark-hairline)}
-.ke-abcd h3{margin:0 0 6px;font-size:15px;color:#fff;display:flex;align-items:center;gap:8px}
+.ke-abcd>div{padding:14px 16px;border-radius:14px;background:rgb(var(--ke-fg-rgb) / .03);border:1px solid var(--ke-dark-hairline)}
+.ke-abcd h3{margin:0 0 6px;font-size:15px;color:var(--ke-ink-strong);display:flex;align-items:center;gap:8px}
 .ke-abcd h3 span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:999px;background:var(--ke-green-500);color:#0d1714;font-size:12px;font-weight:800}
 .ke-abcd ul{margin:0;padding-left:18px;display:grid;gap:5px;font-size:13.5px;color:var(--ke-dark-text);line-height:1.5}
-.ke-abcd a{color:var(--ke-green-400)}
+.ke-abcd a{color:var(--ke-accent-text)}
 .ke-abcd-note{margin:4px 0 6px;font-size:12.5px;color:var(--ke-dark-text-muted);line-height:1.5}
 .ke-abcd thead td{font-size:12px;color:var(--ke-dark-text-muted)}
 .ke-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-.ke-tiles div{display:grid;gap:3px;padding:14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--ke-dark-hairline)}
-.ke-tiles span{font-family:var(--font-display);font-weight:800;font-size:24px;color:#fff;letter-spacing:-.02em;white-space:nowrap}
+.ke-tiles div{display:grid;gap:3px;padding:14px;border-radius:14px;background:rgb(var(--ke-fg-rgb) / .04);border:1px solid var(--ke-dark-hairline)}
+.ke-tiles span{font-family:var(--font-display);font-weight:800;font-size:24px;color:var(--ke-ink-strong);letter-spacing:-.02em;white-space:nowrap}
 .ke-tiles em{font-style:normal;font-size:13px;font-weight:600;color:var(--ke-dark-text-muted)}
 .ke-tiles small{color:var(--ke-dark-text-muted);font-size:12.5px}
 .ke-note{display:flex;gap:8px;align-items:flex-start;margin:0;padding:10px 12px;border-radius:12px;background:rgba(107,184,219,.08);border:1px solid rgba(107,184,219,.25);color:var(--ke-dark-text);font-size:13.5px;line-height:1.5}
-.ke-note svg{flex:none;margin-top:2px;color:var(--ke-blue-300)}
+.ke-note svg{flex:none;margin-top:2px;color:var(--ke-info-text)}
 .ke-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13.5px}
 .ke-table td{padding:7px 0;border-bottom:1px solid var(--ke-dark-hairline);color:var(--ke-dark-text)}
 .ke-table td:last-child{text-align:right;font-variant-numeric:tabular-nums}
-.ke-table tr.is-total td{font-weight:700;color:#fff}
+.ke-table tr.is-total td{font-weight:700;color:var(--ke-ink-strong)}
 .ke-effects{list-style:none;margin:0;padding:0;display:grid;gap:14px}
 .ke-effects li{display:grid;gap:6px}
 .ke-effects__head{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--ke-dark-text)}
-.ke-effects__head strong{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;color:#fff}
-.ke-effects__head strong.is-up svg{color:var(--ke-sun-300)}
-.ke-effects__head strong.is-down svg{color:var(--ke-green-400)}
-.ke-effects__track{position:relative;height:10px;border-radius:999px;background:rgba(255,255,255,.05)}
-.ke-effects__track::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:rgba(255,255,255,.3)}
+.ke-effects__head strong{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums;color:var(--ke-ink-strong)}
+.ke-effects__head strong.is-up svg{color:var(--ke-warn-text)}
+.ke-effects__head strong.is-down svg{color:var(--ke-accent-text)}
+.ke-effects__track{position:relative;height:10px;border-radius:999px;background:rgb(var(--ke-fg-rgb) / .05)}
+.ke-effects__track::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:rgb(var(--ke-fg-rgb) / .3)}
 .ke-effects__track i{position:absolute;top:0;bottom:0;border-radius:4px}
 .ke-effects__track i.is-up{background:var(--ke-sun-300)}
 .ke-effects__track i.is-down{background:var(--ke-green-400)}

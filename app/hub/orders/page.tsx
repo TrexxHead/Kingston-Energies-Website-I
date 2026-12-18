@@ -11,7 +11,7 @@ const STATUS_META: Record<string, { label: string; bg: string; fg: string }> = {
   PENDING: { label: 'Processing', bg: 'var(--ke-sun-50)', fg: 'var(--ke-sun-500)' },
   PACKED: { label: 'Packed', bg: 'var(--ke-blue-50)', fg: 'var(--ke-blue-600)' },
   OUT: { label: 'Out for delivery', bg: 'var(--ke-blue-50)', fg: 'var(--ke-blue-600)' },
-  DONE: { label: 'Delivered', bg: 'var(--ke-green-50)', fg: 'var(--ke-green-700)' },
+  DONE: { label: 'Delivered', bg: 'var(--color-primary-soft)', fg: 'var(--color-primary-strong)' },
   CANCELLED: { label: 'Cancelled', bg: 'var(--ke-gray-100)', fg: 'var(--ke-gray-600)' },
 }
 
@@ -85,8 +85,8 @@ function FilterPill({ active, href, children }: { active: boolean; href: string;
         padding: '6px 14px',
         borderRadius: 999,
         border: `1.5px solid ${active ? 'var(--ke-green-500)' : 'var(--color-border)'}`,
-        background: active ? 'var(--ke-green-50, #eef7ee)' : '#fff',
-        color: active ? 'var(--ke-green-700)' : 'var(--color-text-muted)',
+        background: active ? 'var(--color-primary-soft)' : 'var(--color-surface)',
+        color: active ? 'var(--color-primary-strong)' : 'var(--color-text-muted)',
         textDecoration: 'none',
         whiteSpace: 'nowrap',
       }}
@@ -131,7 +131,7 @@ export default async function HubOrdersPage({
         </div>
 
         {orders.length === 0 ? (
-          <div style={{ background: '#fff', border: '1px solid var(--color-border)', borderRadius: 16, padding: '40px 24px', textAlign: 'center' }}>
+          <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 16, padding: '40px 24px', textAlign: 'center' }}>
             <p style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 16, margin: '0 0 6px' }}>
               {filtered ? 'No orders match these filters' : 'No orders yet'}
             </p>
@@ -143,7 +143,7 @@ export default async function HubOrdersPage({
             {filtered ? (
               <Link
                 href="/hub/orders"
-                style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.14em', color: 'var(--ke-green-700)' }}
+                style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.14em', color: 'var(--color-primary-strong)' }}
               >
                 CLEAR FILTERS
               </Link>
@@ -170,7 +170,7 @@ export default async function HubOrdersPage({
             {orders.map((o) => {
               const meta = STATUS_META[o.status] ?? STATUS_META.PENDING
               return (
-                <div key={o.id} style={{ background: '#fff', border: '1px solid var(--color-border)', borderRadius: 16, padding: 20 }}>
+                <div key={o.id} style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 16, padding: 20 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                       <Link href={`/hub/orders/${o.id}`} style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 16, color: 'var(--color-text)', textDecoration: 'none' }}>
@@ -228,7 +228,7 @@ export default async function HubOrdersPage({
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderTop: '1px solid var(--color-border)', marginTop: 12, paddingTop: 12 }}>
-                    <a href={`/track?no=${encodeURIComponent(o.orderNo)}`} style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.14em', color: 'var(--ke-green-700)' }}>
+                    <a href={`/track?no=${encodeURIComponent(o.orderNo)}`} style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.14em', color: 'var(--color-primary-strong)' }}>
                       TRACK DELIVERY →
                     </a>
                     <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 17 }}>{fmt(o.total)}</span>
@@ -239,7 +239,7 @@ export default async function HubOrdersPage({
                       href={`/api/orders/${o.id}/invoice`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, color: 'var(--ke-green-700)', textDecoration: 'none' }}
+                      style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, color: 'var(--color-primary-strong)', textDecoration: 'none' }}
                     >
                       Download invoice
                     </a>

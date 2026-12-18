@@ -115,7 +115,7 @@ export function MeasureRoof({
           </select>
         )}
       </div>
-      {error && <p role="alert" style={{ ...muted, margin: 0, color: '#ffb4a8' }}>{error}</p>}
+      {error && <p role="alert" style={{ ...muted, margin: 0, color: 'var(--ke-danger-text)' }}>{error}</p>}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         <Btn onClick={onUse}>Use these measurements</Btn>
         <Btn variant="ghost" onClick={onCancel}>Back to the map</Btn>
@@ -159,7 +159,7 @@ export function RoofQuestions({
   }
   return (
     <details style={{ display: 'grid', gap: 10 }} data-testid="roof-questions" open>
-      <summary style={{ cursor: 'pointer', color: 'var(--ke-green-400)', fontWeight: 600, fontSize: 14 }}>About the roof — a few quick questions</summary>
+      <summary style={{ cursor: 'pointer', color: 'var(--ke-accent-text)', fontWeight: 600, fontSize: 14 }}>About the roof — a few quick questions</summary>
       {sloped && !measured && (
         <fieldset style={{ border: 0, padding: 0, margin: '10px 0 0', display: 'grid', gap: 6 }}>
           <legend style={label}>How much of the roof faces the sun?</legend>

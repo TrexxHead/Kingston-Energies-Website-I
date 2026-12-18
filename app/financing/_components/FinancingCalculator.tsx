@@ -376,7 +376,7 @@ export default function FinancingCalculator() {
             {field('fx-io', 'Interest-only months at the start', f.io, (s) => set('io', s.replace(/\D/g, '')), '0', 'Some loans start with a grace period — payments are lower, but the loan costs more overall.')}
           </div>
           {v?.extra && (
-            <p style={{ margin: 0, color: '#fff' }}>
+            <p style={{ margin: 0, color: 'var(--ke-ink-strong)' }}>
               Paying {money(num(f.extra) ?? 0)} extra clears the loan <strong>{v.extra.monthsSaved} months sooner</strong> and saves <strong>{money(v.extra.interestSaved)}</strong> in interest.
             </p>
           )}
@@ -391,7 +391,7 @@ export default function FinancingCalculator() {
           <label htmlFor="fx-rise" style={label}>Rate rise to test: {f.rise || 0} percentage points</label>
           <input id="fx-rise" type="range" min={0} max={6} step={0.5} value={num(f.rise) ?? 0} onChange={(e) => set('rise', e.target.value)} className="ke-fx-range" />
           {v?.rateRise && (
-            <p style={{ margin: 0, color: '#fff' }}>
+            <p style={{ margin: 0, color: 'var(--ke-ink-strong)' }}>
               At {fmt(v.rateRise.ratePct, 2)}%, the loan payment would be <strong>{money(v.rateRise.instalment)}</strong> — {money(v.rateRise.difference)} more each month.
             </p>
           )}
@@ -409,12 +409,12 @@ export default function FinancingCalculator() {
             {field('fx-save', 'Monthly bill saving (J$)', f.saving, (s) => set('saving', s), 'From the solar estimator')}
           </div>
           {v?.incomeSharePct != null && (
-            <p style={{ margin: 0, color: '#fff' }}>
+            <p style={{ margin: 0, color: 'var(--ke-ink-strong)' }}>
               The monthly cost is <strong>{fmt(v.incomeSharePct, 1)}%</strong> of your take-home pay. Lenders look at how much of your income goes on all debt repayments together — ask yours what limit they use.
             </p>
           )}
           {v?.netMonthly != null && (
-            <p style={{ margin: 0, color: '#fff' }}>
+            <p style={{ margin: 0, color: 'var(--ke-ink-strong)' }}>
               {v.netMonthly > 0 ? <>While you repay, it costs about <strong>{money(v.netMonthly)} a month more</strong> than it saves.</> : <>The bill saving covers it — about <strong>{money(-v.netMonthly)} a month to spare</strong>.</>}{' '}
               {v.breakEvenMonth != null ? <>Savings catch up with everything you’ve paid after about <strong>{fmt(v.breakEvenMonth / 12, 1)} years</strong>.</> : <>At this saving it doesn’t pay for itself within 25 years.</>}
             </p>
@@ -574,29 +574,29 @@ const CSS = `
 @media (max-width:880px){.ke-fx-top{grid-template-columns:minmax(0,1fr)}}
 .ke-fx>*,.ke-fx-top>*{min-width:0}
 .ke-fx-step{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start}
-.ke-fx-num{display:grid;place-items:center;width:30px;height:30px;margin-top:24px;border-radius:50%;background:rgba(110,200,90,.14);color:var(--ke-green-400);font-weight:800;font-size:14px}
+.ke-fx-num{display:grid;place-items:center;width:30px;height:30px;margin-top:24px;border-radius:50%;background:rgba(110,200,90,.14);color:var(--ke-accent-text);font-weight:800;font-size:14px}
 .ke-fx-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-width:520px){.ke-fx-two{grid-template-columns:1fr}}
 .ke-fx-inline{display:flex;gap:6px;align-items:center}
 .ke-fx-inline input{flex:1;min-width:0}
-.ke-fx-seg{display:flex;flex:none;padding:3px;border-radius:10px;border:1px solid rgba(255,255,255,.14)}
+.ke-fx-seg{display:flex;flex:none;padding:3px;border-radius:10px;border:1px solid rgb(var(--ke-fg-rgb) / .14)}
 .ke-fx-seg button{height:34px;min-width:38px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--ke-dark-text);font-weight:700;font-size:13px;cursor:pointer}
 .ke-fx-seg button[aria-pressed=true]{background:var(--ke-green-400);color:#0d1714}
 .ke-fx-range{width:100%;margin-top:8px;accent-color:var(--ke-green-400)}
-.ke-fx-link{color:var(--ke-green-400);font-weight:600;text-decoration:none}
+.ke-fx-link{color:var(--ke-accent-text);font-weight:600;text-decoration:none}
 .ke-fx-result{position:sticky;top:84px;display:grid;gap:12px;padding:24px;border-radius:22px;background:linear-gradient(160deg,rgba(63,157,42,.16),rgba(63,157,42,.04));border:1px solid rgba(110,200,90,.28)}
 @media (max-width:880px){.ke-fx-result{position:static}}
-.ke-fx-result__title{margin:0;font-family:var(--font-mono);font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--ke-green-400);font-weight:600}
-.ke-fx-big{font-family:var(--font-display);font-weight:800;font-size:clamp(38px,6vw,54px);letter-spacing:-.03em;color:#fff;line-height:1;font-variant-numeric:tabular-nums}
+.ke-fx-result__title{margin:0;font-family:var(--font-mono);font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:var(--ke-accent-text);font-weight:600}
+.ke-fx-big{font-family:var(--font-display);font-weight:800;font-size:clamp(38px,6vw,54px);letter-spacing:-.03em;color:var(--ke-ink-strong);line-height:1;font-variant-numeric:tabular-nums}
 .ke-fx-sub{margin:0;color:var(--ke-dark-text-muted);font-size:13.5px;line-height:1.5}
 .ke-fx-facts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 0}
 .ke-fx-facts div{padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.18)}
 .ke-fx-facts dt{font-size:12px;color:var(--ke-dark-text-muted);display:flex;gap:4px;align-items:center}
-.ke-fx-facts dd{margin:2px 0 0;color:#fff;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+.ke-fx-facts dd{margin:2px 0 0;color:var(--ke-ink-strong);font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
 .ke-fx-tip{display:inline-flex;cursor:help;color:var(--ke-dark-text-muted)}
 .ke-fx-note{margin:0;padding:9px 12px;border-radius:10px;background:rgba(255,200,87,.08);border:1px solid rgba(255,200,87,.28);font-size:13px;color:var(--ke-dark-text)}
-.ke-fx-save{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:11px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:#fff;font-weight:600;font-size:13.5px;cursor:pointer;justify-self:start}
-.ke-fx-save:hover{background:rgba(255,255,255,.08)}
+.ke-fx-save{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:11px;border:1px solid rgb(var(--ke-fg-rgb) / .18);background:rgb(var(--ke-fg-rgb) / .04);color:var(--ke-ink-strong);font-weight:600;font-size:13.5px;cursor:pointer;justify-self:start}
+.ke-fx-save:hover{background:rgb(var(--ke-fg-rgb) / .08)}
 .ke-fx-bar{margin:4px 0 0;display:grid;gap:8px}
 .ke-fx-bar figcaption{font-size:12.5px;color:var(--ke-dark-text-muted)}
 .ke-fx-bar__track{display:flex;gap:2px;height:14px;border-radius:7px;overflow:hidden}
@@ -604,26 +604,26 @@ const CSS = `
 .ke-fx-bar__legend{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:12.5px;color:var(--ke-dark-text)}
 .ke-fx-bar__legend li{display:flex;align-items:center;gap:6px}
 .ke-fx-bar__legend i{width:10px;height:10px;border-radius:3px;flex:none}
-.ke-fx-bar__legend b{margin-left:auto;font-variant-numeric:tabular-nums;color:#fff}
+.ke-fx-bar__legend b{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--ke-ink-strong)}
 .ke-fx-acc{padding:0!important;overflow:hidden}
-.ke-fx-acc__head{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:18px 22px;background:none;border:0;color:#fff;text-align:left;cursor:pointer;font:inherit}
+.ke-fx-acc__head{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:18px 22px;background:none;border:0;color:var(--ke-ink-strong);text-align:left;cursor:pointer;font:inherit}
 .ke-fx-acc__head strong{display:block;font-family:var(--font-display);font-size:17px}
 .ke-fx-acc__head small{display:block;margin-top:2px;color:var(--ke-dark-text-muted);font-size:13px}
 .ke-fx-acc__body{padding:0 22px 22px}
 .ke-fx-chips{display:flex;flex-wrap:wrap;gap:6px}
-.ke-fx-chips button{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:999px;border:1px dashed rgba(255,255,255,.25);background:transparent;color:var(--ke-dark-text);font-size:13px;font-weight:600;cursor:pointer}
-.ke-fx-chips button:hover{border-style:solid;background:rgba(255,255,255,.05)}
+.ke-fx-chips button{display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px;border-radius:999px;border:1px dashed rgb(var(--ke-fg-rgb) / .25);background:transparent;color:var(--ke-dark-text);font-size:13px;font-weight:600;cursor:pointer}
+.ke-fx-chips button:hover{border-style:solid;background:rgb(var(--ke-fg-rgb) / .05)}
 .ke-fx-fees{display:grid;gap:8px}
 .ke-fx-fee{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) 36px;gap:8px;align-items:center}
 @media (max-width:720px){.ke-fx-fee{grid-template-columns:1fr 36px}.ke-fx-fee>*:nth-child(2),.ke-fx-fee>*:nth-child(3){grid-column:1}}
-.ke-fx-icon{display:grid;place-items:center;width:34px;height:38px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:none;color:var(--ke-dark-text-muted);cursor:pointer}
-.ke-fx-icon:hover{color:#f6a5a5;border-color:rgba(246,165,165,.4)}
+.ke-fx-icon{display:grid;place-items:center;width:34px;height:38px;border-radius:9px;border:1px solid rgb(var(--ke-fg-rgb) / .12);background:none;color:var(--ke-dark-text-muted);cursor:pointer}
+.ke-fx-icon:hover{color:var(--ke-danger-text);border-color:rgba(246,165,165,.4)}
 .ke-fx-tablewrap{overflow-x:auto}
 .ke-fx-table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
-.ke-fx-table th,.ke-fx-table td{padding:9px 10px;text-align:right;border-bottom:1px solid rgba(255,255,255,.07);white-space:nowrap;color:var(--ke-dark-text)}
+.ke-fx-table th,.ke-fx-table td{padding:9px 10px;text-align:right;border-bottom:1px solid rgb(var(--ke-fg-rgb) / .07);white-space:nowrap;color:var(--ke-dark-text)}
 .ke-fx-table thead th{font-size:12px;color:var(--ke-dark-text-muted);font-weight:600}
 .ke-fx-table th:first-child,.ke-fx-table td:first-child{text-align:left}
-.ke-fx-table tbody th{color:#fff;font-weight:600}
-.ke-fx-badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:rgba(110,200,90,.16);color:var(--ke-green-400);font-size:11px;font-weight:700}
+.ke-fx-table tbody th{color:var(--ke-ink-strong);font-weight:600}
+.ke-fx-badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:rgba(110,200,90,.16);color:var(--ke-accent-text);font-size:11px;font-weight:700}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 `

@@ -25,12 +25,12 @@ export default async function HubSavedPage() {
       <div className="ke-screen" style={hubScreen}>
         {products.length === 0 ? (
           <div style={{ ...hubCard, textAlign: 'center', padding: '48px 24px' }}>
-            <Heart size={26} style={{ color: 'var(--ke-green-600)', margin: '0 auto 12px' }} />
+            <Heart size={26} style={{ color: 'var(--color-primary)', margin: '0 auto 12px' }} />
             <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 17 }}>Nothing saved yet</div>
             <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)', margin: '8px 0 18px' }}>
               Tap <strong>Save</strong> on any product to keep it here for later.
             </p>
-            <Link href="/shop" style={{ display: 'inline-block', padding: '11px 22px', borderRadius: 999, background: 'var(--color-primary)', color: '#fff', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14, textDecoration: 'none' }}>
+            <Link href="/shop" style={{ display: 'inline-block', padding: '11px 22px', borderRadius: 999, background: 'var(--color-primary)', color: 'var(--color-primary-contrast)', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14, textDecoration: 'none' }}>
               Browse the shop
             </Link>
           </div>
@@ -45,7 +45,7 @@ export default async function HubSavedPage() {
                   <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14.5 }}>{p.name}</div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>
                     <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15 }}>{fmt(p.price)}</span>
-                    <span style={{ fontSize: 11.5, color: p.inStock ? 'var(--ke-green-700)' : 'var(--color-text-muted)' }}>
+                    <span style={{ fontSize: 11.5, color: p.inStock ? 'var(--color-primary-strong)' : 'var(--color-text-muted)' }}>
                       {p.inStock ? 'In stock' : 'Sold out'}
                     </span>
                   </div>

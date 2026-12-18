@@ -372,7 +372,7 @@ export default function BackupRuntime() {
         ) : (
           <>
             <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
-              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(30px,5vw,44px)', color: '#fff', letterSpacing: '-.02em' }}>
+              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(30px,5vw,44px)', color: 'var(--ke-ink-strong)', letterSpacing: '-.02em' }}>
                 {hoursText(result.value.hours.low)} – {hoursText(result.value.hours.high)}
               </span>
               <span style={{ ...muted }}>most likely about {hoursText(result.value.hours.base)}</span>
@@ -491,7 +491,7 @@ export default function BackupRuntime() {
       )}
       {car && (
         <div className="ke-sr-car" data-testid="v2l-runtime">
-          <strong style={{ color: '#fff' }}>Your {vehicleName(car)} could help</strong>
+          <strong style={{ color: 'var(--ke-ink-strong)' }}>Your {vehicleName(car)} could help</strong>
           <span style={muted}>
             Charged to{' '}
             <input aria-label="Car charged to (%)" className="ke-sr-mini" inputMode="numeric" value={carCharge} onChange={(e) => setCarCharge(digits(e.target.value))} />% and keeping{' '}
@@ -501,13 +501,13 @@ export default function BackupRuntime() {
             ) : carRun.ok ? (
               <>
                 {' '}
-                its {car.specs.v2lKw!.value} kW vehicle-to-load socket could run these devices for about <strong style={{ color: '#fff' }}>{hoursText(carRun.value.hours)}</strong> ({fmt(carRun.value.usableKwh, 1)} kWh).
+                its {car.specs.v2lKw!.value} kW vehicle-to-load socket could run these devices for about <strong style={{ color: 'var(--ke-ink-strong)' }}>{hoursText(carRun.value.hours)}</strong> ({fmt(carRun.value.usableKwh, 1)} kWh).
               </>
             ) : (
               <> {carRun.message}</>
             )}
           </span>
-          {carPeakOver && <small style={{ ...muted, color: '#f6c66b' }}>Everything on at once ({fmt(loads.ok ? loads.value.simultaneousWatts : 0, 0)} W) is more than the socket’s {car.specs.v2lKw!.value} kW — run the big loads one at a time.</small>}
+          {carPeakOver && <small style={{ ...muted, color: 'var(--ke-amber-text)' }}>Everything on at once ({fmt(loads.ok ? loads.value.simultaneousWatts : 0, 0)} W) is more than the socket’s {car.specs.v2lKw!.value} kW — run the big loads one at a time.</small>}
           {carRun?.ok && <small style={muted}>{carRun.warnings[0]}</small>}
         </div>
       )}

@@ -89,8 +89,8 @@ export default function AppliancesStep({ state, set }: { state: CuState; set: (p
           style={{
             display: 'flex', alignItems: 'center', gap: 6, height: 32, padding: '0 12px', borderRadius: 999, cursor: 'pointer',
             border: `1.5px solid ${state.advancedMode ? 'var(--ke-green-500)' : 'var(--color-border)'}`,
-            background: state.advancedMode ? 'var(--ke-green-50)' : '#fff',
-            color: state.advancedMode ? 'var(--ke-green-700)' : 'var(--color-text-muted)',
+            background: state.advancedMode ? 'var(--color-primary-soft)' : '#fff',
+            color: state.advancedMode ? 'var(--color-primary-strong)' : 'var(--color-text-muted)',
             fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, whiteSpace: 'nowrap',
           }}
         >
@@ -216,7 +216,7 @@ export default function AppliancesStep({ state, set }: { state: CuState; set: (p
                               padding: '5px 10px',
                               borderRadius: 8,
                               border: '1px solid var(--color-border)',
-                              background: '#fff',
+                              background: 'var(--color-surface)',
                               fontFamily: 'var(--font-display)',
                               fontSize: 12.5,
                               color: 'var(--color-text)',
@@ -296,7 +296,7 @@ const countBtn: import('react').CSSProperties = {
   height: 24,
   borderRadius: '50%',
   border: '1px solid var(--color-border)',
-  background: '#fff',
+  background: 'var(--color-surface)',
   cursor: 'pointer',
   display: 'flex',
   alignItems: 'center',

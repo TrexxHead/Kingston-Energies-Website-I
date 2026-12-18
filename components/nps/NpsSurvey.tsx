@@ -126,7 +126,7 @@ export default function NpsSurvey({ source, orderNo, question }: NpsSurveyProps)
               border: 'none',
               borderRadius: 999,
               background: 'var(--color-primary)',
-              color: '#fff',
+              color: 'var(--color-primary-contrast)',
               fontFamily: 'var(--font-display)',
               fontWeight: 600,
               fontSize: 13,
@@ -142,7 +142,7 @@ export default function NpsSurvey({ source, orderNo, question }: NpsSurveyProps)
 }
 
 const wrap: React.CSSProperties = {
-  background: '#fff',
+  background: 'var(--color-surface)',
   border: '1px solid var(--color-border)',
   borderRadius: 16,
   padding: '18px 20px',

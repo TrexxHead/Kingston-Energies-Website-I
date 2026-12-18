@@ -60,7 +60,7 @@ export default function ReportForm({ stationId, stationName, onClose }: { statio
   if (state === 'sent') {
     return (
       <div role="status" style={{ ...card, display: 'grid', gap: 10 }}>
-        <p style={{ margin: 0, color: '#fff' }}>Thanks — a moderator will review this before anything on the map changes.</p>
+        <p style={{ margin: 0, color: 'var(--ke-ink-strong)' }}>Thanks — a moderator will review this before anything on the map changes.</p>
         <div><Btn variant="ghost" onClick={onClose}>Close</Btn></div>
       </div>
     )
@@ -107,7 +107,7 @@ export default function ReportForm({ stationId, stationName, onClose }: { statio
         <textarea id="r-msg" style={{ ...input, height: 90, paddingTop: 10 }} value={message} maxLength={1000} onChange={(e) => setMessage(e.target.value)} />
       </div>
       <p style={{ ...muted, margin: 0, fontSize: 12.5 }}>Please don’t include photos of people or number plates. Reports are reviewed before publication and never change live status on their own.</p>
-      {state === 'error' && <p role="alert" style={{ color: '#f6a5a5', margin: 0 }}>{error}</p>}
+      {state === 'error' && <p role="alert" style={{ color: 'var(--ke-danger-text)', margin: 0 }}>{error}</p>}
       <div style={{ display: 'flex', gap: 10 }}>
         <Btn type="submit" disabled={state === 'sending'}>{state === 'sending' ? 'Sending…' : 'Send report'}</Btn>
         <Btn variant="ghost" onClick={onClose}>Cancel</Btn>

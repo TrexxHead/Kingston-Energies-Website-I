@@ -12,19 +12,13 @@ import JsonLd from '@/components/JsonLd'
 import GoogleAnalytics from '@/components/GoogleAnalytics'
 import { WebVitals } from '@/components/WebVitals'
 import { ClientLogger } from '@/components/ClientLogger'
-import StorefrontTheme from '@/components/StorefrontTheme'
+import ThemeController from '@/components/theme/ThemeController'
+import { themeInitScript } from '@/lib/theme'
 import { siteGraph } from '@/lib/structuredData'
 import { keFontVariables } from './_design-system/fonts'
 
-// Runs during HTML parsing, before first paint — pins <html> to the light
-// theme unless this is an admin route (which sets its own data-theme via
-// ThemeToggle). Without this, a customer's OS dark mode alone flips
-// `color-scheme` to dark site-wide, and any text relying on the browser's
-// unstyled default color renders near-white on the storefront's light
-// backgrounds. StorefrontTheme (mounted below) covers client-side
-// navigation; this covers the first, server-rendered paint.
-// ke-js: scroll-reveal may hide sections only when scripts run (audit §23.5b).
-const storefrontThemeInitScript = `(function(){try{document.documentElement.classList.add('ke-js');if(!location.pathname.startsWith('/admin')){document.documentElement.setAttribute('data-theme','light')}}catch(e){}})()`
+// Colour mode is set before first paint by themeInitScript (lib/theme.ts); ThemeController keeps it in step
+// on client navigation. Default keeps each page as designed (audit §23.3).
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
 
@@ -81,7 +75,7 @@ export default function RootLayout({
         className={`${keFontVariables} ke-root`}
         style={{ background: 'var(--color-bg)', color: 'var(--color-text)' }}
       >
-        <script dangerouslySetInnerHTML={{ __html: storefrontThemeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         {/* Organization + WebSite — on every page, so Google always has a
             stable answer for who runs the site, independent of which page
             it crawled first. */}
@@ -96,7 +90,7 @@ export default function RootLayout({
           <GoogleAnalytics />
           <WebVitals />
           <ClientLogger />
-          <StorefrontTheme />
+          <ThemeController />
         </Providers>
       </body>
     </html>

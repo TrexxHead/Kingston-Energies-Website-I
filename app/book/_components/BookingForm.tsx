@@ -88,7 +88,7 @@ export default function BookingForm({ projectNo }: { projectNo?: string } = {}) 
       <section role="status" style={{ ...card, display: 'grid', gap: 10 }}>
         <style>{CSS}</style>
         <h2 style={h2}>Booked — reference {done.bookingNo}</h2>
-        <p style={{ margin: 0, color: '#fff' }}>
+        <p style={{ margin: 0, color: 'var(--ke-ink-strong)' }}>
           {done.serviceName}, {dayLabel(done.date)}, {WINDOW_LABEL[done.window].toLowerCase()}. We’ll call you to confirm.
         </p>
         {done.depositAmount > 0 && <p style={{ ...muted, margin: 0 }}>A {money(done.depositAmount)} deposit applies — we’ll contact you to arrange it.</p>}
@@ -130,7 +130,7 @@ export default function BookingForm({ projectNo }: { projectNo?: string } = {}) 
       <style>{CSS}</style>
       {projectNo && (
         <p style={{ ...muted, margin: 0, padding: '12px 14px', borderRadius: 14, background: 'rgba(62,207,142,.08)', border: '1px solid rgba(62,207,142,.25)', color: 'var(--ke-dark-text)' }}>
-          Booking the site survey for solar project <strong style={{ color: '#fff' }}>{projectNo}</strong>. Use the same e-mail or phone number so we can link them.
+          Booking the site survey for solar project <strong style={{ color: 'var(--ke-ink-strong)' }}>{projectNo}</strong>. Use the same e-mail or phone number so we can link them.
         </p>
       )}
       <section style={{ ...card, display: 'grid', gap: 12 }} aria-labelledby="bk-svc">
@@ -205,7 +205,7 @@ export default function BookingForm({ projectNo }: { projectNo?: string } = {}) 
         </div>
         <div><label htmlFor="bk-notes" style={label}>Anything we should know</label><textarea id="bk-notes" style={{ ...input, height: 80, paddingTop: 10 }} maxLength={1000} value={f.notes} onChange={set('notes')} /></div>
         {avail.whatsappUpdates && (
-          <label style={{ display: 'flex', gap: 8, alignItems: 'center', color: '#fff', fontSize: 14 }}>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center', color: 'var(--ke-ink-strong)', fontSize: 14 }}>
             <input type="checkbox" checked={waOptIn} onChange={(e) => setWaOptIn(e.target.checked)} /> Send booking updates to this number on WhatsApp
           </label>
         )}
@@ -217,14 +217,14 @@ export default function BookingForm({ projectNo }: { projectNo?: string } = {}) 
           {avail.depositTerms && <p style={{ ...muted, margin: 0, whiteSpace: 'pre-wrap' }}>{avail.depositTerms}</p>}
           <p style={{ ...muted, margin: 0 }}>{avail.onlineDeposits ? 'You’ll pay securely with Fygaro after booking. Your place is held while you pay.' : 'We’ll contact you to arrange the deposit.'}</p>
           {needsAgree && (
-            <label style={{ display: 'flex', gap: 8, alignItems: 'center', color: '#fff', fontSize: 14 }}>
+            <label style={{ display: 'flex', gap: 8, alignItems: 'center', color: 'var(--ke-ink-strong)', fontSize: 14 }}>
               <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> I’ve read the deposit terms
             </label>
           )}
         </section>
       )}
 
-      {state === 'error' && <p role="alert" style={{ color: '#f6a5a5', margin: 0 }}>{error}</p>}
+      {state === 'error' && <p role="alert" style={{ color: 'var(--ke-danger-text)', margin: 0 }}>{error}</p>}
       <div>
         <Btn type="submit" disabled={!canSubmit || state === 'sending'}>{state === 'sending' ? 'Booking…' : deposit > 0 && avail.onlineDeposits ? `Book and pay ${money(deposit)} deposit` : 'Book'}</Btn>
       </div>
@@ -236,13 +236,13 @@ const CSS = `
 .ke-bk-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:620px){.ke-bk-two{grid-template-columns:1fr}}
 .ke-bk-services{display:grid;gap:8px}
-.ke-bk-option{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.1);cursor:pointer}
+.ke-bk-option{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;border:1px solid rgb(var(--ke-fg-rgb) / .1);cursor:pointer}
 .ke-bk-option.is-on{border-color:var(--ke-green-400);background:rgba(63,157,42,.08)}
 .ke-bk-option input{margin-top:4px;accent-color:var(--ke-green-500)}
-.ke-bk-option strong{display:block;color:#fff}
+.ke-bk-option strong{display:block;color:var(--ke-ink-strong)}
 .ke-bk-option small{display:block;color:var(--ke-dark-text-muted);font-size:13px;margin-top:2px}
 .ke-bk-days{display:flex;gap:8px;flex-wrap:wrap}
-.ke-bk-day{height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:transparent;color:#fff;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.ke-bk-day{height:38px;padding:0 14px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .16);background:transparent;color:var(--ke-ink-strong);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
 .ke-bk-day.is-on{background:var(--ke-green-500);border-color:var(--ke-green-500);color:#0d1714}
 .ke-bk-day:disabled{opacity:.4;cursor:not-allowed}
 .ke-bk-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}

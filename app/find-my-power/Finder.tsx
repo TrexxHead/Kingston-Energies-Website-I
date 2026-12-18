@@ -11,7 +11,7 @@ const overline = {
   fontFamily: 'var(--font-mono)',
   fontSize: 12,
   letterSpacing: '.3em',
-  color: 'var(--ke-green-400)',
+  color: 'var(--ke-accent-text)',
 } as const
 
 const GOALS: { id: Goal; label: string; devices: DeviceId[] }[] = [
@@ -21,8 +21,8 @@ const GOALS: { id: Goal; label: string; devices: DeviceId[] }[] = [
   { id: 'offgrid', label: 'I want off-grid or solar backup', devices: ['router', 'lights'] },
 ]
 
-const muted = { fontSize: 14, color: 'rgba(234,242,236,.68)', lineHeight: 1.55 } as const
-const qLabel = { display: 'block', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15, color: '#fff', margin: '0 0 8px' } as const
+const muted = { fontSize: 14, color: 'rgb(var(--ke-text-rgb) / .68)', lineHeight: 1.55 } as const
+const qLabel = { display: 'block', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15, color: 'var(--ke-ink-strong)', margin: '0 0 8px' } as const
 const field = { border: 'none', padding: 0, margin: '0 0 22px', minWidth: 0 } as const
 
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
@@ -34,7 +34,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
       style={{
         padding: '8px 13px', borderRadius: 999, cursor: 'pointer', fontSize: 13.5,
         border: `1.5px solid ${on ? 'var(--ke-green-400)' : 'var(--ke-dark-hairline)'}`,
-        background: on ? 'rgba(95,184,74,.16)' : 'var(--ke-dark-card)', color: '#fff', fontWeight: on ? 600 : 400,
+        background: on ? 'rgba(95,184,74,.16)' : 'var(--ke-dark-card)', color: 'var(--ke-ink-strong)', fontWeight: on ? 600 : 400,
       }}
     >
       {children}
@@ -77,7 +77,7 @@ export default function Finder({ products }: { products: ShopProduct[] }) {
   return (
     <section style={{ maxWidth: 760, margin: '0 auto', padding: '96px 24px 120px' }}>
       <div style={overline}>FIND MY POWER</div>
-      <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(34px,6vw,52px)', lineHeight: 1.05, letterSpacing: '-.03em', color: '#fff', margin: '18px 0 8px' }}>
+      <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(34px,6vw,52px)', lineHeight: 1.05, letterSpacing: '-.03em', color: 'var(--ke-ink-strong)', margin: '18px 0 8px' }}>
         {step === 'goal' ? 'What are you trying to solve?' : step === 'details' ? 'A few details.' : result?.picks.length ? 'Here’s what fits.' : 'An honest answer.'}
       </h1>
 
@@ -90,7 +90,7 @@ export default function Finder({ products }: { products: ShopProduct[] }) {
                 key={g.id}
                 type="button"
                 onClick={() => { set({ goal: g.id, devices: g.devices, needAc: g.id === 'outage' || g.id === 'offgrid' ? 'unsure' : 'no', portable: g.id === 'phone' || g.id === 'fast', emergency: g.id === 'outage' }); setStep('details') }}
-                style={{ textAlign: 'left', padding: '18px 22px', borderRadius: 16, border: '1.5px solid var(--ke-dark-hairline)', background: 'var(--ke-dark-card)', color: '#fff', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 15.5, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}
+                style={{ textAlign: 'left', padding: '18px 22px', borderRadius: 16, border: '1.5px solid var(--ke-dark-hairline)', background: 'var(--ke-dark-card)', color: 'var(--ke-ink-strong)', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 15.5, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}
               >
                 {g.label}
                 <ArrowRight size={16} color="var(--ke-green-400)" style={{ flexShrink: 0 }} />
@@ -154,7 +154,7 @@ export default function Finder({ products }: { products: ShopProduct[] }) {
           <div style={field}>
             <label htmlFor="fmp-budget" style={qLabel}>Maximum budget (J$)</label>
             <input id="fmp-budget" inputMode="numeric" placeholder="Optional, e.g. 10,000" value={budgetText} onChange={(e) => setBudgetText(e.target.value)}
-              style={{ width: 220, padding: '11px 14px', borderRadius: 10, border: '1px solid rgba(255,255,255,.14)', background: 'rgba(255,255,255,.04)', color: '#fff', fontSize: 14 }} />
+              style={{ width: 220, padding: '11px 14px', borderRadius: 10, border: '1px solid rgb(var(--ke-fg-rgb) / .14)', background: 'rgb(var(--ke-fg-rgb) / .04)', color: 'var(--ke-ink-strong)', fontSize: 14 }} />
           </div>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
             <button type="submit" style={{ ...ctaPrimary, border: 'none', cursor: 'pointer' }}>Show my options <ArrowRight size={16} /></button>
@@ -167,10 +167,10 @@ export default function Finder({ products }: { products: ShopProduct[] }) {
         <div data-testid="fmp-result" style={{ marginTop: 10 }}>
           {result.noFit && (
             <div data-testid="fmp-nofit" style={{ background: 'var(--ke-dark-card)', border: '1px solid rgba(247,148,30,.5)', borderRadius: 20, padding: 24 }}>
-              <div style={{ display: 'flex', gap: 10, alignItems: 'center', color: '#f7b267', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 18 }}>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center', color: 'var(--ke-amber-text)', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 18 }}>
                 <AlertTriangle size={18} /> Nothing we sell is right for this yet
               </div>
-              <p style={{ ...muted, color: 'rgba(234,242,236,.85)', margin: '10px 0 8px' }}>{result.noFit.reason}</p>
+              <p style={{ ...muted, color: 'rgb(var(--ke-text-rgb) / .85)', margin: '10px 0 8px' }}>{result.noFit.reason}</p>
               <p style={{ ...muted, margin: '0 0 16px' }}>{result.noFit.nextStep}</p>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                 <Link href="/storm-ready#backup-runtime" style={ctaPrimary}>Open the backup calculator <ArrowRight size={16} /></Link>
@@ -183,23 +183,23 @@ export default function Finder({ products }: { products: ShopProduct[] }) {
               <article key={p.role} data-testid={`fmp-pick-${p.role}`} style={{ background: 'var(--ke-dark-card)', border: '1px solid var(--ke-dark-hairline)', borderRadius: 20, padding: 22 }}>
                 <div style={{ ...overline, fontSize: 11 }}>{p.title.toUpperCase()}</div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'baseline', marginTop: 8 }}>
-                  <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 21, color: '#fff', margin: 0 }}>{p.product.name}</h2>
-                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 20, color: '#fff' }}>{fmt(p.product.price)}</span>
+                  <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 21, color: 'var(--ke-ink-strong)', margin: 0 }}>{p.product.name}</h2>
+                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 20, color: 'var(--ke-ink-strong)' }}>{fmt(p.product.price)}</span>
                 </div>
-                <div style={{ fontSize: 12.5, color: p.product.inStock ? 'var(--ke-green-400)' : '#f7b267', marginTop: 4 }}>{p.stock}</div>
-                <ul style={{ margin: '12px 0 0', paddingLeft: 18, color: 'rgba(234,242,236,.85)', fontSize: 14, lineHeight: 1.55 }}>
+                <div style={{ fontSize: 12.5, color: p.product.inStock ? 'var(--ke-accent-text)' : 'var(--ke-amber-text)', marginTop: 4 }}>{p.stock}</div>
+                <ul style={{ margin: '12px 0 0', paddingLeft: 18, color: 'rgb(var(--ke-text-rgb) / .85)', fontSize: 14, lineHeight: 1.55 }}>
                   {p.why.map((w) => <li key={w}>{w}</li>)}
                 </ul>
-                <p style={{ ...muted, margin: '10px 0 0' }}><strong style={{ color: '#fff' }}>What to expect:</strong> {p.performance}</p>
-                {p.limits.length > 0 && <p style={{ ...muted, margin: '6px 0 0' }}><strong style={{ color: '#f7b267' }}>Limits:</strong> {p.limits.join(' ')}</p>}
+                <p style={{ ...muted, margin: '10px 0 0' }}><strong style={{ color: 'var(--ke-ink-strong)' }}>What to expect:</strong> {p.performance}</p>
+                {p.limits.length > 0 && <p style={{ ...muted, margin: '6px 0 0' }}><strong style={{ color: 'var(--ke-amber-text)' }}>Limits:</strong> {p.limits.join(' ')}</p>}
                 {p.accessories.length > 0 && (
                   <p style={{ ...muted, margin: '6px 0 0' }}>
-                    <strong style={{ color: '#fff' }}>You may also need:</strong>{' '}
-                    {p.accessories.map((x, i) => <span key={x.product.id}>{i > 0 && '; '}<Link href={`/product/${x.product.id}`} style={{ color: 'var(--ke-green-400)', textDecoration: 'underline' }}>{x.product.name}</Link> ({fmt(x.product.price)}) — {x.why}</span>)}
+                    <strong style={{ color: 'var(--ke-ink-strong)' }}>You may also need:</strong>{' '}
+                    {p.accessories.map((x, i) => <span key={x.product.id}>{i > 0 && '; '}<Link href={`/product/${x.product.id}`} style={{ color: 'var(--ke-accent-text)', textDecoration: 'underline' }}>{x.product.name}</Link> ({fmt(x.product.price)}) — {x.why}</span>)}
                   </p>
                 )}
                 {p.alternatives.length > 0 && (
-                  <p style={{ ...muted, margin: '6px 0 0', fontSize: 13 }}>Also consider: {p.alternatives.map((x, i) => <span key={x.id}>{i > 0 && ', '}<Link href={`/product/${x.id}`} style={{ color: 'rgba(234,242,236,.9)', textDecoration: 'underline' }}>{x.name}</Link></span>)}</p>
+                  <p style={{ ...muted, margin: '6px 0 0', fontSize: 13 }}>Also consider: {p.alternatives.map((x, i) => <span key={x.id}>{i > 0 && ', '}<Link href={`/product/${x.id}`} style={{ color: 'rgb(var(--ke-text-rgb) / .9)', textDecoration: 'underline' }}>{x.name}</Link></span>)}</p>
                 )}
                 <Link href={`/product/${p.product.id}`} style={{ ...ctaPrimary, marginTop: 14, height: 42 }}>View details <ArrowRight size={15} /></Link>
               </article>
@@ -217,14 +217,14 @@ export default function Finder({ products }: { products: ShopProduct[] }) {
           {!sent ? (
             <div style={{ marginTop: 20, display: 'flex', gap: 8 }}>
               <input type="email" aria-label="Your email" placeholder="Email this result to yourself" value={email} onChange={(e) => setEmail(e.target.value)}
-                style={{ flex: 1, minWidth: 0, padding: '11px 14px', borderRadius: 10, border: '1px solid rgba(255,255,255,.14)', background: 'rgba(255,255,255,.04)', color: '#fff', fontSize: 14 }} />
+                style={{ flex: 1, minWidth: 0, padding: '11px 14px', borderRadius: 10, border: '1px solid rgb(var(--ke-fg-rgb) / .14)', background: 'rgb(var(--ke-fg-rgb) / .04)', color: 'var(--ke-ink-strong)', fontSize: 14 }} />
               <button type="button" onClick={emailMyResult} disabled={submitting}
-                style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '11px 18px', borderRadius: 10, border: '1.5px solid rgba(255,255,255,.4)', background: 'transparent', color: '#fff', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14, cursor: submitting ? 'default' : 'pointer', whiteSpace: 'nowrap' }}>
+                style={{ display: 'flex', alignItems: 'center', gap: 7, padding: '11px 18px', borderRadius: 10, border: '1.5px solid rgb(var(--ke-fg-rgb) / .4)', background: 'transparent', color: 'var(--ke-ink-strong)', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14, cursor: submitting ? 'default' : 'pointer', whiteSpace: 'nowrap' }}>
                 <Mail size={14} /> {submitting ? 'Sending…' : 'Email it'}
               </button>
             </div>
           ) : (
-            <div style={{ marginTop: 20, display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'var(--ke-green-400)' }}>
+            <div style={{ marginTop: 20, display: 'flex', alignItems: 'center', gap: 8, fontSize: 14, color: 'var(--ke-accent-text)' }}>
               <Check size={16} /> We&apos;ll follow up shortly.
             </div>
           )}
@@ -255,9 +255,9 @@ const ctaGhost = {
   height: 48,
   padding: '0 22px',
   borderRadius: 999,
-  border: '1.5px solid rgba(255,255,255,.4)',
+  border: '1.5px solid rgb(var(--ke-fg-rgb) / .4)',
   background: 'transparent',
-  color: '#fff',
+  color: 'var(--ke-ink-strong)',
   fontFamily: 'var(--font-display)',
   fontWeight: 600,
   fontSize: 14.5,

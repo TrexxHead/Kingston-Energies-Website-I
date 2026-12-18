@@ -36,7 +36,7 @@ export default function HealthCheck() {
       <style>{CSS}</style>
       <ProductionHealth />
       <details style={card}>
-        <summary style={{ cursor: 'pointer', color: 'var(--ke-green-400)', fontWeight: 600 }}>Quick check from one figure (an indication, not a diagnosis)</summary>
+        <summary style={{ cursor: 'pointer', color: 'var(--ke-accent-text)', fontWeight: 600 }}>Quick check from one figure (an indication, not a diagnosis)</summary>
       <section aria-labelledby="hc-in" style={{ marginTop: 12 }}>
         <h2 id="hc-in" style={h2}>Your numbers</h2>
         <p style={{ ...muted, fontSize: 13.5, margin: '6px 0 0' }}>One day’s figure can be half of normal just from cloud. Use it as a hint, and judge health on a week or more above.</p>
@@ -75,7 +75,7 @@ export default function HealthCheck() {
         </label>
       </section>
 
-      {r && !r.ok && <p role="alert" style={{ ...muted, color: '#f6a5a5', margin: 0 }}>{r.message}</p>}
+      {r && !r.ok && <p role="alert" style={{ ...muted, color: 'var(--ke-danger-text)', margin: 0 }}>{r.message}</p>}
       {v && (
         <section className={`ke-hc-result ke-hc-${tone}`} aria-live="polite">
           <Icon size={22} aria-hidden />
@@ -122,7 +122,7 @@ export default function HealthCheck() {
           <li><b>Before:</b> charge the battery full, and make sure everyone at home knows the shutdown steps from your handover.</li>
           <li><b>After:</b> look for loose panels, bent racking or damaged cables from the ground. If you see any, keep the system off and call us — panels make dangerous DC voltage whenever there’s daylight.</li>
         </ul>
-        <p style={{ ...muted, margin: '10px 0 0' }}>More in <Link href="/storm-ready" style={{ color: 'var(--ke-green-400)' }}>Storm ready</Link> and <Link href="/guides/going-solar" style={{ color: 'var(--ke-green-400)' }}>Going solar in Jamaica</Link>.</p>
+        <p style={{ ...muted, margin: '10px 0 0' }}>More in <Link href="/storm-ready" style={{ color: 'var(--ke-accent-text)' }}>Storm ready</Link> and <Link href="/guides/going-solar" style={{ color: 'var(--ke-accent-text)' }}>Going solar in Jamaica</Link>.</p>
       </section>
     </div>
   )
@@ -134,20 +134,20 @@ const CSS = `
 .ke-hc-check{display:flex;gap:8px;align-items:flex-start;margin-top:14px;color:var(--ke-dark-text);font-size:13.5px}
 .ke-hc-check input{margin-top:3px;accent-color:var(--ke-green-500)}
 .ke-hc-result{display:flex;gap:12px;align-items:flex-start;padding:18px 20px;border-radius:20px;border:1px solid}
-.ke-hc-result strong{color:#fff;font-family:var(--font-display);font-size:18px}
+.ke-hc-result strong{color:var(--ke-ink-strong);font-family:var(--font-display);font-size:18px}
 .ke-hc-result p{margin:6px 0 0;color:var(--ke-dark-text);font-size:14.5px;line-height:1.6}
-.ke-hc-result b{color:#fff}
-.ke-hc-good{background:rgba(62,207,142,.08);border-color:rgba(62,207,142,.35)}.ke-hc-good svg{color:var(--ke-green-400)}
-.ke-hc-note{background:rgba(41,171,226,.08);border-color:rgba(41,171,226,.35)}.ke-hc-note svg{color:#6cc3ea}
-.ke-hc-warn{background:rgba(253,184,19,.08);border-color:rgba(253,184,19,.35)}.ke-hc-warn svg{color:#f6c445}
-.ke-hc-bad{background:rgba(232,133,133,.08);border-color:rgba(232,133,133,.4)}.ke-hc-bad svg{color:#f0a0a0}
+.ke-hc-result b{color:var(--ke-ink-strong)}
+.ke-hc-good{background:rgba(62,207,142,.08);border-color:rgba(62,207,142,.35)}.ke-hc-good svg{color:var(--ke-accent-text)}
+.ke-hc-note{background:rgba(41,171,226,.08);border-color:rgba(41,171,226,.35)}.ke-hc-note svg{color:var(--ke-info-text)}
+.ke-hc-warn{background:rgba(253,184,19,.08);border-color:rgba(253,184,19,.35)}.ke-hc-warn svg{color:var(--ke-amber-text)}
+.ke-hc-bad{background:rgba(232,133,133,.08);border-color:rgba(232,133,133,.4)}.ke-hc-bad svg{color:var(--ke-danger-text)}
 .ke-hc-result svg{flex-shrink:0;margin-top:2px}
 .ke-hc-list{margin:10px 0 0;padding-left:20px;display:grid;gap:8px;color:var(--ke-dark-text);font-size:14.5px;line-height:1.6}
-.ke-hc-list b{color:#fff}
+.ke-hc-list b{color:var(--ke-ink-strong)}
 .ke-hc-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
-.ke-hc-tabs button{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:transparent;color:var(--ke-dark-text);font-weight:600;font-size:13.5px;cursor:pointer}
+.ke-hc-tabs button{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .2);background:transparent;color:var(--ke-dark-text);font-weight:600;font-size:13.5px;cursor:pointer}
 .ke-hc-tabs button[aria-selected=true]{background:var(--ke-green-400);border-color:var(--ke-green-400);color:#0d1714}
 .ke-hc-table{width:100%;border-collapse:collapse;font-size:13px;color:var(--ke-dark-text)}
 .ke-hc-table th,.ke-hc-table td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--ke-dark-hairline);white-space:nowrap;font-variant-numeric:tabular-nums}
-.ke-hc-table thead th{font-weight:600;color:#fff}
+.ke-hc-table thead th{font-weight:600;color:var(--ke-ink-strong)}
 `

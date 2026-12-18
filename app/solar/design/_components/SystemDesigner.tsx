@@ -272,7 +272,7 @@ export default function SystemDesigner() {
                 </label>
                 <input id="sd-kwh" style={input} inputMode="numeric" value={billKwh} onChange={(e) => (setBillKwh(e.target.value.replace(/[^\d]/g, '').slice(0, 5)), setBillNote(null))} placeholder="e.g. 350 — it’s on your JPS bill" />
                 <p style={{ ...muted, fontSize: 12.5, margin: '6px 0 0' }}>
-                  {billNote ?? 'Use an average of a few months if you can.'} <Link href="/bill-explainer" style={{ color: 'var(--ke-green-400)' }}>Read it from a bill photo</Link>
+                  {billNote ?? 'Use an average of a few months if you can.'} <Link href="/bill-explainer" style={{ color: 'var(--ke-accent-text)' }}>Read it from a bill photo</Link>
                 </p>
               </div>
               <div>
@@ -297,14 +297,14 @@ export default function SystemDesigner() {
                   ))}
                 </div>
                 <p style={{ ...muted, fontSize: 12.5, margin: '6px 0 0' }}>
-                  Typical figures (assumed) plus {BASE_EVENING_W} W for lights, fans, TVs and Wi-Fi: about <strong style={{ color: '#fff' }}>{fmt(quickPeak, 0)} W</strong> at once. For your own figures, list your equipment in <Link href="/my-energy" style={{ color: 'var(--ke-green-400)' }}>My Energy</Link>.
+                  Typical figures (assumed) plus {BASE_EVENING_W} W for lights, fans, TVs and Wi-Fi: about <strong style={{ color: 'var(--ke-ink-strong)' }}>{fmt(quickPeak, 0)} W</strong> at once. For your own figures, list your equipment in <Link href="/my-energy" style={{ color: 'var(--ke-accent-text)' }}>My Energy</Link>.
                 </p>
               </div>
             </div>
           ) : equipment ? (
             <div style={{ marginTop: 14, display: 'grid', gap: 10 }}>
               <p style={{ ...muted, margin: 0 }}>
-                From <strong style={{ color: '#fff' }}>{equipment.name}</strong> · {equipment.scenario}: about <strong style={{ color: '#fff' }}>{fmt(equipment.kwhPerDay.base, 1)} kWh a day</strong>, up to {fmt(equipment.simultaneousWatts, 0)} W at once
+                From <strong style={{ color: 'var(--ke-ink-strong)' }}>{equipment.name}</strong> · {equipment.scenario}: about <strong style={{ color: 'var(--ke-ink-strong)' }}>{fmt(equipment.kwhPerDay.base, 1)} kWh a day</strong>, up to {fmt(equipment.simultaneousWatts, 0)} W at once
                 {equipment.startupPeakWatts ? `, ${fmt(equipment.startupPeakWatts, 0)} W with a motor starting` : ''}.
                 {equipment.unresolved.length > 0 && ` ${equipment.unresolved.length} item${equipment.unresolved.length === 1 ? ' is' : 's are'} missing figures and left out.`}
               </p>
@@ -314,18 +314,18 @@ export default function SystemDesigner() {
                 </label>
                 <input id="sd-kwh2" style={input} inputMode="numeric" value={billKwh} onChange={(e) => setBillKwh(e.target.value.replace(/[^\d]/g, '').slice(0, 5))} placeholder="Optional" />
               </div>
-              <Link href="/my-energy" style={{ color: 'var(--ke-green-400)', fontSize: 13.5 }}>
+              <Link href="/my-energy" style={{ color: 'var(--ke-accent-text)', fontSize: 13.5 }}>
                 Edit my equipment
               </Link>
             </div>
           ) : (
             <p style={{ ...muted, marginTop: 14 }}>
-              No equipment saved yet. <Link href="/my-energy" style={{ color: 'var(--ke-green-400)' }}>List what you run in My Energy</Link>, or use your bill.
+              No equipment saved yet. <Link href="/my-energy" style={{ color: 'var(--ke-accent-text)' }}>List what you run in My Energy</Link>, or use your bill.
             </p>
           )}
           <div style={{ marginTop: 16 }}>
             <label htmlFor="sd-night" style={label}>
-              How much of it is after dark? <strong style={{ color: 'var(--ke-green-400)' }}>{nightPct}%</strong>
+              How much of it is after dark? <strong style={{ color: 'var(--ke-accent-text)' }}>{nightPct}%</strong>
             </label>
             <input id="sd-night" type="range" min={20} max={85} step={5} value={nightPct} onChange={(e) => setNightPct(Number(e.target.value))} className="ke-sd-range" />
             <p style={{ ...muted, fontSize: 12.5, margin: '2px 0 0' }}>A/C at night pushes this to 60–70%. Batteries are sized for what you use after dark.</p>
@@ -353,7 +353,7 @@ export default function SystemDesigner() {
             <input type="checkbox" checked={offGrid} onChange={(e) => (setOffGrid(e.target.checked), backup === 'none' && setBackup('night'))} /> No JPS connection here (off-grid) — we’ll size for the cloudy season and recommend a backup generator
           </label>
           <p style={{ ...muted, fontSize: 12.5, margin: '10px 0 0' }}>
-            Most Jamaican homes choose a hybrid: outages are common, and solar you store and use yourself is worth more than solar sold back under net billing. <Link href="/guides/going-solar#types" style={{ color: 'var(--ke-green-400)' }}>Compare system types</Link>
+            Most Jamaican homes choose a hybrid: outages are common, and solar you store and use yourself is worth more than solar sold back under net billing. <Link href="/guides/going-solar#types" style={{ color: 'var(--ke-accent-text)' }}>Compare system types</Link>
           </p>
         </section>
 
@@ -374,13 +374,13 @@ export default function SystemDesigner() {
             </div>
             <div>
               <label htmlFor="sd-psh" style={label}>
-                Peak sun hours <strong style={{ color: 'var(--ke-green-400)' }}>{psh}</strong>
+                Peak sun hours <strong style={{ color: 'var(--ke-accent-text)' }}>{psh}</strong>
               </label>
               <input id="sd-psh" type="range" min={4} max={6.5} step={0.5} value={psh} onChange={(e) => setPsh(Number(e.target.value))} className="ke-sd-range" />
             </div>
           </div>
           <p style={{ ...muted, fontSize: 12.5, margin: '8px 0 0' }}>
-            Jamaica gets about 5–7 kWh per installed kW a day; we design on 5 to be safe. <Link href="/solar" style={{ color: 'var(--ke-green-400)' }}><MapPin size={12} aria-hidden style={{ display: 'inline', verticalAlign: '-1px' }} /> Check your roof fits</Link>
+            Jamaica gets about 5–7 kWh per installed kW a day; we design on 5 to be safe. <Link href="/solar" style={{ color: 'var(--ke-accent-text)' }}><MapPin size={12} aria-hidden style={{ display: 'inline', verticalAlign: '-1px' }} /> Check your roof fits</Link>
             {d ? ` — you’ll need room for ${d.array.modules} panels (about ${fmt(d.array.modules * 2.6, 0)} m² of clear roof).` : ''}
           </p>
         </section>
@@ -476,7 +476,7 @@ function LossChain({ storedShare, derate }: { storedShare: number; derate: numbe
   let level = 1
   return (
     <div>
-      <div style={{ ...muted, color: '#fff', fontWeight: 600, marginBottom: 6 }}>Where the sunlight goes</div>
+      <div style={{ ...muted, color: 'var(--ke-ink-strong)', fontWeight: 600, marginBottom: 6 }}>Where the sunlight goes</div>
       <div className="ke-sd-loss" role="list">
         {steps.map((s) => {
           const before = level
@@ -494,7 +494,7 @@ function LossChain({ storedShare, derate }: { storedShare: number; derate: numbe
         })}
       </div>
       <p style={{ ...muted, fontSize: 12.5, margin: '6px 0 0' }}>
-        About <strong style={{ color: '#fff' }}>{Math.round(derate * 100)}%</strong> of what the panels are rated for reaches your sockets. That’s why a 5 kW system makes about 19 kWh on a 5-hour sun day, not 25 — and why we size for it.
+        About <strong style={{ color: 'var(--ke-ink-strong)' }}>{Math.round(derate * 100)}%</strong> of what the panels are rated for reaches your sockets. That’s why a 5 kW system makes about 19 kWh on a 5-hour sun day, not 25 — and why we size for it.
       </p>
     </div>
   )
@@ -506,51 +506,51 @@ const CSS = `
 .ke-sd-stage{position:sticky;top:84px;display:grid;gap:14px;padding:18px;border-radius:24px;background:var(--ke-dark-card);border:1px solid var(--ke-dark-hairline)}
 @media (max-width:960px){.ke-sd-stage{position:static}}
 .ke-sd-visual{border-radius:18px;overflow:hidden}
-.ke-sd-type{font-family:var(--font-mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--ke-green-400);text-align:center}
+.ke-sd-type{font-family:var(--font-mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--ke-accent-text);text-align:center}
 .ke-sd-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.ke-sd-stat{display:grid;gap:2px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);color:var(--ke-dark-text-muted);font-size:12.5px}
-.ke-sd-stat svg{color:var(--ke-green-400)}
-.ke-sd-stat strong{font-family:var(--font-display);font-size:28px;color:#fff;letter-spacing:-.02em}
-.ke-sd-stat span{color:#fff;font-weight:600;font-size:13.5px}
+.ke-sd-stat{display:grid;gap:2px;padding:12px 14px;border-radius:16px;background:rgb(var(--ke-fg-rgb) / .04);border:1px solid rgb(var(--ke-fg-rgb) / .07);color:var(--ke-dark-text-muted);font-size:12.5px}
+.ke-sd-stat svg{color:var(--ke-accent-text)}
+.ke-sd-stat strong{font-family:var(--font-display);font-size:28px;color:var(--ke-ink-strong);letter-spacing:-.02em}
+.ke-sd-stat span{color:var(--ke-ink-strong);font-weight:600;font-size:13.5px}
 .ke-sd-out{display:flex;gap:8px;align-items:flex-start;margin:0;padding:12px 14px;border-radius:14px;background:rgba(62,207,142,.08);border:1px solid rgba(62,207,142,.25);color:var(--ke-dark-text);font-size:14px;line-height:1.5}
-.ke-sd-out svg{color:var(--ke-green-400);flex-shrink:0;margin-top:3px}
-.ke-sd-money{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:14px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07)}
+.ke-sd-out svg{color:var(--ke-accent-text);flex-shrink:0;margin-top:3px}
+.ke-sd-money{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:14px;border-radius:16px;background:rgb(var(--ke-fg-rgb) / .03);border:1px solid rgb(var(--ke-fg-rgb) / .07)}
 .ke-sd-money div{display:grid;gap:2px}
-.ke-sd-money strong{color:#fff;font-family:var(--font-display);font-size:17px}
+.ke-sd-money strong{color:var(--ke-ink-strong);font-family:var(--font-display);font-size:17px}
 .ke-sd-k{font-size:12px;color:var(--ke-dark-text-muted)}
 .ke-sd-ctas{display:flex;gap:8px;flex-wrap:wrap}
 .ke-sd .ke-sd-primary{border:0;cursor:pointer;flex:1 1 200px;display:inline-flex;justify-content:center;align-items:center;gap:8px;height:48px;border-radius:999px;background:var(--ke-green-500);color:#0d1714;font-weight:700;font-size:15px;text-decoration:none}
-.ke-sd a.ke-sd-ghost,.ke-sd button.ke-sd-ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:48px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:transparent;color:#fff;font-weight:600;font-size:14px;text-decoration:none;cursor:pointer}
+.ke-sd a.ke-sd-ghost,.ke-sd button.ke-sd-ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:48px;padding:0 18px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .22);background:transparent;color:var(--ke-ink-strong);font-weight:600;font-size:14px;text-decoration:none;cursor:pointer}
 .ke-sd-steps{display:grid;gap:16px}
-.ke-sd-n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:999px;background:rgba(62,207,142,.14);color:var(--ke-green-400);font-size:14px;font-family:var(--font-mono)}
+.ke-sd-n{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:999px;background:rgba(62,207,142,.14);color:var(--ke-accent-text);font-size:14px;font-family:var(--font-mono)}
 .ke-sd-seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
-.ke-sd-seg button{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:transparent;color:var(--ke-dark-text);font-weight:600;font-size:13.5px;cursor:pointer}
-.ke-sd-seg button[aria-checked=true]{border-color:var(--ke-green-400);background:rgba(62,207,142,.12);color:#fff}
+.ke-sd-seg button{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 14px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .16);background:transparent;color:var(--ke-dark-text);font-weight:600;font-size:13.5px;cursor:pointer}
+.ke-sd-seg button[aria-checked=true]{border-color:var(--ke-green-400);background:rgba(62,207,142,.12);color:var(--ke-ink-strong)}
 .ke-sd-items{display:grid;gap:6px;margin-top:6px}
-.ke-sd-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.03);color:var(--ke-dark-text);font-size:13.5px}
+.ke-sd-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgb(var(--ke-fg-rgb) / .03);color:var(--ke-dark-text);font-size:13.5px}
 .ke-sd-item small{color:var(--ke-dark-text-muted)}
 .ke-sd-step{display:inline-flex;align-items:center;gap:8px}
-.ke-sd-step button{display:grid;place-items:center;width:28px;height:28px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:transparent;color:#fff;cursor:pointer}
-.ke-sd-step b{min-width:14px;text-align:center;color:#fff}
+.ke-sd-step button{display:grid;place-items:center;width:28px;height:28px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .2);background:transparent;color:var(--ke-ink-strong);cursor:pointer}
+.ke-sd-step b{min-width:14px;text-align:center;color:var(--ke-ink-strong)}
 .ke-sd-range{width:100%;accent-color:var(--ke-green-500)}
 .ke-sd-cards{display:grid;gap:8px;margin-top:12px}
-.ke-sd-cards button{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:transparent;color:var(--ke-dark-text-muted);font-size:13px;cursor:pointer}
-.ke-sd-cards button strong{color:#fff;font-size:14.5px}
+.ke-sd-cards button{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid rgb(var(--ke-fg-rgb) / .14);background:transparent;color:var(--ke-dark-text-muted);font-size:13px;cursor:pointer}
+.ke-sd-cards button strong{color:var(--ke-ink-strong);font-size:14.5px}
 .ke-sd-cards button[aria-checked=true]{border-color:var(--ke-green-400);background:rgba(62,207,142,.1)}
 .ke-sd-cards button:disabled{opacity:.4;cursor:not-allowed}
 .ke-sd-check{display:flex;gap:8px;align-items:flex-start;margin-top:12px;color:var(--ke-dark-text);font-size:13.5px;line-height:1.45}
 .ke-sd-check input{margin-top:3px;accent-color:var(--ke-green-500)}
 .ke-sd-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 @media (max-width:520px){.ke-sd-row{grid-template-columns:1fr}}
-.ke-sd-work{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;padding:0;color:#fff;cursor:pointer}
+.ke-sd-work{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;padding:0;color:var(--ke-ink-strong);cursor:pointer}
 .ke-sd-calc{margin:0;padding-left:18px;display:grid;gap:8px;color:var(--ke-dark-text);font-size:13.5px;line-height:1.55}
-.ke-sd-calc b{color:#fff}
-.ke-sd-warn{margin:0;padding:10px 12px 10px 28px;border-radius:12px;background:rgba(253,184,19,.08);border:1px solid rgba(253,184,19,.3);color:#f6d48a;font-size:13px;display:grid;gap:4px}
+.ke-sd-calc b{color:var(--ke-ink-strong)}
+.ke-sd-warn{margin:0;padding:10px 12px 10px 28px;border-radius:12px;background:rgba(253,184,19,.08);border:1px solid rgba(253,184,19,.3);color:var(--ke-amber-text);font-size:13px;display:grid;gap:4px}
 .ke-sd-loss{display:grid;gap:5px}
 .ke-sd-loss-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 48px;gap:10px;align-items:center;font-size:12.5px;color:var(--ke-dark-text-muted)}
-.ke-sd-loss-bar{position:relative;height:8px;border-radius:999px;background:rgba(255,255,255,.06);overflow:hidden}
+.ke-sd-loss-bar{position:relative;height:8px;border-radius:999px;background:rgb(var(--ke-fg-rgb) / .06);overflow:hidden}
 .ke-sd-loss-bar i{position:absolute;inset:0 auto 0 0;background:var(--ke-green-500);border-radius:999px}
 .ke-sd-loss-bar em{position:absolute;top:0;bottom:0;background:#e88585}
-.ke-sd-loss-row b{color:#f0b4b4;font-weight:600;text-align:right}
+.ke-sd-loss-row b{color:var(--ke-danger-text);font-weight:600;text-align:right}
 @media (max-width:520px){.ke-sd-loss-row{grid-template-columns:1fr 60px;}.ke-sd-loss-bar{display:none}}
 `

@@ -82,9 +82,9 @@ export default function CompatibilityCheck({ catalogId, productName }: { catalog
     } else setResult(d)
   }
 
-  const box: React.CSSProperties = { border: '1px solid var(--color-border)', borderRadius: 20, padding: 24, display: 'grid', gap: 14, background: '#fff' }
+  const box: React.CSSProperties = { border: '1px solid var(--color-border)', borderRadius: 20, padding: 24, display: 'grid', gap: 14, background: 'var(--color-surface)' }
   const muted: React.CSSProperties = { color: 'var(--color-text-muted)', fontSize: 13.5, lineHeight: 1.55, margin: 0 }
-  const field: React.CSSProperties = { height: 42, borderRadius: 10, border: '1px solid var(--color-border-strong, #cfd8d3)', padding: '0 12px', font: 'inherit', fontSize: 14.5, background: '#fff' }
+  const field: React.CSSProperties = { height: 42, borderRadius: 10, border: '1px solid var(--color-border-strong, #cfd8d3)', padding: '0 12px', font: 'inherit', fontSize: 14.5, background: 'var(--color-surface)' }
 
   return (
     <section style={{ maxWidth: 1240, margin: '0 auto', padding: '8px 32px 0' }} aria-labelledby="compat-title">
@@ -97,7 +97,7 @@ export default function CompatibilityCheck({ catalogId, productName }: { catalog
         </div>
         {profile && options.length === 0 ? (
           <p style={muted}>
-            List the things you want to keep running in <Link href="/my-energy" style={{ color: 'var(--ke-green-700)', fontWeight: 600 }}>My Energy</Link> (a few minutes, no account needed), then come back to check this product.
+            List the things you want to keep running in <Link href="/my-energy" style={{ color: 'var(--color-primary-strong)', fontWeight: 600 }}>My Energy</Link> (a few minutes, no account needed), then come back to check this product.
           </p>
         ) : (
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'end' }}>
@@ -119,7 +119,7 @@ export default function CompatibilityCheck({ catalogId, productName }: { catalog
               type="button"
               onClick={check}
               disabled={busy || !key}
-              style={{ height: 42, padding: '0 18px', borderRadius: 999, border: 0, background: 'var(--ke-green-600, #2f7a1f)', color: '#fff', fontWeight: 700, fontSize: 14, cursor: busy ? 'wait' : 'pointer' }}
+              style={{ height: 42, padding: '0 18px', borderRadius: 999, border: 0, background: 'var(--ke-green-600, #2f7a1f)', color: 'var(--color-surface)', fontWeight: 700, fontSize: 14, cursor: busy ? 'wait' : 'pointer' }}
             >
               {busy ? 'Checking…' : 'Check'}
             </button>
@@ -159,7 +159,7 @@ export default function CompatibilityCheck({ catalogId, productName }: { catalog
               <ul style={{ ...muted, paddingLeft: 18 }}>
                 {result.scenario.unresolved.map((u) => (
                   <li key={u.name}>
-                    {u.name}: {u.message} <Link href="/my-energy" style={{ color: 'var(--ke-green-700)', fontWeight: 600 }}>Add it in My Energy</Link>
+                    {u.name}: {u.message} <Link href="/my-energy" style={{ color: 'var(--color-primary-strong)', fontWeight: 600 }}>Add it in My Energy</Link>
                   </li>
                 ))}
               </ul>

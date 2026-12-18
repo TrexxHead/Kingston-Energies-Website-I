@@ -8,6 +8,7 @@ import Topbar from '../_components/Topbar'
 import SignOutButton from '../profile/_components/SignOutButton'
 import ChangePassword from './_components/ChangePassword'
 import DeleteAccount from './_components/DeleteAccount'
+import ThemePicker from '@/components/theme/ThemePicker'
 import { hubScreen, hubCard, hubH3 } from '../_components/ui'
 import { NOTIFICATION_PREF_DEFS } from '@/lib/notificationPrefs'
 
@@ -96,6 +97,15 @@ export default function SettingsPage() {
               )
             })}
           </div>
+        </div>
+
+        {/* Colour mode (audit §23.3) — saved on this device */}
+        <div style={{ ...hubCard, marginBottom: 16 }}>
+          <h3 style={hubH3}>Appearance</h3>
+          <p style={{ fontSize: 12.5, color: 'var(--color-text-muted)', margin: '0 0 12px', lineHeight: 1.6 }}>
+            Default keeps each page as designed. Light, Dark or Match my device apply across the whole site on this device.
+          </p>
+          <ThemePicker semantic />
         </div>
 
         {/* Account & security */}

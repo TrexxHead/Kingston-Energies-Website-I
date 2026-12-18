@@ -187,14 +187,14 @@ export default function DeviceForm({
         <legend style={label}>How it uses power</legend>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {MODEL_OPTIONS.map((o) => (
-            <label key={o.value} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 12px', borderRadius: 999, border: model === o.value ? '1.5px solid var(--ke-green-400)' : '1px solid rgba(255,255,255,.18)', cursor: 'pointer', fontSize: 13 }}>
+            <label key={o.value} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 12px', borderRadius: 999, border: model === o.value ? '1.5px solid var(--ke-green-400)' : '1px solid rgb(var(--ke-fg-rgb) / .18)', cursor: 'pointer', fontSize: 13 }}>
               <input type="radio" name="model" value={o.value} checked={model === o.value} onChange={() => setModel(o.value)} />
               {o.label}
             </label>
           ))}
         </div>
         {help && <p style={{ ...muted, margin: '8px 0 0' }}>{help}</p>}
-        {presetHint && <p role="note" style={{ margin: '8px 0 0', fontSize: 13.5, color: '#f7d58a' }}>{presetHint}</p>}
+        {presetHint && <p role="note" style={{ margin: '8px 0 0', fontSize: 13.5, color: 'var(--ke-amber-text)' }}>{presetHint}</p>}
       </fieldset>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 12 }}>
@@ -256,7 +256,7 @@ export default function DeviceForm({
       </div>
 
       <details style={{ borderTop: '1px solid var(--ke-dark-hairline)', paddingTop: 12 }}>
-        <summary style={{ cursor: 'pointer', color: '#fff', fontSize: 14, fontWeight: 600 }}>More details (optional)</summary>
+        <summary style={{ cursor: 'pointer', color: 'var(--ke-ink-strong)', fontSize: 14, fontWeight: 600 }}>More details (optional)</summary>
         <p style={{ ...muted, margin: '6px 0 10px', fontSize: 12.5 }}>These describe the appliance for planning — they don’t change the energy figures above.</p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 12 }}>
           <div><label htmlFor="dev-brand" style={label}>Make</label><input id="dev-brand" style={input} value={brand} onChange={(e) => setBrand(e.target.value)} /></div>
@@ -279,7 +279,7 @@ export default function DeviceForm({
         </div>
       </details>
 
-      {error && <p role="alert" style={{ color: '#f6a5a5', margin: 0, fontSize: 13.5 }}>{error}</p>}
+      {error && <p role="alert" style={{ color: 'var(--ke-danger-text)', margin: 0, fontSize: 13.5 }}>{error}</p>}
       <div style={{ display: 'flex', gap: 10 }}>
         <Btn type="submit">{initial ? 'Save changes' : 'Add to profile'}</Btn>
         <Btn variant="ghost" onClick={onCancel}>Cancel</Btn>

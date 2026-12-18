@@ -82,7 +82,7 @@ function LoginForm() {
       footer={
         <>
           Don&apos;t have an account?{' '}
-          <Link href="/signup" style={{ color: 'var(--ke-green-400)' }}>
+          <Link href="/signup" style={{ color: 'var(--ke-accent-text)' }}>
             Create one
           </Link>
         </>
@@ -133,7 +133,7 @@ function LoginForm() {
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
             <label style={authLabelStyle}>Password</label>
-            <Link href="/forgot-password" style={{ fontSize: 12.5, color: 'var(--ke-green-400)' }}>
+            <Link href="/forgot-password" style={{ fontSize: 12.5, color: 'var(--ke-accent-text)' }}>
               Forgot password?
             </Link>
           </div>

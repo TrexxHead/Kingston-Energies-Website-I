@@ -51,7 +51,7 @@ export default function AuthShell({ title, subtitle, children, footer }: AuthShe
       <div
         style={{
           position: 'relative',
-          background: 'linear-gradient(155deg, rgba(255,255,255,.06), var(--ke-dark-card))',
+          background: 'linear-gradient(155deg, rgb(var(--ke-fg-rgb) / .06), var(--ke-dark-card))',
           backdropFilter: 'blur(20px)',
           WebkitBackdropFilter: 'blur(20px)',
           border: '1px solid var(--ke-dark-hairline)',

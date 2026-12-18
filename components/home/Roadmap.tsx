@@ -3,7 +3,7 @@ import Reveal from '../../app/_design-system/Reveal'
 const PHASES = [
   {
     dot: 'solid' as const,
-    color: 'var(--ke-green-400)',
+    color: 'var(--ke-accent-text)',
     phase: 'PHASE 01',
     when: 'NOW',
     title: 'Portable power',
@@ -12,7 +12,7 @@ const PHASES = [
   },
   {
     dot: 'hollow' as const,
-    color: 'var(--ke-blue-400)',
+    color: 'var(--ke-info-text)',
     phase: 'PHASE 02',
     when: 'NEXT',
     title: 'Renewable energy',
@@ -21,7 +21,7 @@ const PHASES = [
   },
   {
     dot: 'hollow' as const,
-    color: '#f7941e',
+    color: 'var(--ke-tone-orange)',
     phase: 'PHASE 03',
     when: 'COMING SOON',
     title: 'Smart energy',
@@ -35,7 +35,7 @@ export default function Roadmap() {
     <section id="ke-roadmap" style={{ background: 'var(--ke-dark-bg)', padding: '110px 0', position: 'relative' }}>
       <div style={{ maxWidth: 900, margin: '0 auto', padding: '0 32px' }}>
         <Reveal>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-green-400)' }}>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-accent-text)' }}>
             THE PLAN
           </div>
           <h2
@@ -44,7 +44,7 @@ export default function Roadmap() {
               fontWeight: 800,
               fontSize: 'clamp(32px,5vw,56px)',
               letterSpacing: '-.025em',
-              color: '#fff',
+              color: 'var(--ke-ink-strong)',
               margin: '18px 0 0',
             }}
           >
@@ -64,8 +64,8 @@ export default function Roadmap() {
                   gridTemplateColumns: '200px 1fr',
                   gap: 32,
                   padding: '36px 0',
-                  borderTop: '1px solid rgba(255,255,255,.09)',
-                  borderBottom: p.borderBottom ? '1px solid rgba(255,255,255,.09)' : undefined,
+                  borderTop: '1px solid rgb(var(--ke-fg-rgb) / .09)',
+                  borderBottom: p.borderBottom ? '1px solid rgb(var(--ke-fg-rgb) / .09)' : undefined,
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
@@ -84,12 +84,12 @@ export default function Roadmap() {
                   <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.22em', color: p.color, lineHeight: 1.6 }}>
                     {p.phase}
                     <br />
-                    <span style={{ color: 'rgba(234,242,236,.45)' }}>{p.when}</span>
+                    <span style={{ color: 'rgb(var(--ke-text-rgb) / max(.45, var(--ke-text-min-a)))' }}>{p.when}</span>
                   </div>
                 </div>
                 <div>
-                  <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 26, color: '#fff' }}>{p.title}</div>
-                  <p style={{ fontSize: 15.5, lineHeight: 1.65, color: 'rgba(234,242,236,.62)', margin: '10px 0 0', maxWidth: 480 }}>
+                  <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 26, color: 'var(--ke-ink-strong)' }}>{p.title}</div>
+                  <p style={{ fontSize: 15.5, lineHeight: 1.65, color: 'rgb(var(--ke-text-rgb) / max(.62, var(--ke-text-min-a)))', margin: '10px 0 0', maxWidth: 480 }}>
                     {p.copy}
                   </p>
                 </div>

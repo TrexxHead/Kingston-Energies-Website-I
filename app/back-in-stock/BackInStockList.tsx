@@ -61,19 +61,19 @@ function ProductRow({ product }: { product: Item }) {
       }}
     >
       <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
-        <div style={{ width: 64, height: 64, borderRadius: 12, overflow: 'hidden', flexShrink: 0, background: 'rgba(255,255,255,.05)', position: 'relative' }}>
+        <div style={{ width: 64, height: 64, borderRadius: 12, overflow: 'hidden', flexShrink: 0, background: 'rgb(var(--ke-fg-rgb) / .05)', position: 'relative' }}>
           {product.image && <Image src={product.image} alt={product.name} fill style={{ objectFit: 'cover' }} sizes="64px" />}
         </div>
         <div>
-          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15, color: '#fff' }}>{product.name}</div>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.08em', color: 'rgba(234,242,236,.5)', marginTop: 3 }}>
+          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15, color: 'var(--ke-ink-strong)' }}>{product.name}</div>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.08em', color: 'rgb(var(--ke-text-rgb) / max(.5, var(--ke-text-min-a)))', marginTop: 3 }}>
             {fmt(product.price)}
           </div>
         </div>
       </div>
 
       {sent ? (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, color: 'var(--ke-green-400)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13.5, color: 'var(--ke-accent-text)' }}>
           <Check size={15} /> On the list — we&apos;ll email you.
         </div>
       ) : (
@@ -88,9 +88,9 @@ function ProductRow({ product }: { product: Item }) {
               minWidth: 0,
               padding: '9px 12px',
               borderRadius: 10,
-              border: '1px solid rgba(255,255,255,.14)',
-              background: 'rgba(255,255,255,.04)',
-              color: '#fff',
+              border: '1px solid rgb(var(--ke-fg-rgb) / .14)',
+              background: 'rgb(var(--ke-fg-rgb) / .04)',
+              color: 'var(--ke-ink-strong)',
               fontSize: 13,
             }}
           />
@@ -119,7 +119,7 @@ function ProductRow({ product }: { product: Item }) {
           </button>
         </div>
       )}
-      {error && <p style={{ fontSize: 12, color: '#e17b6b', margin: 0 }}>Couldn&apos;t save that — try again.</p>}
+      {error && <p style={{ fontSize: 12, color: 'var(--ke-danger-text)', margin: 0 }}>Couldn&apos;t save that — try again.</p>}
     </div>
   )
 }

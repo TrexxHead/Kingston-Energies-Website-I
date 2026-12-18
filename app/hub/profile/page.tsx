@@ -7,7 +7,7 @@ import ProfileForm from './_components/ProfileForm'
 import SignOutButton from './_components/SignOutButton'
 
 const cardStyle = {
-  background: '#fff',
+  background: 'var(--color-surface)',
   border: '1px solid var(--color-border)',
   borderRadius: 16,
   padding: 24,

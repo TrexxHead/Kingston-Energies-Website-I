@@ -335,7 +335,7 @@ export default function EnergyMapClient() {
                 fontSize: 14,
                 fontWeight: 600,
                 background: mapKind === t.id ? 'var(--ke-green-400)' : 'transparent',
-                color: mapKind === t.id ? 'var(--ke-dark-bg)' : 'var(--ke-dark-text)',
+                color: mapKind === t.id ? '#0d1714' : 'var(--ke-dark-text)',
               }}
             >
               {t.label}
@@ -345,7 +345,7 @@ export default function EnergyMapClient() {
         <div role="tabpanel" id={`map-panel-${mapKind}`} aria-labelledby={`map-tab-${mapKind}`}>
           {mapKind === 'list' ? (
             <p data-testid="map-list-only" style={{ ...card, ...muted, margin: 0 }}>
-              Showing the list only — no map is loaded, which saves data and works on any phone.{saveData ? ' (Chosen because your browser asked to save data.)' : ''} Every location below has directions and its details. <a href="#list-title" style={{ color: 'var(--ke-green-400)' }}>Go to the list</a>
+              Showing the list only — no map is loaded, which saves data and works on any phone.{saveData ? ' (Chosen because your browser asked to save data.)' : ''} Every location below has directions and its details. <a href="#list-title" style={{ color: 'var(--ke-accent-text)' }}>Go to the list</a>
             </p>
           ) : mapKind === 'kingston' ? (
             <KingstonMap ref={mapView} stations={mapStations} selected={selected} onSelect={setSelected} onShowDetails={showDetails} parish={parish} me={me} onLocate={nearby} />
@@ -360,15 +360,15 @@ export default function EnergyMapClient() {
         <h2 id="coverage-title" style={h2}>What this map covers</h2>
         <p style={{ ...muted, margin: 0 }}>
           {coverage?.verifiedLocations == null ? (
-            <><strong style={{ color: '#fff' }}>Live count unavailable</strong> — the station registry can’t be reached right now.{' '}</>
+            <><strong style={{ color: 'var(--ke-ink-strong)' }}>Live count unavailable</strong> — the station registry can’t be reached right now.{' '}</>
           ) : (
-            <><strong style={{ color: '#fff' }}>{coverage.verifiedLocations}</strong> verified location{coverage.verifiedLocations === 1 ? '' : 's'}.{' '}</>
+            <><strong style={{ color: 'var(--ke-ink-strong)' }}>{coverage.verifiedLocations}</strong> verified location{coverage.verifiedLocations === 1 ? '' : 's'}.{' '}</>
           )}
           {coverage?.verifiedLocations == null ? '' : coverage?.statement ?? ''} {coverage?.lastReviewedAt ? `Last coverage review: ${new Date(coverage.lastReviewedAt).toLocaleDateString('en-JM')}.` : 'Parish coverage reviews have not started yet.'}
         </p>
         {coverage && (
           <details>
-            <summary style={{ cursor: 'pointer', color: 'var(--ke-green-400)', fontWeight: 600, fontSize: 14 }}>Coverage by parish</summary>
+            <summary style={{ cursor: 'pointer', color: 'var(--ke-accent-text)', fontWeight: 600, fontSize: 14 }}>Coverage by parish</summary>
             <ul style={{ ...muted, columns: 2, paddingLeft: 18, marginTop: 8 }}>
               {coverage.parishes.map((p) => (
                 <li key={p.parish}>
@@ -386,16 +386,16 @@ export default function EnergyMapClient() {
         {loading && <p style={muted}>Loading…</p>}
         {degraded && (
           <div role="status" data-testid="map-degraded" style={{ ...card, borderColor: '#f4b942', display: 'grid', gap: 8 }}>
-            <strong style={{ color: '#f4b942' }}>Live station data is unavailable right now</strong>
+            <strong style={{ color: 'var(--ke-amber-text)' }}>Live station data is unavailable right now</strong>
             <p style={{ ...muted, margin: 0 }}>{degraded.note} Every charger is shown as “status unknown” — call ahead or check the operator’s app before you drive there.</p>
-            <button type="button" onClick={() => setReloadKey((k) => k + 1)} style={{ justifySelf: 'start', background: 'none', border: '1px solid var(--ke-green-400)', color: 'var(--ke-green-400)', borderRadius: 999, padding: '6px 14px', fontWeight: 600, cursor: 'pointer' }}>Try again</button>
+            <button type="button" onClick={() => setReloadKey((k) => k + 1)} style={{ justifySelf: 'start', background: 'none', border: '1px solid var(--ke-green-400)', color: 'var(--ke-accent-text)', borderRadius: 999, padding: '6px 14px', fontWeight: 600, cursor: 'pointer' }}>Try again</button>
           </div>
         )}
         {loadError && (
           <div role="alert" data-testid="map-error" style={{ ...card, display: 'grid', gap: 8 }}>
-            <strong style={{ color: '#fff' }}>We couldn’t load charging locations</strong>
+            <strong style={{ color: 'var(--ke-ink-strong)' }}>We couldn’t load charging locations</strong>
             <p style={{ ...muted, margin: 0 }}>This is a problem on our side — it doesn’t mean there are no chargers. Try again in a moment, or use the Google map tab above to search for “EV charging” near you.</p>
-            <button type="button" onClick={() => setReloadKey((k) => k + 1)} style={{ justifySelf: 'start', background: 'none', border: '1px solid var(--ke-green-400)', color: 'var(--ke-green-400)', borderRadius: 999, padding: '6px 14px', fontWeight: 600, cursor: 'pointer' }}>Try again</button>
+            <button type="button" onClick={() => setReloadKey((k) => k + 1)} style={{ justifySelf: 'start', background: 'none', border: '1px solid var(--ke-green-400)', color: 'var(--ke-accent-text)', borderRadius: 999, padding: '6px 14px', fontWeight: 600, cursor: 'pointer' }}>Try again</button>
           </div>
         )}
         {!loading && !loadError && sorted.length === 0 && (
@@ -417,9 +417,9 @@ export default function EnergyMapClient() {
                 {s.access === 'unknown' ? <CircleHelp size={14} aria-hidden /> : s.access !== 'public' && <Lock size={14} aria-hidden />} {ACCESS_LABEL[s.access] ?? s.access}
               </span>
             </div>
-            <p style={{ margin: '10px 0', color: '#fff', fontWeight: 600, fontSize: 14 }}>{s.statusSummary}</p>
+            <p style={{ margin: '10px 0', color: 'var(--ke-ink-strong)', fontWeight: 600, fontSize: 14 }}>{s.statusSummary}</p>
             {vehicle && !s.closed && (
-              <div style={{ display: 'grid', gap: 6, margin: '0 0 12px', padding: '10px 12px', borderRadius: 12, background: 'rgba(255,255,255,.03)' }}>
+              <div style={{ display: 'grid', gap: 6, margin: '0 0 12px', padding: '10px 12px', borderRadius: 12, background: 'rgb(var(--ke-fg-rgb) / .03)' }}>
                 {hasPorts && <FitBadge vehicle={vehicle} groups={s.connectorGroups} />}
                 <ChargeEstimate vehicle={vehicle} groups={s.connectorGroups} price={s.price ?? s.connectorGroups.find((g) => g.price)?.price ?? null} />
               </div>
@@ -427,7 +427,7 @@ export default function EnergyMapClient() {
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 10 }}>
               {s.connectorGroups.map((g, i) => (
                 <li key={g.id ?? i} style={{ display: 'grid', gridTemplateColumns: 'minmax(140px,200px) 1fr', gap: 10 }}>
-                  <span style={{ color: '#fff', fontSize: 13.5 }}>
+                  <span style={{ color: 'var(--ke-ink-strong)', fontSize: 13.5 }}>
                     {g.connectorType} {g.currentType ? `· ${g.currentType}` : ''}
                     <br />
                     <span style={muted}>
@@ -461,21 +461,21 @@ export default function EnergyMapClient() {
               {s.verifiedAt ? ` · verified ${new Date(s.verifiedAt).toLocaleDateString('en-JM')}` : ''}
             </p>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 12 }}>
-              <a href={directionsUrl(s.lat, s.lng)} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--ke-green-400)', fontWeight: 600, fontSize: 14 }}>
+              <a href={directionsUrl(s.lat, s.lng)} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'var(--ke-accent-text)', fontWeight: 600, fontSize: 14 }}>
                 <Navigation size={14} aria-hidden /> Directions
               </a>
               {!s.id.startsWith('fallback-') && (
-                <Link href={`/energy-map/station/${stationSlug(s)}`} style={{ color: 'var(--ke-green-400)', fontWeight: 600, fontSize: 14 }}>
+                <Link href={`/energy-map/station/${stationSlug(s)}`} style={{ color: 'var(--ke-accent-text)', fontWeight: 600, fontSize: 14 }}>
                   Station page
                 </Link>
               )}
               {s.operator?.website && (
-                <a href={s.operator.website} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ke-green-400)', fontWeight: 600, fontSize: 14 }}>
+                <a href={s.operator.website} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ke-accent-text)', fontWeight: 600, fontSize: 14 }}>
                   Operator site
                 </a>
               )}
               {mapKind === 'google' && GOOGLE_EMBED_ONLY && (
-                <button type="button" aria-expanded={embedFor === s.id} onClick={() => setEmbedFor(embedFor === s.id ? null : s.id)} style={{ background: 'none', border: 0, color: 'var(--ke-green-400)', cursor: 'pointer', fontSize: 14, fontWeight: 600, padding: 0 }}>
+                <button type="button" aria-expanded={embedFor === s.id} onClick={() => setEmbedFor(embedFor === s.id ? null : s.id)} style={{ background: 'none', border: 0, color: 'var(--ke-accent-text)', cursor: 'pointer', fontSize: 14, fontWeight: 600, padding: 0 }}>
                   {embedFor === s.id ? 'Hide map' : 'Show map'}
                 </button>
               )}
@@ -511,7 +511,7 @@ export default function EnergyMapClient() {
               <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 8 }}>
                 {p.connectorGroups.map((g, i) => (
                   <li key={i} style={{ display: 'grid', gridTemplateColumns: 'minmax(140px,200px) 1fr', gap: 10 }}>
-                    <span style={{ color: '#fff', fontSize: 13.5 }}>
+                    <span style={{ color: 'var(--ke-ink-strong)', fontSize: 13.5 }}>
                       {g.connectorType}
                       <br />
                       <span style={muted}>{g.maxPowerKw != null ? `up to ${g.maxPowerKw} kW` : 'power unknown'}</span>
@@ -522,7 +522,7 @@ export default function EnergyMapClient() {
                 {p.connectorGroups.length === 0 && <li style={muted}>No connector details returned.</li>}
               </ul>
               <div style={{ display: 'flex', gap: 12, marginTop: 10, alignItems: 'center' }}>
-                <a href={p.googleMapsUri ?? directionsUrl(p.lat, p.lng)} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ke-green-400)', fontWeight: 600, fontSize: 14 }}>
+                <a href={p.googleMapsUri ?? directionsUrl(p.lat, p.lng)} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ke-accent-text)', fontWeight: 600, fontSize: 14 }}>
                   Open in Google Maps
                 </a>
                 <span style={{ ...muted, fontSize: 12 }}>Data: Google Maps</span>

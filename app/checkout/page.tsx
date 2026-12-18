@@ -242,7 +242,7 @@ function CheckoutInner() {
   return (
     <CommerceShell>
       <section style={{ maxWidth: 720, margin: '0 auto', padding: '56px 32px 96px' }}>
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-green-600)' }}>SECURE&nbsp;CHECKOUT</div>
+        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--color-primary)' }}>SECURE&nbsp;CHECKOUT</div>
         <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(32px,5vw,44px)', letterSpacing: '-.025em', lineHeight: 1, color: 'var(--color-text)', margin: '14px 0 0' }}>
           {HEADLINES[step]}
         </h1>
@@ -259,20 +259,20 @@ function CheckoutInner() {
           const discounts = bulkDiscount + discount + firstOrderDiscountAmt + pointsDiscount
           const total = Math.max(0, subtotal - discounts) + fee
           return (
-            <div data-testid="running-total" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 18px', justifyContent: 'space-between', marginTop: 18, padding: '12px 16px', borderRadius: 14, background: 'var(--ke-green-50)', fontSize: 13.5, color: 'var(--color-text-muted)' }}>
+            <div data-testid="running-total" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 18px', justifyContent: 'space-between', marginTop: 18, padding: '12px 16px', borderRadius: 14, background: 'var(--color-primary-soft)', fontSize: 13.5, color: 'var(--color-text-muted)' }}>
               <span>Items {fmt(subtotal)}{discounts > 0 && <> · Savings −{fmt(discounts)}</>} · {deliveryMethod === 'pickup' ? 'Pickup free' : `Delivery ${fee === 0 ? 'free' : fmt(fee)}`}</span>
               <strong style={{ color: 'var(--color-text)' }}>Total {fmt(total)}</strong>
             </div>
           )
         })()}
 
-        <div style={{ background: '#fff', border: '1px solid var(--color-border)', borderRadius: 22, padding: 30, marginTop: 22, boxShadow: 'var(--shadow-md)' }}>
+        <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 22, padding: 30, marginTop: 22, boxShadow: 'var(--shadow-md)' }}>
           {step === 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
               {sessionStatus === 'unauthenticated' && (
-                <div data-testid="co-guest" style={{ display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', padding: '12px 14px', borderRadius: 12, background: 'var(--ke-green-50)', border: '1px solid var(--color-border)', fontSize: 13.5 }}>
+                <div data-testid="co-guest" style={{ display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', padding: '12px 14px', borderRadius: 12, background: 'var(--color-primary-soft)', border: '1px solid var(--color-border)', fontSize: 13.5 }}>
                   <span><strong>Checking out as a guest</strong> — no account needed. You can track the order with its number.</span>
-                  <a href="/login?callbackUrl=%2Fcheckout" style={{ color: 'var(--ke-green-700)', fontWeight: 600 }}>Sign in for saved addresses and points</a>
+                  <a href="/login?callbackUrl=%2Fcheckout" style={{ color: 'var(--color-primary-strong)', fontWeight: 600 }}>Sign in for saved addresses and points</a>
                 </div>
               )}
               <Field label="Full name *"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" style={inputStyle} /></Field>
@@ -309,7 +309,7 @@ function CheckoutInner() {
                 {deliveryMethod !== 'pickup' && (() => {
                   const left = freeDeliveryRemaining(subtotal)
                   return (
-                    <p data-testid="free-delivery" style={{ fontSize: 12.5, color: left === 0 ? 'var(--ke-green-700)' : 'var(--color-text-muted)', marginTop: 8 }}>
+                    <p data-testid="free-delivery" style={{ fontSize: 12.5, color: left === 0 ? 'var(--color-primary-strong)' : 'var(--color-text-muted)', marginTop: 8 }}>
                       {left === 0 ? 'Your order qualifies for free standard delivery.' : `Add ${fmt(left)} more for free standard delivery.`}
                     </p>
                   )
@@ -318,7 +318,7 @@ function CheckoutInner() {
                   {deliveryMethod === 'pickup' ? collectionNote('pickup', parish) : <>Estimated arrival: <strong>{estimatedArrival(deliveryMethod, parish)}</strong> (business days; holidays can add a day). {collectionNote(deliveryMethod, parish)}</>}
                 </p>
                 <p style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 8 }}>
-                  Full breakdown by parish: <a href="/legal/delivery" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ke-green-700)' }}>delivery rate sheet</a>.
+                  Full breakdown by parish: <a href="/legal/delivery" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--color-primary-strong)' }}>delivery rate sheet</a>.
                 </p>
               </div>
 
@@ -372,7 +372,7 @@ function CheckoutInner() {
                     const sel = payment === i
                     return (
                       <button type="button" key={m.id} onClick={() => setPayment(i)} aria-pressed={sel}
-                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, width: '100%', padding: '14px 16px', borderRadius: 12, cursor: 'pointer', background: sel ? 'var(--color-primary-soft)' : '#fff', border: `1.5px solid ${sel ? 'var(--color-primary)' : 'var(--color-border)'}` }}>
+                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, width: '100%', padding: '14px 16px', borderRadius: 12, cursor: 'pointer', background: sel ? 'var(--color-primary-soft)' : 'var(--color-surface)', border: `1.5px solid ${sel ? 'var(--color-primary)' : 'var(--color-border)'}` }}>
                         <span style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                           <span style={{ width: 18, height: 18, borderRadius: '50%', flexShrink: 0, border: `2px solid ${sel ? 'var(--color-primary)' : 'var(--color-border-strong)'}`, background: sel ? 'radial-gradient(circle, var(--color-primary) 0 4px, transparent 5px)' : 'transparent' }} />
                           <span style={{ textAlign: 'left' }}>
@@ -500,7 +500,7 @@ function SummaryLine({ icon, text, onEdit, editLabel }: { icon: React.ReactNode;
       {icon}
       <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{text}</span>
       {onEdit && (
-        <button type="button" onClick={onEdit} aria-label={editLabel} style={{ background: 'none', border: 0, padding: '10px 4px', margin: '-10px 0', color: 'var(--ke-green-700)', fontWeight: 600, fontSize: 13, cursor: 'pointer', textDecoration: 'underline' }}>
+        <button type="button" onClick={onEdit} aria-label={editLabel} style={{ background: 'none', border: 0, padding: '10px 4px', margin: '-10px 0', color: 'var(--color-primary-strong)', fontWeight: 600, fontSize: 13, cursor: 'pointer', textDecoration: 'underline' }}>
           Edit
         </button>
       )}
@@ -527,5 +527,5 @@ function PayBadge({ id }: { id: string }) {
   if (id === 'bank') {
     return <span style={{ ...base, background: 'var(--ke-blue-50, #eaf2fb)', color: 'var(--ke-blue-600, #2b6cb0)' }}>BANK</span>
   }
-  return <span style={{ ...base, background: 'var(--ke-green-50)', color: 'var(--ke-green-700)' }}>CASH</span>
+  return <span style={{ ...base, background: 'var(--color-primary-soft)', color: 'var(--color-primary-strong)' }}>CASH</span>
 }

@@ -87,7 +87,7 @@ export default function StormWatch() {
         </div>
       )}
       {state.kind === 'ok' && state.storms.length === 0 && (
-        <p style={{ margin: 0, color: '#fff', fontSize: 16 }}>
+        <p style={{ margin: 0, color: 'var(--ke-ink-strong)', fontSize: 16 }}>
           The National Hurricane Center lists <strong>no active tropical storms or hurricanes</strong> in the Atlantic right now.
           <span style={{ ...muted, display: 'block', marginTop: 6 }}>This list doesn’t include disturbances that haven’t developed yet — NHC’s tropical weather outlook covers those.</span>
         </p>

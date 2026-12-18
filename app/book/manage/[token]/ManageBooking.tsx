@@ -60,7 +60,7 @@ export default function ManageBooking({ token }: { token: string }) {
     load()
   }
 
-  if (err) return <p role="alert" style={{ ...card, color: '#fff', margin: 0 }} data-testid="bm-error">{err} If you need help, call or WhatsApp us.</p>
+  if (err) return <p role="alert" style={{ ...card, color: 'var(--ke-ink-strong)', margin: 0 }} data-testid="bm-error">{err} If you need help, call or WhatsApp us.</p>
   if (!data) return <p style={muted}>Loading your booking…</p>
   const b = data.booking
   const day = data.days.find((d) => d.date === date)
@@ -70,10 +70,10 @@ export default function ManageBooking({ token }: { token: string }) {
       <style>{CSS}</style>
       <section style={{ ...card, display: 'grid', gap: 8 }}>
         <h2 style={h2}>{b.serviceName}</h2>
-        <p style={{ margin: 0, color: '#fff', fontSize: 17 }} data-testid="bm-when">{dayLabel(b.date, true)}, {WINDOW_LABEL[b.window].toLowerCase()}</p>
+        <p style={{ margin: 0, color: 'var(--ke-ink-strong)', fontSize: 17 }} data-testid="bm-when">{dayLabel(b.date, true)}, {WINDOW_LABEL[b.window].toLowerCase()}</p>
         <p style={{ ...muted, margin: 0 }}>Reference {b.bookingNo} · <span data-testid="bm-status">{STATUS[b.status] ?? b.status}</span></p>
         {b.depositAmount > 0 && <p style={{ ...muted, margin: 0 }}>Deposit J${b.depositAmount.toLocaleString('en-JM')} — {b.depositStatus === 'paid' ? 'paid' : b.depositStatus === 'refunded' ? 'refunded' : 'not yet paid'}.</p>}
-        {note && <p role="status" style={{ margin: 0, color: 'var(--ke-green-400)', fontWeight: 600 }} data-testid="bm-note">{note}</p>}
+        {note && <p role="status" style={{ margin: 0, color: 'var(--ke-accent-text)', fontWeight: 600 }} data-testid="bm-note">{note}</p>}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
           {b.status !== 'cancelled' && (
             <a className="ke-bm-link" href={`/api/bookings/manage/${token}?format=ics`} data-testid="bm-ics">
@@ -152,8 +152,8 @@ export default function ManageBooking({ token }: { token: string }) {
 
 const CSS = `
 .ke-bm-days{display:flex;flex-wrap:wrap;gap:8px}
-.ke-bm-day{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:transparent;color:#fff;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+.ke-bm-day{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .16);background:transparent;color:var(--ke-ink-strong);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
 .ke-bm-day.is-on{background:var(--ke-green-500);border-color:var(--ke-green-500);color:#0d1714}
 .ke-bm-day:disabled{opacity:.45;cursor:not-allowed}
-.ke-bm-link{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(255,255,255,.2);color:#fff;text-decoration:none;font-weight:600;font-size:14px}
+.ke-bm-link{display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .2);color:var(--ke-ink-strong);text-decoration:none;font-weight:600;font-size:14px}
 `

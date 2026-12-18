@@ -278,7 +278,7 @@ export default function VehicleForm({ initial, onSave, onCancel }: { initial: Ve
               </div>
             )}
             {plugsIn(v.powertrain) && (ownBad('batteryHealthPct', 30, 100) || ownBad('reservePct', 0, 50) || ownBad('comparePetrolLPer100km', 1, 40, true)) && (
-              <p role="status" style={{ ...muted, fontSize: 12.5, margin: '-4px 0 0', color: '#f6c38a' }}>
+              <p role="status" style={{ ...muted, fontSize: 12.5, margin: '-4px 0 0', color: 'var(--ke-amber-text)' }}>
                 Not saved until it’s in range: battery health 30–100%, reserve 0–50%, petrol use 1–40 L per 100 km.
               </p>
             )}
@@ -289,7 +289,7 @@ export default function VehicleForm({ initial, onSave, onCancel }: { initial: Ve
               <input type="checkbox" checked={v.primary} onChange={(e) => set({ primary: e.target.checked })} /> This is my main vehicle (tools use it by default)
             </label>
 
-            {error && <p role="alert" style={{ ...muted, color: '#f6a5a5', margin: 0 }}>{error}</p>}
+            {error && <p role="alert" style={{ ...muted, color: 'var(--ke-danger-text)', margin: 0 }}>{error}</p>}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <Btn onClick={submit}>Save to my garage</Btn>
               {!initial && (
@@ -441,9 +441,9 @@ function Finder({ powertrain, onFound, onManual, onBack }: { powertrain: Powertr
       )}
       {busy && <p role="status" style={{ ...muted, margin: 0 }}>Looking it up…</p>}
       {msg && (
-        <p role="alert" style={{ ...muted, color: '#f6c66b', margin: 0 }}>
+        <p role="alert" style={{ ...muted, color: 'var(--ke-amber-text)', margin: 0 }}>
           {msg}{' '}
-          <button type="button" onClick={onManual} style={{ background: 'none', border: 0, color: 'var(--ke-green-400)', cursor: 'pointer', padding: 0, fontWeight: 600 }}>
+          <button type="button" onClick={onManual} style={{ background: 'none', border: 0, color: 'var(--ke-accent-text)', cursor: 'pointer', padding: 0, fontWeight: 600 }}>
             Enter it myself →
           </button>
         </p>
@@ -473,27 +473,27 @@ function Select({ id, label: l, items, value, onChange, disabled }: { id: string
 
 const CSS = `
 .ke-vf-steps{display:flex;gap:12px;list-style:none;margin:0;padding:0;font-size:12.5px;color:var(--ke-dark-text-muted)}
-.ke-vf-steps li[aria-current="step"]{color:var(--ke-green-400);font-weight:600}
+.ke-vf-steps li[aria-current="step"]{color:var(--ke-accent-text);font-weight:600}
 .ke-vf-types{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.ke-vf-types button{display:grid;gap:8px;justify-items:start;text-align:left;padding:18px;border-radius:16px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03);color:var(--ke-dark-text);cursor:pointer}
+.ke-vf-types button{display:grid;gap:8px;justify-items:start;text-align:left;padding:18px;border-radius:16px;border:1px solid rgb(var(--ke-fg-rgb) / .14);background:rgb(var(--ke-fg-rgb) / .03);color:var(--ke-dark-text);cursor:pointer}
 .ke-vf-types button:hover,.ke-vf-types button[aria-checked="true"]{border-color:var(--ke-green-400);background:rgba(62,207,142,.08)}
-.ke-vf-types svg{color:var(--ke-green-400)}
-.ke-vf-types strong{font-size:16px;color:#fff;font-family:var(--font-display)}
+.ke-vf-types svg{color:var(--ke-accent-text)}
+.ke-vf-types strong{font-size:16px;color:var(--ke-ink-strong);font-family:var(--font-display)}
 .ke-vf-types span{font-size:13px;color:var(--ke-dark-text-muted);line-height:1.45}
 .ke-vf-modes{display:flex;gap:8px;flex-wrap:wrap}
-.ke-vf-modes button{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:transparent;color:var(--ke-dark-text);cursor:pointer;font-size:14px}
+.ke-vf-modes button{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .16);background:transparent;color:var(--ke-dark-text);cursor:pointer;font-size:14px}
 .ke-vf-modes button[aria-selected="true"]{border-color:var(--ke-green-400);background:rgba(62,207,142,.1)}
 .ke-vf-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
 .ke-vf-preview{position:sticky;top:84px;display:grid;gap:8px;border-radius:18px;border:1px solid var(--ke-dark-hairline);background:radial-gradient(110% 80% at 50% 95%,rgba(62,207,142,.14),transparent 55%),#101614;padding-bottom:12px}
 .ke-vf-paint{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;padding:0 12px}
-.ke-vf-paint button{width:24px;height:24px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0}
+.ke-vf-paint button{width:24px;height:24px;border-radius:50%;border:2px solid rgb(var(--ke-fg-rgb) / .25);cursor:pointer;padding:0}
 .ke-vf-paint button[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 2px var(--ke-green-400)}
-.ke-vf-custom{width:24px;height:24px;border-radius:50%;overflow:hidden;border:2px dashed rgba(255,255,255,.4);position:relative;cursor:pointer}
+.ke-vf-custom{width:24px;height:24px;border-radius:50%;overflow:hidden;border:2px dashed rgb(var(--ke-fg-rgb) / .4);position:relative;cursor:pointer}
 .ke-vf-custom input{position:absolute;inset:-6px;width:40px;height:40px;border:0;padding:0;cursor:pointer;opacity:.9}
 .ke-vf-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ke-vf-row4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.ke-vf-specs{border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:12px 14px 14px;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.ke-vf-specs legend{padding:0 6px;font-family:var(--font-display);font-weight:600;font-size:13px;color:#fff}
+.ke-vf-specs{border:1px solid rgb(var(--ke-fg-rgb) / .1);border-radius:14px;padding:12px 14px 14px;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ke-vf-specs legend{padding:0 6px;font-family:var(--font-display);font-weight:600;font-size:13px;color:var(--ke-ink-strong)}
 .ke-vf-specs legend span{font-weight:400;color:var(--ke-dark-text-muted)}
 .ke-vf-basis{display:block;margin-top:4px;font-size:11.5px;color:var(--ke-dark-text-muted)}
 @media (max-width:860px){.ke-vf-grid{grid-template-columns:1fr}.ke-vf-preview{position:static}.ke-vf-types,.ke-vf-row4{grid-template-columns:1fr 1fr}}

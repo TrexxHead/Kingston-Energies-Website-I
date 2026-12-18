@@ -103,10 +103,10 @@ export default function ProductChapter({
   const opacities = [zone(seg, 0), zone(seg, 1), zone(seg, 2)]
 
   return (
-    <section id="ke-product" style={{ background: '#fbfdfb', color: 'var(--color-text)' }}>
+    <section id="ke-product" style={{ background: 'var(--color-page)', color: 'var(--color-text)' }}>
       <div style={{ maxWidth: 1240, margin: '0 auto', padding: '110px 32px 0', textAlign: 'center' }}>
         <Reveal>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-green-600)' }}>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--color-primary)' }}>
             01: THE FLAGSHIP
           </div>
           <h2
@@ -267,14 +267,14 @@ export default function ProductChapter({
                   height: 22,
                   padding: '2px 10px',
                   borderRadius: 999,
-                  background: inStock ? 'var(--ke-green-50)' : 'rgba(247,148,30,.14)',
-                  color: inStock ? 'var(--ke-green-700)' : '#f7941e',
+                  background: inStock ? 'var(--color-primary-soft)' : 'rgba(247,148,30,.14)',
+                  color: inStock ? 'var(--color-primary-strong)' : '#f7941e',
                   fontFamily: 'var(--font-display)',
                   fontWeight: 600,
                   fontSize: 11,
                 }}
               >
-                <span style={{ width: 6, height: 6, borderRadius: '50%', background: inStock ? 'var(--ke-green-700)' : '#f7941e' }} />
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: inStock ? 'var(--color-primary-strong)' : '#f7941e' }} />
                 {inStock ? 'In stock' : 'Sold out'}
               </span>
             </div>
@@ -306,7 +306,7 @@ export default function ProductChapter({
                 padding: '0 26px',
                 borderRadius: 999,
                 background: 'var(--color-primary)',
-                color: '#fff',
+                color: 'var(--color-primary-contrast)',
                 fontFamily: 'var(--font-display)',
                 fontWeight: 600,
                 fontSize: 15,

@@ -46,16 +46,16 @@ export default function GoalStart({ onPick, compact = false }: { onPick: (g: MyE
           const href = GOAL_LINK[id]
           const inner = (
             <>
-              <span style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#fff', fontWeight: 600, fontSize: 15 }}>
+              <span style={{ display: 'flex', alignItems: 'center', gap: 8, color: 'var(--ke-ink-strong)', fontWeight: 600, fontSize: 15 }}>
                 <Icon size={17} aria-hidden color="var(--ke-green-400)" /> {label}
               </span>
               <span style={{ ...muted, fontSize: 13 }}>{first}</span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--ke-green-400)', fontSize: 13, fontWeight: 600 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--ke-accent-text)', fontSize: 13, fontWeight: 600 }}>
                 Start <ArrowRight size={13} aria-hidden />
               </span>
             </>
           )
-          const style: React.CSSProperties = { display: 'grid', gap: 6, textAlign: 'left', padding: '14px 16px', borderRadius: 14, border: '1px solid var(--ke-dark-hairline)', background: 'rgba(255,255,255,.03)', cursor: 'pointer', textDecoration: 'none', font: 'inherit' }
+          const style: React.CSSProperties = { display: 'grid', gap: 6, textAlign: 'left', padding: '14px 16px', borderRadius: 14, border: '1px solid var(--ke-dark-hairline)', background: 'rgb(var(--ke-fg-rgb) / .03)', cursor: 'pointer', textDecoration: 'none', font: 'inherit' }
           return href ? (
             <Link key={id} href={href} style={style} onClick={() => onPick(id)} data-testid={`goal-${id}`}>{inner}</Link>
           ) : (
@@ -76,7 +76,7 @@ export function GoalNext({ goal, hasDevices, onQuickAdd, onDismiss }: { goal: My
       {goal === 'outage' ? (
         <ol style={{ ...muted, margin: 0, paddingLeft: 18, display: 'grid', gap: 8 }}>
           <li>
-            <strong style={{ color: '#fff' }}>What must keep running?</strong> {hasDevices ? 'Your list is below — tick what belongs in the outage scenario.' : 'Start with the usual essentials (typical figures, marked “Assumed” until you check the labels):'}
+            <strong style={{ color: 'var(--ke-ink-strong)' }}>What must keep running?</strong> {hasDevices ? 'Your list is below — tick what belongs in the outage scenario.' : 'Start with the usual essentials (typical figures, marked “Assumed” until you check the labels):'}
             {!hasDevices && (
               <div style={{ marginTop: 8 }}>
                 <Btn onClick={() => onQuickAdd(['fridge', 'router', 'lights', 'fan', 'charging'])}>Add fridge, Wi-Fi, lights, a fan and phone charging</Btn>
@@ -84,13 +84,13 @@ export function GoalNext({ goal, hasDevices, onQuickAdd, onDismiss }: { goal: My
             )}
           </li>
           <li>
-            <strong style={{ color: '#fff' }}>What will power it?</strong> <Link href="/storm-ready#backup-runtime" style={{ color: 'var(--ke-green-400)' }}>Enter your battery or power station</Link> — or <Link href="/find-my-power" style={{ color: 'var(--ke-green-400)' }}>find one that fits</Link>.
+            <strong style={{ color: 'var(--ke-ink-strong)' }}>What will power it?</strong> <Link href="/storm-ready#backup-runtime" style={{ color: 'var(--ke-accent-text)' }}>Enter your battery or power station</Link> — or <Link href="/find-my-power" style={{ color: 'var(--ke-accent-text)' }}>find one that fits</Link>.
           </li>
         </ol>
       ) : (
         <ol style={{ ...muted, margin: 0, paddingLeft: 18, display: 'grid', gap: 8 }}>
-          <li><strong style={{ color: '#fff' }}>Save a bill</strong> in the <Link href="/bill-explainer" style={{ color: 'var(--ke-green-400)' }}>Bill Explainer</Link> — the photo reader fills it in.</li>
-          <li><strong style={{ color: '#fff' }}>Add your biggest appliances</strong> below (air conditioner, water heater, fridge, pump). The overview then shows how much of the bill they explain.</li>
+          <li><strong style={{ color: 'var(--ke-ink-strong)' }}>Save a bill</strong> in the <Link href="/bill-explainer" style={{ color: 'var(--ke-accent-text)' }}>Bill Explainer</Link> — the photo reader fills it in.</li>
+          <li><strong style={{ color: 'var(--ke-ink-strong)' }}>Add your biggest appliances</strong> below (air conditioner, water heater, fridge, pump). The overview then shows how much of the bill they explain.</li>
         </ol>
       )}
       <div><Btn variant="ghost" onClick={onDismiss}>Hide this</Btn></div>

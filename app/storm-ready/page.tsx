@@ -32,11 +32,11 @@ export default async function StormReadyPage() {
       <Navbar />
       <main style={{ paddingTop: 64 }}>
         <section style={{ maxWidth: 1100, margin: '0 auto', padding: '72px 20px 28px' }}>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-green-400)' }}>STORM READY</div>
-          <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(34px,6vw,56px)', lineHeight: 1.04, letterSpacing: '-.03em', color: '#fff', margin: '16px 0 0' }}>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-accent-text)' }}>STORM READY</div>
+          <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(34px,6vw,56px)', lineHeight: 1.04, letterSpacing: '-.03em', color: 'var(--ke-ink-strong)', margin: '16px 0 0' }}>
             Ready before the lights go out
           </h1>
-          <p style={{ fontSize: 17, lineHeight: 1.65, color: 'rgba(234,242,236,.72)', margin: '18px 0 0', maxWidth: 680 }}>
+          <p style={{ fontSize: 17, lineHeight: 1.65, color: 'rgb(var(--ke-text-rgb) / .72)', margin: '18px 0 0', maxWidth: 680 }}>
             What’s out in the Atlantic, where the shelters are, how long your backup power will last, and what to charge before the storm. For watches and warnings, always follow the Meteorological Service and ODPEM.
           </p>
         </section>
@@ -48,7 +48,7 @@ export default async function StormReadyPage() {
           <div className="ke-sr-two">
             <StormChecklist items={content.checklist} />
             <section className="ke-sr-safety" aria-labelledby="sf-title">
-              <h2 id="sf-title" style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 20, color: '#fff', margin: 0 }}>
+              <h2 id="sf-title" style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 20, color: 'var(--ke-ink-strong)', margin: 0 }}>
                 Electrical safety
               </h2>
               {SAFETY.map((g) => (

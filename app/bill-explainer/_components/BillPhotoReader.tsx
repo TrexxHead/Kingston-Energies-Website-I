@@ -74,7 +74,7 @@ export default function BillPhotoReader({ onRead }: { onRead: (r: BillReading, c
       />
       <p style={{ ...muted, fontSize: 12, margin: 0 }}>The file is sent to our AI provider (Anthropic) to read the numbers and isn’t stored by us. You check every figure before anything is worked out.</p>
       {msg && (
-        <p role="alert" style={{ ...muted, color: '#f6a5a5', margin: 0 }}>
+        <p role="alert" style={{ ...muted, color: 'var(--ke-danger-text)', margin: 0 }}>
           {msg}
         </p>
       )}

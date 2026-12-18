@@ -26,7 +26,7 @@ export const authSubmitStyle: CSSProperties = {
   border: 'none',
   borderRadius: 999,
   background: 'var(--color-primary)',
-  color: '#fff',
+  color: 'var(--color-primary-contrast)',
   fontFamily: 'var(--font-display)',
   fontWeight: 600,
   fontSize: 14,

@@ -36,7 +36,7 @@ export default function ProofOfPaymentUpload({ orderId, initiallyUploaded }: { o
   }
 
   return (
-    <div style={{ background: '#fff', border: '1px solid var(--color-border)', borderRadius: 16, padding: 20 }}>
+    <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 16, padding: 20 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
         <UploadCloud size={18} color="var(--ke-green-600)" />
         <h3 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14.5, margin: 0 }}>Proof of payment</h3>
@@ -47,7 +47,7 @@ export default function ProofOfPaymentUpload({ orderId, initiallyUploaded }: { o
       </p>
 
       {uploaded && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--ke-green-700)', marginBottom: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--color-primary-strong)', marginBottom: 12 }}>
           <CheckCircle2 size={16} />
           Received: we'll confirm once it's checked.
         </div>
@@ -70,7 +70,7 @@ export default function ProofOfPaymentUpload({ orderId, initiallyUploaded }: { o
             borderRadius: 999,
             border: 'none',
             background: 'var(--color-primary)',
-            color: '#fff',
+            color: 'var(--color-primary-contrast)',
             fontFamily: 'var(--font-display)',
             fontWeight: 600,
             fontSize: 13,
@@ -86,7 +86,7 @@ export default function ProofOfPaymentUpload({ orderId, initiallyUploaded }: { o
 
       <p style={{ fontSize: 11.5, color: 'var(--color-text-subtle)', marginTop: 14 }}>
         No account? Email your proof of payment to{' '}
-        <a href="mailto:kingstonenergygroup@outlook.com" style={{ color: 'var(--ke-green-700)' }}>kingstonenergygroup@outlook.com</a>{' '}
+        <a href="mailto:kingstonenergygroup@outlook.com" style={{ color: 'var(--color-primary-strong)' }}>kingstonenergygroup@outlook.com</a>{' '}
         with your order number in the subject.
       </p>
     </div>

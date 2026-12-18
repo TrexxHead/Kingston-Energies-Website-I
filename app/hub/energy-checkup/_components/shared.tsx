@@ -39,8 +39,8 @@ export function PillGroup({
                 whiteSpace: 'nowrap',
                 cursor: 'pointer',
                 border: selected ? '1.5px solid var(--ke-green-500)' : '1.5px solid var(--color-border)',
-                background: selected ? 'var(--ke-green-50)' : '#fff',
-                color: selected ? 'var(--ke-green-700)' : 'var(--color-text-muted)',
+                background: selected ? 'var(--color-primary-soft)' : '#fff',
+                color: selected ? 'var(--color-primary-strong)' : 'var(--color-text-muted)',
               }}
             >
               {o.label}
@@ -70,7 +70,7 @@ export function Stepper({
     height: 26,
     borderRadius: '50%',
     border: '1px solid var(--color-border)',
-    background: '#fff',
+    background: 'var(--color-surface)',
     fontFamily: 'var(--font-display)',
     fontWeight: 700,
     fontSize: 14,
@@ -94,7 +94,7 @@ export function Stepper({
 }
 
 export const wizardCard: CSSProperties = {
-  background: '#fff',
+  background: 'var(--color-surface)',
   border: '1px solid var(--color-border)',
   borderRadius: 20,
   padding: 26,

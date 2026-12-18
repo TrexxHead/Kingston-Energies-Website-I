@@ -71,7 +71,7 @@ export default function ScenariosPage() {
                 <div key={s.label}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 6 }}>
                     <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5 }}>{s.label}</span>
-                    <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 18, color: 'var(--ke-green-700)' }}>
+                    <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 18, color: 'var(--color-primary-strong)' }}>
                       {s.runtimeHours === null ? '—' : `${s.runtimeHours.toFixed(1)}h`}
                     </span>
                   </div>

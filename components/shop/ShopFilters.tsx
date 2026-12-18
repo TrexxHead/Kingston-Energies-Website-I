@@ -44,8 +44,8 @@ export default function ShopFilters({ options, value, onChange }: { options: Fac
               style={{
                 padding: '6px 12px', borderRadius: 999, cursor: 'pointer', fontSize: 12.5, fontFamily: 'var(--font-body)',
                 border: `1.5px solid ${c.on ? 'var(--ke-green-600)' : 'var(--color-border)'}`,
-                background: c.on ? 'var(--ke-green-50)' : 'var(--color-surface)',
-                color: c.on ? 'var(--ke-green-700)' : 'var(--color-text)', fontWeight: c.on ? 600 : 400,
+                background: c.on ? 'var(--color-primary-soft)' : 'var(--color-surface)',
+                color: c.on ? 'var(--color-primary-strong)' : 'var(--color-text)', fontWeight: c.on ? 600 : 400,
               }}
             >
               {c.label}

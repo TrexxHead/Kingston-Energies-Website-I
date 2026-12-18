@@ -14,7 +14,7 @@ const STATUS_META: Record<string, { label: string; bg: string; fg: string }> = {
   PENDING: { label: 'Processing', bg: 'var(--ke-sun-50)', fg: 'var(--ke-sun-500)' },
   PACKED: { label: 'Packed', bg: 'var(--ke-blue-50)', fg: 'var(--ke-blue-600)' },
   OUT: { label: 'Out for delivery', bg: 'var(--ke-blue-50)', fg: 'var(--ke-blue-600)' },
-  DONE: { label: 'Delivered', bg: 'var(--ke-green-50)', fg: 'var(--ke-green-700)' },
+  DONE: { label: 'Delivered', bg: 'var(--color-primary-soft)', fg: 'var(--color-primary-strong)' },
   CANCELLED: { label: 'Cancelled', bg: 'var(--ke-gray-100)', fg: 'var(--ke-gray-600)' },
 }
 
@@ -33,7 +33,7 @@ export default async function HubOrderDetailPage({ params }: { params: Promise<{
     <>
       <Topbar title={order.orderNo} subtitle="Order details" />
       <div className="ke-screen" style={{ padding: 32, maxWidth: 640 }}>
-        <div style={{ background: '#fff', border: '1px solid var(--color-border)', borderRadius: 16, padding: 24 }}>
+        <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 16, padding: 24 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 18 }}>{order.orderNo}</span>
@@ -97,7 +97,7 @@ export default async function HubOrderDetailPage({ params }: { params: Promise<{
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, marginTop: 10 }}>
             <span style={{ color: 'var(--color-text-muted)' }}>Payment status</span>
-            <span style={{ fontWeight: 600, color: order.paid ? 'var(--ke-green-700)' : 'var(--ke-sun-500)' }}>{order.paid ? 'Paid' : 'Awaiting confirmation'}</span>
+            <span style={{ fontWeight: 600, color: order.paid ? 'var(--color-primary-strong)' : 'var(--ke-sun-500)' }}>{order.paid ? 'Paid' : 'Awaiting confirmation'}</span>
           </div>
 
           {order.paymentMethod && (
@@ -115,14 +115,14 @@ export default async function HubOrderDetailPage({ params }: { params: Promise<{
           )}
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--color-border)', flexWrap: 'wrap' }}>
-            <a href={`/track?no=${encodeURIComponent(order.orderNo)}`} style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.14em', color: 'var(--ke-green-700)' }}>
+            <a href={`/track?no=${encodeURIComponent(order.orderNo)}`} style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.14em', color: 'var(--color-primary-strong)' }}>
               TRACK DELIVERY →
             </a>
             <a
               href={`/api/orders/${order.id}/invoice`}
               target="_blank"
               rel="noopener noreferrer"
-              style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, color: 'var(--ke-green-700)', textDecoration: 'none' }}
+              style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, color: 'var(--color-primary-strong)', textDecoration: 'none' }}
             >
               Download invoice
             </a>

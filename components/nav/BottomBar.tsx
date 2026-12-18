@@ -52,9 +52,9 @@ const CSS = `
 @media (max-width:767px){
   :root{--ke-bb-h:calc(62px + env(safe-area-inset-bottom))}
   body{padding-bottom:var(--ke-bb-h)}
-  .ke-bb{position:fixed;left:0;right:0;bottom:0;z-index:70;display:grid;grid-template-columns:repeat(5,1fr);height:var(--ke-bb-h);padding-bottom:env(safe-area-inset-bottom);background:rgba(8,17,13,.96);border-top:1px solid rgba(255,255,255,.1);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
-  .ke-bb a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;color:rgba(234,242,236,.66);font-size:11px;font-weight:600;text-decoration:none}
-  .ke-bb a.is-on{color:#a3d632}
+  .ke-bb{position:fixed;left:0;right:0;bottom:0;z-index:70;display:grid;grid-template-columns:repeat(5,1fr);height:var(--ke-bb-h);padding-bottom:env(safe-area-inset-bottom);background:rgb(var(--ke-bg-rgb) / .96);border-top:1px solid rgb(var(--ke-fg-rgb) / .1);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  .ke-bb a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:48px;color:rgb(var(--ke-text-rgb) / .66);font-size:11px;font-weight:600;text-decoration:none}
+  .ke-bb a.is-on{color:var(--ke-tone-lime)}
   .ke-bb a:focus-visible{outline:2px solid #a3d632;outline-offset:-4px;border-radius:10px}
   .ke-bb-count{position:absolute;top:-6px;right:-9px;min-width:17px;height:17px;padding:0 4px;border-radius:999px;background:#a3d632;color:#06210f;font-size:10.5px;line-height:17px;text-align:center}
 }

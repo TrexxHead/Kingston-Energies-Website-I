@@ -23,7 +23,7 @@ export default function DesignNote({ make, model, year, bodyStyle }: { make?: st
         {d.sources.map((u, i) => (
           <span key={u}>
             {i > 0 && ', '}
-            <a href={u} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ke-green-400)' }}>
+            <a href={u} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ke-accent-text)' }}>
               {new URL(u).hostname.replace(/^www\./, '')}
             </a>
           </span>

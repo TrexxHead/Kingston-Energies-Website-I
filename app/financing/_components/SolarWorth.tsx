@@ -160,7 +160,7 @@ export default function SolarWorth({ price, saving, loan }: { price: number; sav
       )}
 
       <details>
-        <summary style={{ cursor: 'pointer', color: 'var(--ke-green-400)', fontWeight: 600, fontSize: 14 }}>Costs and assumptions you can change</summary>
+        <summary style={{ cursor: 'pointer', color: 'var(--ke-accent-text)', fontWeight: 600, fontSize: 14 }}>Costs and assumptions you can change</summary>
         <div className="ke-fx-two" style={{ marginTop: 10 }}>
           {field('sw-pc', 'Electricity price change a year (%)', 'priceChange')}
           {field('sw-disc', 'Discount rate (% a year)', 'discount', 'e.g. what savings earn')}

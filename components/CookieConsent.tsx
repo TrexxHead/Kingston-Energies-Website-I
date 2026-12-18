@@ -59,7 +59,7 @@ export default function CookieConsent() {
         // Leaves room for the assistant launcher on the right.
         width: 'min(340px, calc(100vw - var(--ke-cb-size, 60px) - 3 * var(--ke-cb-gap, 20px)))',
         // Solid, not frosted glass: over the dark pages the glass turned grey and the text failed contrast (audit §23.5a).
-        background: '#fff',
+        background: 'var(--color-surface)',
         border: '1px solid rgba(16,24,20,.08)',
         borderRadius: 16,
         boxShadow: '0 16px 40px -12px rgba(16,24,20,.28)',
@@ -70,20 +70,20 @@ export default function CookieConsent() {
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 8 }}>
-        <span style={{ width: 30, height: 30, borderRadius: 9, background: 'var(--ke-green-50)', color: 'var(--ke-green-700)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+        <span style={{ width: 30, height: 30, borderRadius: 9, background: 'var(--color-primary-soft)', color: 'var(--color-primary-strong)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
           <Cookie size={16} />
         </span>
         <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14, color: 'var(--color-text)' }}>Cookies</span>
       </div>
       <p style={{ fontSize: 12.5, lineHeight: 1.5, color: 'var(--color-text-secondary)', margin: '0 0 12px' }}>
         We use cookies to keep you signed in, remember your cart and improve the site.{' '}
-        <Link href="/legal/privacy" style={{ color: 'var(--ke-green-700)', textDecoration: 'underline' }}>Learn more</Link>.
+        <Link href="/legal/privacy" style={{ color: 'var(--color-primary-strong)', textDecoration: 'underline' }}>Learn more</Link>.
       </p>
       <div style={{ display: 'flex', gap: 8 }}>
         <button
           type="button"
           onClick={() => choose('accepted')}
-          style={{ flex: 1, height: 40, borderRadius: 999, border: 'none', background: 'var(--color-primary)', color: '#fff', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, cursor: 'pointer' }}
+          style={{ flex: 1, height: 40, borderRadius: 999, border: 'none', background: 'var(--color-primary)', color: 'var(--color-primary-contrast)', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, cursor: 'pointer' }}
         >
           Accept
         </button>

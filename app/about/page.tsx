@@ -20,7 +20,7 @@ const overline = {
   fontFamily: 'var(--font-mono)',
   fontSize: 12,
   letterSpacing: '.3em',
-  color: 'var(--ke-green-400)',
+  color: 'var(--ke-accent-text)',
 } as const
 
 const VALUES = [
@@ -60,7 +60,7 @@ export default function About() {
                 fontSize: 'clamp(40px,7vw,84px)',
                 lineHeight: 1.02,
                 letterSpacing: '-.03em',
-                color: '#fff',
+                color: 'var(--ke-ink-strong)',
                 margin: '18px 0 0',
                 maxWidth: 900,
               }}
@@ -71,7 +71,7 @@ export default function About() {
                 Charging initiatives.
               </span>
             </h1>
-            <p style={{ fontSize: 18, lineHeight: 1.65, color: 'rgba(234,242,236,.72)', margin: '24px 0 0', maxWidth: 620 }}>
+            <p style={{ fontSize: 18, lineHeight: 1.65, color: 'rgb(var(--ke-text-rgb) / .72)', margin: '24px 0 0', maxWidth: 620 }}>
               Kingston Energies is a portable-power company from Kingston, Jamaica, evolving, deliberately, into an
               energy-technology company. This is how we got here, and where we&apos;re going.
             </p>
@@ -81,16 +81,16 @@ export default function About() {
         {/* Story band with photo */}
         <section style={{ position: 'relative', height: '70vh', minHeight: 480, overflow: 'hidden', margin: '24px 0' }}>
           <Image src="/images/brand-card.jpg" alt="Kingston Energies" fill style={{ objectFit: 'cover', objectPosition: 'center 40%' }} sizes="100vw" />
-          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(90deg,rgba(13,23,20,.94) 8%,rgba(13,23,20,.5) 55%,rgba(13,23,20,.3) 100%)' }} />
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(90deg,rgb(var(--ke-bg-rgb) / .94) 8%,rgb(var(--ke-bg-rgb) / .5) 55%,rgb(var(--ke-bg-rgb) / .3) 100%)' }} />
           <div style={{ position: 'relative', maxWidth: 1240, margin: '0 auto', padding: '0 32px', height: '100%', display: 'flex', alignItems: 'center' }}>
             <Reveal style={{ maxWidth: 560 }}>
               <div style={{ ...overline, letterSpacing: '.3em' }}>EST. KINGSTON&nbsp;·&nbsp;JAMAICA</div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(30px,5vw,52px)', lineHeight: 1.05, letterSpacing: '-.02em', color: '#fff', margin: '18px 0 0' }}>
+              <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(30px,5vw,52px)', lineHeight: 1.05, letterSpacing: '-.02em', color: 'var(--ke-ink-strong)', margin: '18px 0 0' }}>
                 Born at the market.
                 <br />
                 Built for everywhere.
               </h2>
-              <p style={{ fontSize: 16.5, lineHeight: 1.7, color: 'rgba(234,242,236,.78)', margin: '20px 0 0' }}>
+              <p style={{ fontSize: 16.5, lineHeight: 1.7, color: 'rgb(var(--ke-text-rgb) / .78)', margin: '20px 0 0' }}>
                 We began hand to hand, at markets and pop-ups, keeping real people charged when it mattered. That
                 closeness to customers shaped everything: honest pricing, products that last, and support you can
                 actually reach. As we grow into renewable and smart energy, that market-stall standard travels with us.
@@ -103,7 +103,7 @@ export default function About() {
         <section style={{ maxWidth: 1240, margin: '0 auto', padding: '56px 32px' }}>
           <Reveal>
             <div style={overline}>01: WHAT WE STAND FOR</div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(28px,4.5vw,44px)', letterSpacing: '-.02em', color: '#fff', margin: '16px 0 40px' }}>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(28px,4.5vw,44px)', letterSpacing: '-.02em', color: 'var(--ke-ink-strong)', margin: '16px 0 40px' }}>
               Four things we don&apos;t compromise.
             </h2>
           </Reveal>
@@ -116,8 +116,8 @@ export default function About() {
                     <span style={{ display: 'inline-flex', width: 44, height: 44, borderRadius: 12, background: 'rgba(147,201,63,.14)', alignItems: 'center', justifyContent: 'center' }}>
                       <Icon size={20} color="var(--ke-green-400)" />
                     </span>
-                    <h3 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 20, color: '#fff', margin: '18px 0 0' }}>{v.title}</h3>
-                    <p style={{ fontSize: 15, lineHeight: 1.65, color: 'rgba(234,242,236,.66)', margin: '10px 0 0' }}>{v.body}</p>
+                    <h3 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 20, color: 'var(--ke-ink-strong)', margin: '18px 0 0' }}>{v.title}</h3>
+                    <p style={{ fontSize: 15, lineHeight: 1.65, color: 'rgb(var(--ke-text-rgb) / .66)', margin: '10px 0 0' }}>{v.body}</p>
                   </div>
                 </Reveal>
               )
@@ -129,7 +129,7 @@ export default function About() {
         <section id="roadmap" style={{ maxWidth: 1240, margin: '0 auto', padding: '40px 32px 64px', scrollMarginTop: 80 }}>
           <Reveal>
             <div style={overline}>02: THE ROADMAP</div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(28px,4.5vw,44px)', letterSpacing: '-.02em', color: '#fff', margin: '16px 0 40px' }}>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(28px,4.5vw,44px)', letterSpacing: '-.02em', color: 'var(--ke-ink-strong)', margin: '16px 0 40px' }}>
               From power bank to power grid.
             </h2>
           </Reveal>
@@ -137,9 +137,9 @@ export default function About() {
             {PHASES.map((p, i) => (
               <Reveal key={p.title} delayMs={i * 90}>
                 <div style={{ borderTop: '2px solid var(--ke-green-400)', paddingTop: 20, height: '100%' }}>
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.2em', color: 'var(--ke-green-400)' }}>{p.tag}</div>
-                  <h3 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 24, color: '#fff', margin: '12px 0 0' }}>{p.title}</h3>
-                  <p style={{ fontSize: 15, lineHeight: 1.65, color: 'rgba(234,242,236,.66)', margin: '10px 0 0' }}>{p.body}</p>
+                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.2em', color: 'var(--ke-accent-text)' }}>{p.tag}</div>
+                  <h3 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 24, color: 'var(--ke-ink-strong)', margin: '12px 0 0' }}>{p.title}</h3>
+                  <p style={{ fontSize: 15, lineHeight: 1.65, color: 'rgb(var(--ke-text-rgb) / .66)', margin: '10px 0 0' }}>{p.body}</p>
                 </div>
               </Reveal>
             ))}
@@ -148,11 +148,11 @@ export default function About() {
 
         {/* Where each service stands today — same source as every other page (lib/serviceStatus.ts). */}
         <section aria-labelledby="ab-status" style={{ maxWidth: 1240, margin: '0 auto', padding: '0 32px 64px' }}>
-          <h2 id="ab-status" style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 24, color: '#fff', margin: '0 0 16px' }}>Where things stand today</h2>
+          <h2 id="ab-status" style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 24, color: 'var(--ke-ink-strong)', margin: '0 0 16px' }}>Where things stand today</h2>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
             {(Object.keys(SERVICE_STATUS) as ServiceId[]).map((id) => (
-              <li key={id} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, alignItems: 'center', padding: '12px 16px', borderRadius: 14, background: 'rgba(255,255,255,.04)', border: '1px solid rgba(255,255,255,.08)' }}>
-                <span style={{ color: '#fff', fontWeight: 600 }}>{SERVICE_STATUS[id].name}</span>
+              <li key={id} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, alignItems: 'center', padding: '12px 16px', borderRadius: 14, background: 'rgb(var(--ke-fg-rgb) / .04)', border: '1px solid rgb(var(--ke-fg-rgb) / .08)' }}>
+                <span style={{ color: 'var(--ke-ink-strong)', fontWeight: 600 }}>{SERVICE_STATUS[id].name}</span>
                 <ServiceStatusBadge id={id} />
               </li>
             ))}
@@ -160,12 +160,12 @@ export default function About() {
         </section>
 
         {/* Stats */}
-        <section style={{ background: '#0a120f', borderTop: '1px solid rgba(255,255,255,.07)', borderBottom: '1px solid rgba(255,255,255,.07)' }}>
+        <section style={{ background: 'var(--ke-dark-deep)', borderTop: '1px solid rgb(var(--ke-fg-rgb) / .07)', borderBottom: '1px solid rgb(var(--ke-fg-rgb) / .07)' }}>
           <div className="kp-4col" style={{ maxWidth: 1240, margin: '0 auto', padding: '56px 32px', display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 24 }}>
             {STATS.map((s) => (
               <div key={s.label}>
-                <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(32px,4vw,48px)', letterSpacing: '-.03em', color: '#fff', lineHeight: 1 }}>{s.value}</div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.22em', color: 'rgba(234,242,236,.62)', marginTop: 10 }}>{s.label}</div>
+                <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(32px,4vw,48px)', letterSpacing: '-.03em', color: 'var(--ke-ink-strong)', lineHeight: 1 }}>{s.value}</div>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.22em', color: 'rgb(var(--ke-text-rgb) / max(.62, var(--ke-text-min-a)))', marginTop: 10 }}>{s.label}</div>
               </div>
             ))}
           </div>
@@ -175,7 +175,7 @@ export default function About() {
         <section style={{ background: 'var(--gradient-deep)' }}>
           <div style={{ maxWidth: 1240, margin: '0 auto', padding: 'clamp(64px,10vw,120px) 32px', textAlign: 'center' }}>
             <Reveal>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(32px,5vw,56px)', letterSpacing: '-.025em', color: '#fff', lineHeight: 1.05, margin: 0 }}>
+              <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(32px,5vw,56px)', letterSpacing: '-.025em', color: 'var(--ke-ink-strong)', lineHeight: 1.05, margin: 0 }}>
                 Come power up with us.
               </h2>
               <div style={{ display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap', marginTop: 28 }}>
@@ -215,8 +215,8 @@ const ctaGhost = {
   height: 52,
   padding: '0 26px',
   borderRadius: 999,
-  border: '1.5px solid rgba(255,255,255,.4)',
-  color: '#fff',
+  border: '1.5px solid rgb(var(--ke-fg-rgb) / .4)',
+  color: 'var(--ke-ink-strong)',
   fontFamily: 'var(--font-display)',
   fontWeight: 600,
   fontSize: 15,

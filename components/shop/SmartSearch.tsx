@@ -142,7 +142,7 @@ export default function SmartSearch({
           style={{
             width: '100%', height: 46, padding: '0 40px 0 42px', borderRadius: 999,
             border: '1.5px solid var(--color-border)', fontSize: 14, fontFamily: 'var(--font-body)',
-            outline: 'none', background: '#fff', color: 'var(--color-text)',
+            outline: 'none', background: 'var(--color-surface)', color: 'var(--color-text)',
           }}
         />
         {query && (
@@ -156,7 +156,7 @@ export default function SmartSearch({
         <div
           style={{
             position: 'absolute', top: 'calc(100% + 8px)', left: 0, right: 0, zIndex: 60,
-            background: '#fff', border: '1px solid var(--color-border)', borderRadius: 16,
+            background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 16,
             boxShadow: '0 20px 48px rgba(0,0,0,.16)', padding: 8, maxHeight: '70vh', overflowY: 'auto',
           }}
         >
@@ -172,7 +172,7 @@ export default function SmartSearch({
                     style={{
                       display: 'flex', alignItems: 'center', gap: 12, width: '100%', padding: '9px 10px',
                       borderRadius: 10, border: 'none', cursor: 'pointer', textAlign: 'left',
-                      background: active === i ? 'var(--ke-green-50,#eef7ee)' : 'transparent',
+                      background: active === i ? 'var(--color-primary-soft)' : 'transparent',
                     }}
                   >
                     <span style={{ position: 'relative', width: 40, height: 40, borderRadius: 8, overflow: 'hidden', background: '#eef3ee', flexShrink: 0 }}>
@@ -190,7 +190,7 @@ export default function SmartSearch({
                   No products match “{query}”.
                   {didYouMean && (
                     <> Did you mean{' '}
-                      <button type="button" onClick={() => applyTerm(didYouMean)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--ke-green-700)', fontWeight: 600, fontFamily: 'inherit', fontSize: 13 }}>{didYouMean}</button>?
+                      <button type="button" onClick={() => applyTerm(didYouMean)} style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'var(--color-primary-strong)', fontWeight: 600, fontFamily: 'inherit', fontSize: 13 }}>{didYouMean}</button>?
                     </>
                   )}
                 </div>
@@ -211,7 +211,7 @@ export default function SmartSearch({
               {recommended.length > 0 && (
                 <div style={{ marginBottom: 4 }}>
                   <div style={{ ...sectionLabel, display: 'flex', alignItems: 'center', gap: 5 }}>
-                    <Sparkles size={11} style={{ color: 'var(--ke-green-600)' }} /> Recommended for you
+                    <Sparkles size={11} style={{ color: 'var(--color-primary)' }} /> Recommended for you
                   </div>
                   {recommended.map((p) => (
                     <button key={p.id} type="button" onClick={() => goToProduct(p)} style={rowStyle}>
@@ -238,7 +238,7 @@ export default function SmartSearch({
                 <div style={sectionLabel}>Trending</div>
                 {trending.map((t) => (
                   <button key={t} type="button" onClick={() => applyTerm(t)} style={rowStyle}>
-                    <TrendingUp size={13} style={{ color: 'var(--ke-green-600)' }} /> {t}
+                    <TrendingUp size={13} style={{ color: 'var(--color-primary)' }} /> {t}
                   </button>
                 ))}
               </div>

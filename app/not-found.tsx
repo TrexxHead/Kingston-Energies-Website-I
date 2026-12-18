@@ -21,7 +21,7 @@ export default function NotFound() {
         color: 'var(--ke-dark-text)',
       }}
     >
-      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-green-400)' }}>
+      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-accent-text)' }}>
         ERROR 404
       </div>
       <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(40px,8vw,72px)', letterSpacing: '-.03em', margin: '16px 0 0' }}>
@@ -33,7 +33,7 @@ export default function NotFound() {
       <div style={{ display: 'flex', gap: 12, marginTop: 30, flexWrap: 'wrap', justifyContent: 'center' }}>
         <Link
           href="/"
-          style={{ padding: '13px 26px', borderRadius: 999, background: 'var(--color-primary)', color: '#fff', fontWeight: 600, fontFamily: 'var(--font-display)' }}
+          style={{ padding: '13px 26px', borderRadius: 999, background: 'var(--color-primary)', color: 'var(--color-primary-contrast)', fontWeight: 600, fontFamily: 'var(--font-display)' }}
         >
           Back home
         </Link>

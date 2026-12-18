@@ -50,7 +50,7 @@ export default function QuoteRequest({ design, onClose }: { design: DesignSnapsh
   if (projectNo)
     return (
       <div className="ke-qr" role="status">
-        <CircleCheck size={28} aria-hidden style={{ color: 'var(--ke-green-400)' }} />
+        <CircleCheck size={28} aria-hidden style={{ color: 'var(--ke-accent-text)' }} />
         <strong className="ke-qr-title">Design received — project {projectNo}</strong>
         <p style={{ ...muted, margin: 0 }}>We’ve e-mailed you a copy. Next, a site survey confirms your roof, wiring and main panel; your quote follows. Sign in with {f.email} to follow the project in your account.</p>
         <div className="ke-qr-row">
@@ -109,7 +109,7 @@ export default function QuoteRequest({ design, onClose }: { design: DesignSnapsh
         <input type="checkbox" checked={exportsToGrid} onChange={(e) => setExports(e.target.checked)} /> I’d like to sell surplus power to JPS (net billing needs a licence and a JPS contract — we’ll help)
       </label>
       <input tabIndex={-1} autoComplete="off" aria-hidden value={f.website} onChange={set('website')} style={{ position: 'absolute', left: -9999, width: 1, height: 1, opacity: 0 }} />
-      {state === 'error' && <p role="alert" style={{ ...muted, color: '#f6a5a5', margin: 0 }}>{error}</p>}
+      {state === 'error' && <p role="alert" style={{ ...muted, color: 'var(--ke-danger-text)', margin: 0 }}>{error}</p>}
       <button type="submit" className="ke-qr-primary" disabled={!can || state === 'sending'}>
         {state === 'sending' ? <Loader2 size={16} aria-hidden className="ke-qr-spin" /> : null} Send my design
       </button>
@@ -119,8 +119,8 @@ export default function QuoteRequest({ design, onClose }: { design: DesignSnapsh
 }
 
 const CSS = `
-.ke-qr{display:grid;gap:12px;padding:16px;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(62,207,142,.35)}
-.ke-qr-title{color:#fff;font-family:var(--font-display);font-size:18px}
+.ke-qr{display:grid;gap:12px;padding:16px;border-radius:18px;background:rgb(var(--ke-fg-rgb) / .04);border:1px solid rgba(62,207,142,.35)}
+.ke-qr-title{color:var(--ke-ink-strong);font-family:var(--font-display);font-size:18px}
 .ke-qr-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media (max-width:520px){.ke-qr-grid{grid-template-columns:1fr}}
 .ke-qr-check{display:flex;gap:8px;align-items:flex-start;color:var(--ke-dark-text);font-size:13px;line-height:1.45}
@@ -128,7 +128,7 @@ const CSS = `
 .ke-qr-row{display:flex;gap:8px;flex-wrap:wrap}
 .ke-qr .ke-qr-primary{display:inline-flex;justify-content:center;align-items:center;gap:8px;height:48px;padding:0 22px;border:0;border-radius:999px;background:var(--ke-green-500);color:#0d1714;font-weight:700;font-size:15px;text-decoration:none;cursor:pointer}
 .ke-qr .ke-qr-primary:disabled{opacity:.5;cursor:not-allowed}
-.ke-qr a.ke-qr-ghost{display:inline-flex;align-items:center;height:48px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,.22);color:#fff;font-weight:600;text-decoration:none}
+.ke-qr a.ke-qr-ghost{display:inline-flex;align-items:center;height:48px;padding:0 18px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .22);color:var(--ke-ink-strong);font-weight:600;text-decoration:none}
 .ke-qr-x{background:none;border:0;color:var(--ke-dark-text-muted);cursor:pointer}
 .ke-qr-spin{animation:ke-qr-spin 1s linear infinite}@keyframes ke-qr-spin{to{transform:rotate(360deg)}}
 `

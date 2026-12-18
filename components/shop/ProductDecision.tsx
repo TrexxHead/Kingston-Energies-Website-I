@@ -67,7 +67,7 @@ export function Compatibility({ product }: { product: ShopProduct }) {
           </div>
         </>
       ) : (
-        <p style={muted}>This listing doesn’t name its connectors. <Link href="/contact" style={{ color: 'var(--ke-green-700)', textDecoration: 'underline' }}>Ask us</Link> and we’ll confirm before you buy.</p>
+        <p style={muted}>This listing doesn’t name its connectors. <Link href="/contact" style={{ color: 'var(--color-primary-strong)', textDecoration: 'underline' }}>Ask us</Link> and we’ll confirm before you buy.</p>
       )}
     </section>
   )
@@ -167,7 +167,7 @@ export function CompareAlternatives({ product, alternatives }: { product: ShopPr
               <th aria-hidden style={{ width: 170 }} />
               {set.map((p) => (
                 <th key={p.id} scope="col" style={{ textAlign: 'left', padding: '10px 12px', borderBottom: '2px solid var(--color-border)' }}>
-                  {p.id === product.id ? <span>{p.name} <span style={{ fontSize: 11, color: 'var(--ke-green-700)' }}>(this one)</span></span> : <Link href={`/product/${p.id}`} style={{ color: 'var(--color-text)' }}>{p.name}</Link>}
+                  {p.id === product.id ? <span>{p.name} <span style={{ fontSize: 11, color: 'var(--color-primary-strong)' }}>(this one)</span></span> : <Link href={`/product/${p.id}`} style={{ color: 'var(--color-text)' }}>{p.name}</Link>}
                 </th>
               ))}
             </tr>
@@ -200,7 +200,7 @@ export function WarrantyReturns({ warranty }: { warranty?: string }) {
         <div style={box}><strong>After that</strong><div style={{ fontSize: 13.5, marginTop: 4, lineHeight: 1.5 }}>{warranty && warranty !== '14-day + manufacturer' ? warranty : 'The manufacturer’s own warranty applies; the length varies by brand.'}</div></div>
       </div>
       <p style={{ ...muted, marginTop: 10 }}>
-        Full terms: <Link href="/legal/warranty" style={{ color: 'var(--ke-green-700)', textDecoration: 'underline' }}>warranty</Link> · <Link href="/legal/returns" style={{ color: 'var(--ke-green-700)', textDecoration: 'underline' }}>returns</Link>
+        Full terms: <Link href="/legal/warranty" style={{ color: 'var(--color-primary-strong)', textDecoration: 'underline' }}>warranty</Link> · <Link href="/legal/returns" style={{ color: 'var(--color-primary-strong)', textDecoration: 'underline' }}>returns</Link>
       </p>
     </section>
   )
@@ -213,7 +213,7 @@ export function ProductFaq({ product }: { product: ShopProduct }) {
     items.push(['How many times will it charge my phone?', <>It depends on your phone’s battery. The estimates above use real phone battery sizes and allow for about a third being lost to heat and voltage conversion.</>])
   }
   if (product.cat === 'stations') {
-    items.push(['Will it run my fridge?', <>That depends on your fridge’s running and starting power and how long the outage lasts. <Link href="#powers" style={{ color: 'var(--ke-green-700)', textDecoration: 'underline' }}>Use the calculator above</Link> with the figures from your fridge’s label.</>])
+    items.push(['Will it run my fridge?', <>That depends on your fridge’s running and starting power and how long the outage lasts. <Link href="#powers" style={{ color: 'var(--color-primary-strong)', textDecoration: 'underline' }}>Use the calculator above</Link> with the figures from your fridge’s label.</>])
     items.push(['Can I charge it with solar?', 'Only within its solar input limits (listed in the specifications once verified). Ask us before pairing a panel you already own.'])
   }
   if (product.cat === 'chargers' || product.cat === 'components') {
@@ -222,7 +222,7 @@ export function ProductFaq({ product }: { product: ShopProduct }) {
   const [k1, k2] = deliveryBusinessDays('standard', 'Kingston')
   const [o1, o2] = deliveryBusinessDays('standard', 'St. Ann')
   items.push(['When will I get it?', `Kingston and St. Andrew: usually ${k1}–${k2} business days by our courier. Most other parishes: ${o1}–${o2} business days via Knutsford Express, collected at the branch you choose. Your date is shown at checkout.`])
-  items.push(['Do you sell to businesses?', <>Yes — quantity discounts apply per item. <Link href="/bulk-corporate" style={{ color: 'var(--ke-green-700)', textDecoration: 'underline' }}>Ask for a bulk quote</Link>.</>])
+  items.push(['Do you sell to businesses?', <>Yes — quantity discounts apply per item. <Link href="/bulk-corporate" style={{ color: 'var(--color-primary-strong)', textDecoration: 'underline' }}>Ask for a bulk quote</Link>.</>])
   return (
     <section id="faq" style={{ ...wrap, padding: '24px 32px 64px', scrollMarginTop: 90 }}>
       <h2 style={h2}>Questions about the {product.name}</h2>

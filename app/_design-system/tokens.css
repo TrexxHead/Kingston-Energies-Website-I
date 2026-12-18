@@ -27,13 +27,11 @@
   --ke-gray-100:#f1f5f2; --ke-gray-50:#f6f9f6;
   --ke-mist:#f4f8f3; --ke-blue-mist:#eef4f8; --ke-white:#ffffff;
 
-  /* Marketing dark surfaces (customer site, per design handoff) */
-  --ke-dark-bg:#0d1714; --ke-dark-card:#111e1a;
-  --ke-dark-text:#eaf2ec; --ke-dark-text-muted:rgba(234,242,236,.68);
-  --ke-dark-hairline:rgba(255,255,255,.1);
+  /* Marketing dark surfaces (customer site): defined with the colour modes below. */
 
   /* Semantic aliases */
   --color-bg:var(--ke-white);
+  --color-page:#fbfdfb; /* commerce page background */
   --color-bg-subtle:var(--ke-mist);
   --color-surface:var(--ke-white);
   --color-surface-sunk:var(--ke-gray-100);
@@ -41,7 +39,7 @@
   --color-ink-surface:#1e2c26;
 
   --color-text:var(--ke-gray-900);
-  --color-text-muted:var(--ke-gray-500);
+  --color-text-muted:#5f6b66; /* a shade under gray-500 so muted text passes 4.5:1 on mist and soft-green panels (audit §23.3) */
   --color-text-subtle:var(--ke-gray-400);
   --color-text-inverse:var(--ke-white);
   --color-text-on-ink:#e6ede9;
@@ -168,6 +166,7 @@
   --viz-seq-4:#3987e5; --viz-seq-5:#6da7ec; --viz-seq-6:#9ec5f4;
 
   --color-bg:#0b1411;
+  --color-page:#0b1411;
   --color-bg-subtle:#0d1714;
   --color-surface:#131f1b;
   --color-surface-sunk:#0d1714;
@@ -216,10 +215,53 @@
   --glass-surface:rgba(19,31,27,.72);
 }
 
+/* ─── Site colour mode (audit §23.3) ───────────────────────────────────
+   The customer site is designed dark. `data-ke-mode` on <html> (set before
+   first paint by the theme script in app/layout.tsx, from the visitor's
+   choice: Default / Light / Dark / Match my device) switches the dark-design
+   surfaces below. Any element can pin itself with data-ke-mode="dark" (photo
+   heroes, video) because the values are custom properties and inherit.
+   Hard-coded white overlays and light text were moved onto these:
+     rgb(var(--ke-fg-rgb) / a)   was rgba(255,255,255,a)
+     rgb(var(--ke-text-rgb) / a) was rgba(234,242,236,a)
+     rgb(var(--ke-bg-rgb) / a)   was rgba(13,23,20,a)
+   Light values are contrast-checked on #ffffff and #f3f6f2: text 15:1+,
+   accents 4.6–7.3:1; the near-black base keeps 55%-opacity text above 4.5:1. */
+:root, [data-ke-mode="dark"] {
+  --ke-fg-rgb:255 255 255; --ke-text-rgb:234 242 236; --ke-bg-rgb:13 23 20;
+  --ke-ink-strong:#ffffff;
+  --ke-dark-bg:#0d1714; --ke-dark-card:#111e1a; --ke-dark-deep:#0a120f; --ke-dark-raised:#131f1b;
+  --ke-dark-text:#eaf2ec; --ke-dark-text-muted:rgba(234,242,236,.68);
+  --ke-dark-hairline:rgba(255,255,255,.1);
+  --ke-accent-text:var(--ke-green-400); --ke-accent-text-soft:var(--ke-green-300);
+  --ke-warn-text:var(--ke-sun-300); --ke-amber-text:#f6c66b;
+  --ke-info-text:var(--ke-blue-300); --ke-danger-text:#f6a5a5;
+  --ke-scheme:dark;
+  --ke-text-min-a:0;
+  --ke-tone-green:#c7ec6e; --ke-tone-teal:#7fe3d0; --ke-tone-blue:#9cd5fa; --ke-tone-amber:#f7cd78;
+  --ke-tone-orange:#f7941e; --ke-tone-lime:#a3d632;
+}
+[data-ke-mode="light"] {
+  --ke-fg-rgb:6 16 12; --ke-text-rgb:6 16 12; --ke-bg-rgb:243 246 242;
+  --ke-ink-strong:#0d1714;
+  --ke-dark-bg:#f3f6f2; --ke-dark-card:#ffffff; --ke-dark-deep:#e9eee8; --ke-dark-raised:#ffffff;
+  --ke-dark-text:#15211c; --ke-dark-text-muted:rgba(6,16,12,.7);
+  --ke-dark-hairline:rgba(6,16,12,.12);
+  --ke-accent-text:#3f6d10; --ke-accent-text-soft:#4a7a16;
+  --ke-warn-text:#855600; --ke-amber-text:#855600;
+  --ke-info-text:#0a5c86; --ke-danger-text:#b3261e;
+  --ke-scheme:light;
+  /* Text drawn at 35–60% opacity on dark is raised to 66% on light (≥4.5:1). */
+  --ke-text-min-a:.66;
+  --ke-tone-green:#3f6d10; --ke-tone-teal:#0b6b5b; --ke-tone-blue:#0a5c86; --ke-tone-amber:#855600;
+  --ke-tone-orange:#a14e00; --ke-tone-lime:#3f6d10;
+  color-scheme:light;
+}
+html[data-ke-mode="light"] body { background:var(--ke-dark-bg); }
+
 /* Respect the OS preference until the user picks explicitly — this only ever
-   matters for /admin, since the storefront (see app/layout.tsx +
-   components/StorefrontTheme.tsx) always keeps an explicit data-theme="light"
-   on <html>, so :not([data-theme]) never actually applies there. */
+   matters for /admin, since the customer site (lib/theme.ts + ThemeController)
+   always sets an explicit data-theme on <html>. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) { color-scheme: dark; }
 }
@@ -230,7 +272,7 @@
 /* Zero-specificity wrapper: any link with its own class (dark-page links,
    buttons styled as links) keeps its own colour instead of this dark green,
    which is unreadable on the dark tool pages. */
-:where(.ke-root) a { color:var(--ke-green-700); text-decoration:none; }
+:where(.ke-root) a { color:var(--color-primary-strong); text-decoration:none; }
 :where(.ke-root) a:hover { color:var(--ke-green-600); }
 
 @keyframes keUp{ from{opacity:0;transform:translateY(34px);} to{opacity:1;transform:none;} }
@@ -379,18 +421,18 @@
 
 /* Hub sidebar nav rows — same hover/press language as the admin rail. */
 .kad-hub-nav-row{
-  color:rgba(255,255,255,.65); background:transparent; box-shadow:none; text-decoration:none;
+  color:rgb(var(--ke-fg-rgb) / max(.65, var(--ke-text-min-a))); background:transparent; box-shadow:none; text-decoration:none;
   transition:background .16s ease, color .16s ease, transform .12s ease;
 }
-.kad-hub-nav-row:hover{ background:rgba(255,255,255,.07); color:#fff; }
+.kad-hub-nav-row:hover{ background:rgb(var(--ke-fg-rgb) / .07); color:var(--ke-ink-strong); }
 .kad-hub-nav-row:active{ transform:scale(.97); }
-.kad-hub-nav-row[data-active="true"]{ color:#fff; }
-.kad-hub-nav-row[data-active="true"]:hover{ background:rgba(255,255,255,.05); }
+.kad-hub-nav-row[data-active="true"]{ color:var(--ke-ink-strong); }
+.kad-hub-nav-row[data-active="true"]:hover{ background:rgb(var(--ke-fg-rgb) / .05); }
 .kad-hub-pill{ position:absolute; inset:0; border-radius:10px; background:rgba(147,201,63,.18); }
-.kad-hub-nav-row[data-collapsed="false"] .kad-hub-pill{ box-shadow:inset 3px 0 0 var(--ke-green-400); }
+.kad-hub-nav-row[data-collapsed="false"] .kad-hub-pill{ box-shadow:inset 3px 0 0 var(--ke-accent-text); }
 
-.kad-hub-toggle-btn{ color:rgba(255,255,255,.4); transition:color .16s ease, transform .12s ease; }
-.kad-hub-toggle-btn:hover{ color:rgba(255,255,255,.8); }
+.kad-hub-toggle-btn{ color:rgb(var(--ke-fg-rgb) / .62); transition:color .16s ease, transform .12s ease; }
+.kad-hub-toggle-btn:hover{ color:rgb(var(--ke-fg-rgb) / .85); }
 .kad-hub-toggle-btn:active{ transform:scale(.95); }
 
 /* Homepage profile-navigation disclosure — explicit focus ring, since its
@@ -475,3 +517,6 @@
   --viz-serious:#ec835a;
   --viz-critical:#d03b3b;
 }
+/* A pinned section re-bases inherited text, not just the variables. */
+[data-ke-mode="dark"]:not(html) { color:var(--ke-dark-text); }
+[data-ke-mode="light"]:not(html) { color:var(--ke-dark-text); }

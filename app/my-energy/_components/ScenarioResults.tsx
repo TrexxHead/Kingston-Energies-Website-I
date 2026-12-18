@@ -46,7 +46,7 @@ function Stat({ title, value, note }: { title: string; value: string; note: stri
   return (
     <div style={{ padding: 16, borderRadius: 14, border: '1px solid var(--ke-dark-hairline)' }}>
       <div style={{ ...muted, fontSize: 12, fontFamily: 'var(--font-mono)', letterSpacing: '.08em', textTransform: 'uppercase' }}>{title}</div>
-      <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 22, color: '#fff', marginTop: 6 }}>{value}</div>
+      <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 22, color: 'var(--ke-ink-strong)', marginTop: 6 }}>{value}</div>
       <div style={{ ...muted, fontSize: 12.5, marginTop: 4 }}>{note}</div>
     </div>
   )
@@ -113,14 +113,14 @@ export default function ScenarioResults({ property, scenario, signedIn }: { prop
 
           {neededKwh && (
             <p style={{ ...muted, margin: 0 }}>
-              For your {target} h target this scenario needs roughly <strong style={{ color: '#fff' }}>{r(neededKwh, 2)} kWh</strong> delivered at the outlet, before battery reserve and inverter losses — energy is only one check; continuous output and startup surge must also pass.
+              For your {target} h target this scenario needs roughly <strong style={{ color: 'var(--ke-ink-strong)' }}>{r(neededKwh, 2)} kWh</strong> delivered at the outlet, before battery reserve and inverter losses — energy is only one check; continuous output and startup surge must also pass.
             </p>
           )}
 
           <div style={{ display: 'grid', gap: 8 }}>
             {t.devices.map((d) => (
               <div key={d.deviceId} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', padding: '10px 0', borderTop: '1px solid var(--ke-dark-hairline)' }}>
-                <span style={{ color: '#fff' }}>
+                <span style={{ color: 'var(--ke-ink-strong)' }}>
                   {d.name} {d.essential ? <span style={{ ...muted, fontSize: 12 }}>· essential</span> : null}
                 </span>
                 {d.kwhPerDay ? (
@@ -148,7 +148,7 @@ export default function ScenarioResults({ property, scenario, signedIn }: { prop
           )}
 
           <details>
-            <summary style={{ cursor: 'pointer', color: 'var(--ke-green-400)', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <summary style={{ cursor: 'pointer', color: 'var(--ke-accent-text)', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
               How was this calculated? <ChevronDown size={14} aria-hidden />
             </summary>
             <ul style={{ ...muted, marginTop: 10, paddingLeft: 18 }}>
@@ -174,7 +174,7 @@ export default function ScenarioResults({ property, scenario, signedIn }: { prop
             )}
             {!target && <span style={muted}>Set a target runtime to compare products.</span>}
           </div>
-          {error && <p role="alert" style={{ color: '#f6a5a5', margin: 0 }}>{error}</p>}
+          {error && <p role="alert" style={{ color: 'var(--ke-danger-text)', margin: 0 }}>{error}</p>}
 
           {server && (
             <div style={{ display: 'grid', gap: 12 }}>
@@ -183,14 +183,14 @@ export default function ScenarioResults({ property, scenario, signedIn }: { prop
               {server.matches.map((m) => (
                 <div key={m.skuId} style={{ padding: 16, borderRadius: 14, border: '1px solid var(--ke-dark-hairline)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-                    <strong style={{ color: '#fff' }}>{m.displayName}</strong>
+                    <strong style={{ color: 'var(--ke-ink-strong)' }}>{m.displayName}</strong>
                     <StatusTag status={m.status} />
                   </div>
                   <p style={{ ...muted, margin: '6px 0 10px' }}>{m.summary}</p>
                   <ul style={{ margin: 0, paddingLeft: 0, listStyle: 'none', display: 'grid', gap: 6 }}>
                     {m.checks.map((c) => (
                       <li key={c.rule} style={{ display: 'grid', gridTemplateColumns: '150px 130px 1fr', gap: 8, fontSize: 13 }}>
-                        <span style={{ color: '#fff' }}>{RULE_LABEL[c.rule] ?? c.rule}</span>
+                        <span style={{ color: 'var(--ke-ink-strong)' }}>{RULE_LABEL[c.rule] ?? c.rule}</span>
                         <StatusTag status={c.status} />
                         <span style={muted}>
                           {c.detail}
@@ -200,7 +200,7 @@ export default function ScenarioResults({ property, scenario, signedIn }: { prop
                     ))}
                   </ul>
                   {m.status === 'pass' && m.catalogId && (
-                    <Link href={`/product/${m.catalogId}`} style={{ display: 'inline-block', marginTop: 10, color: 'var(--ke-green-400)', fontWeight: 600 }}>
+                    <Link href={`/product/${m.catalogId}`} style={{ display: 'inline-block', marginTop: 10, color: 'var(--ke-accent-text)', fontWeight: 600 }}>
                       View product
                     </Link>
                   )}
@@ -208,7 +208,7 @@ export default function ScenarioResults({ property, scenario, signedIn }: { prop
               ))}
               {server.matches.length > 0 && !server.matches.some((m) => m.status === 'pass') && (
                 <p style={{ ...muted, margin: 0 }}>
-                  No product is confirmed for this scenario yet. <Link href="/contact" style={{ color: 'var(--ke-green-400)' }}>Ask us for a sourcing brief</Link> — we’ll match equipment against your list rather than sell an unsuitable kit.
+                  No product is confirmed for this scenario yet. <Link href="/contact" style={{ color: 'var(--ke-accent-text)' }}>Ask us for a sourcing brief</Link> — we’ll match equipment against your list rather than sell an unsuitable kit.
                 </p>
               )}
             </div>

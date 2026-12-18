@@ -36,11 +36,11 @@ export default async function InstallersPage({ searchParams }: { searchParams: P
       <Navbar />
       <main style={{ paddingTop: 64 }}>
         <section style={{ maxWidth: 1100, margin: '0 auto', padding: '72px 20px 28px' }}>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-green-400)' }}>INSTALLER DIRECTORY</div>
-          <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(34px,6vw,56px)', lineHeight: 1.04, letterSpacing: '-.03em', color: '#fff', margin: '16px 0 0' }}>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-accent-text)' }}>INSTALLER DIRECTORY</div>
+          <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(34px,6vw,56px)', lineHeight: 1.04, letterSpacing: '-.03em', color: 'var(--ke-ink-strong)', margin: '16px 0 0' }}>
             Licensed installers
           </h1>
-          <p style={{ fontSize: 17, lineHeight: 1.65, color: 'rgba(234,242,236,.72)', margin: '18px 0 0', maxWidth: 680 }}>
+          <p style={{ fontSize: 17, lineHeight: 1.65, color: 'rgb(var(--ke-text-rgb) / .72)', margin: '18px 0 0', maxWidth: 680 }}>
             Every installer here showed us their electrical licence. We say what we checked and when — it isn’t a guarantee of their work, so get more than one quote.
           </p>
         </section>
@@ -122,21 +122,21 @@ export default async function InstallersPage({ searchParams }: { searchParams: P
 
 const CSS = `
 .ke-in-filters{display:flex;gap:8px;flex-wrap:wrap}
-.ke-in-filters select,.ke-in-filters button{color-scheme:dark;height:40px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:#fff;font:inherit;font-size:14px;padding:0 12px}
+.ke-in-filters select,.ke-in-filters button{color-scheme:var(--ke-scheme);height:40px;border-radius:10px;border:1px solid rgb(var(--ke-fg-rgb) / .16);background:rgb(var(--ke-fg-rgb) / .04);color:var(--ke-ink-strong);font:inherit;font-size:14px;padding:0 12px}
 .ke-in-filters button{background:var(--ke-green-500);color:#0d1714;font-weight:700;border:0;cursor:pointer}
-.ke-in-empty{margin:0;padding:22px;border-radius:18px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);color:#fff;line-height:1.6}
-.ke-in-empty a,.ke-in-fine a{color:var(--ke-green-400);font-weight:600}
+.ke-in-empty{margin:0;padding:22px;border-radius:18px;background:rgb(var(--ke-fg-rgb) / .035);border:1px solid rgb(var(--ke-fg-rgb) / .08);color:var(--ke-ink-strong);line-height:1.6}
+.ke-in-empty a,.ke-in-fine a{color:var(--ke-accent-text);font-weight:600}
 .ke-in-list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
-.ke-in-list li{padding:20px;border-radius:18px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);display:grid;gap:12px}
-.ke-in-list h2{margin:0;font-family:var(--font-display);font-size:19px;color:#fff}
+.ke-in-list li{padding:20px;border-radius:18px;background:rgb(var(--ke-fg-rgb) / .035);border:1px solid rgb(var(--ke-fg-rgb) / .08);display:grid;gap:12px}
+.ke-in-list h2{margin:0;font-family:var(--font-display);font-size:19px;color:var(--ke-ink-strong)}
 .ke-in-sub{margin:4px 0 0;color:var(--ke-dark-text-muted);font-size:14px}
-.ke-in-licence{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--ke-green-400);font-size:13.5px;font-weight:600}
+.ke-in-licence{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--ke-accent-text);font-size:13.5px;font-weight:600}
 .ke-in-licence small{width:100%;color:var(--ke-dark-text-muted);font-weight:400;font-size:12.5px}
 .ke-in-contact{display:flex;gap:14px;flex-wrap:wrap}
-.ke-in-contact a{display:inline-flex;gap:6px;align-items:center;color:#fff;text-decoration:none;font-size:14px;font-weight:600}
+.ke-in-contact a{display:inline-flex;gap:6px;align-items:center;color:var(--ke-ink-strong);text-decoration:none;font-size:14px;font-weight:600}
 .ke-in-profile{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;font-size:14px}
 .ke-in-profile dt{color:var(--ke-dark-text-muted)}
-.ke-in-profile dd{margin:0;color:#fff}
+.ke-in-profile dd{margin:0;color:var(--ke-ink-strong)}
 .ke-in-profile ul{margin:0;padding-left:18px}
 .ke-in-profile small{display:block;color:var(--ke-dark-text-muted);font-size:12.5px}
 @media (max-width:560px){.ke-in-profile{grid-template-columns:1fr}.ke-in-profile dd{margin-bottom:6px}}

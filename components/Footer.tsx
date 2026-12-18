@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import ThemePicker from '@/components/theme/ThemePicker'
 import Link from 'next/link'
 import Image from 'next/image'
 import WhatsAppButton from './WhatsAppButton'
@@ -48,12 +49,12 @@ const LEGAL_COLUMN = [
 function FooterColumn({ title, links }: { title: string; links: { href: string; label: string }[] }) {
   return (
     <div>
-      <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5, color: '#fff', marginBottom: 16 }}>
+      <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5, color: 'var(--ke-ink-strong)', marginBottom: 16 }}>
         {title}
       </div>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
         {links.map((l) => (
-          <Link key={l.href} href={l.href} style={{ fontSize: 13.5, color: 'rgba(234,242,236,.55)' }}>
+          <Link key={l.href} href={l.href} style={{ fontSize: 13.5, color: 'rgb(var(--ke-text-rgb) / max(.55, var(--ke-text-min-a)))' }}>
             {l.label}
           </Link>
         ))}
@@ -86,7 +87,7 @@ function NewsletterBox() {
 
   if (status === 'done') {
     return (
-      <div style={{ fontSize: 13, color: 'var(--ke-green-400)', marginTop: 4 }}>
+      <div style={{ fontSize: 13, color: 'var(--ke-accent-text)', marginTop: 4 }}>
         You&apos;re on the list — thanks for signing up.
       </div>
     )
@@ -94,7 +95,7 @@ function NewsletterBox() {
 
   return (
     <form onSubmit={submit} style={{ marginTop: 4 }}>
-      <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12.5, color: '#fff', marginBottom: 8 }}>
+      <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12.5, color: 'var(--ke-ink-strong)', marginBottom: 8 }}>
         Get updated
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
@@ -110,9 +111,9 @@ function NewsletterBox() {
             height: 38,
             padding: '0 12px',
             borderRadius: 9,
-            border: '1px solid rgba(255,255,255,.12)',
-            background: 'rgba(255,255,255,.05)',
-            color: '#fff',
+            border: '1px solid rgb(var(--ke-fg-rgb) / .12)',
+            background: 'rgb(var(--ke-fg-rgb) / .05)',
+            color: 'var(--ke-ink-strong)',
             fontSize: 13,
             outline: 'none',
           }}
@@ -139,7 +140,7 @@ function NewsletterBox() {
         </button>
       </div>
       {status === 'error' && (
-        <div style={{ fontSize: 11.5, color: '#e88585', marginTop: 6 }}>Couldn&apos;t sign you up — check the address and try again.</div>
+        <div style={{ fontSize: 11.5, color: 'var(--ke-danger-text)', marginTop: 6 }}>Couldn&apos;t sign you up — check the address and try again.</div>
       )}
     </form>
   )
@@ -147,7 +148,7 @@ function NewsletterBox() {
 
 export default function Footer({ showCta = true }: { showCta?: boolean }) {
   return (
-    <footer style={{ background: '#0a120f', position: 'relative', overflow: 'hidden' }}>
+    <footer style={{ background: 'var(--ke-dark-deep)', position: 'relative', overflow: 'hidden' }}>
       {showCta && (
         <>
           {/* Ambient glow — same brand gradient used behind the homepage hero
@@ -176,13 +177,13 @@ export default function Footer({ showCta = true }: { showCta?: boolean }) {
                 fontSize: 'clamp(30px,4.5vw,48px)',
                 letterSpacing: '-.025em',
                 lineHeight: 1.05,
-                color: '#fff',
+                color: 'var(--ke-ink-strong)',
                 margin: 0,
               }}
             >
               The future charges here.
             </h2>
-            <p style={{ fontSize: 16, lineHeight: 1.6, color: 'rgba(234,242,236,.7)', maxWidth: 420, margin: '18px auto 0' }}>
+            <p style={{ fontSize: 16, lineHeight: 1.6, color: 'rgb(var(--ke-text-rgb) / .7)', maxWidth: 420, margin: '18px auto 0' }}>
               Questions, bulk orders, or first dibs on solar: talk to a real person in Kingston.
             </p>
             <Link
@@ -195,7 +196,7 @@ export default function Footer({ showCta = true }: { showCta?: boolean }) {
                 padding: '0 26px',
                 borderRadius: 999,
                 background: 'var(--color-primary)',
-                color: '#fff',
+                color: 'var(--color-primary-contrast)',
                 fontFamily: 'var(--font-display)',
                 fontWeight: 600,
                 fontSize: 15,
@@ -210,7 +211,7 @@ export default function Footer({ showCta = true }: { showCta?: boolean }) {
         </>
       )}
 
-      {showCta && <div style={{ maxWidth: 1240, margin: '0 auto', borderTop: '1px dashed rgba(255,255,255,.14)' }} />}
+      {showCta && <div style={{ maxWidth: 1240, margin: '0 auto', borderTop: '1px dashed rgb(var(--ke-fg-rgb) / .14)' }} />}
 
       {/* Columns */}
       <div
@@ -228,20 +229,20 @@ export default function Footer({ showCta = true }: { showCta?: boolean }) {
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
             <Image src="/images/logo-mark.png" alt="" width={24} height={24} style={{ objectFit: 'contain' }} />
-            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15, color: '#fff' }}>
-              KINGSTON <span style={{ color: 'var(--ke-green-400)' }}>ENERGIES</span>
+            <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15, color: 'var(--ke-ink-strong)' }}>
+              KINGSTON <span style={{ color: 'var(--ke-accent-text)' }}>ENERGIES</span>
             </span>
           </div>
-          <p style={{ fontSize: 13, lineHeight: 1.6, color: 'rgba(234,242,236,.5)', margin: '14px 0 18px', maxWidth: 280 }}>
+          <p style={{ fontSize: 13, lineHeight: 1.6, color: 'rgb(var(--ke-text-rgb) / max(.5, var(--ke-text-min-a)))', margin: '14px 0 18px', maxWidth: 280 }}>
             Portable power and fast charging for homes and businesses across Kingston.
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 22 }}>
-            <a href="tel:+18763389958" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'rgba(234,242,236,.55)' }}>
+            <a href="tel:+18763389958" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'rgb(var(--ke-text-rgb) / max(.55, var(--ke-text-min-a)))' }}>
               <Phone size={13} />
               876-338-9958
             </a>
-            <a href="mailto:kingstonenergygroup@outlook.com" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'rgba(234,242,236,.55)' }}>
+            <a href="mailto:kingstonenergygroup@outlook.com" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'rgb(var(--ke-text-rgb) / max(.55, var(--ke-text-min-a)))' }}>
               <Mail size={13} />
               kingstonenergygroup@outlook.com
             </a>
@@ -252,7 +253,7 @@ export default function Footer({ showCta = true }: { showCta?: boolean }) {
               rel="noopener noreferrer"
               aria-label="Kingston Energies on Instagram"
               onClick={() => analytics.trackSocialInteraction('instagram', 'click', 'footer')}
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'rgba(234,242,236,.55)' }}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'rgb(var(--ke-text-rgb) / max(.55, var(--ke-text-min-a)))' }}
             >
               <InstagramGlyph size={13} />
               @kingstonenergies
@@ -268,9 +269,10 @@ export default function Footer({ showCta = true }: { showCta?: boolean }) {
         <FooterColumn title="Legal" links={LEGAL_COLUMN} />
       </div>
 
-      <div style={{ borderTop: '1px solid rgba(255,255,255,.06)' }}>
-        <div style={{ maxWidth: 1240, margin: '0 auto', padding: '16px 32px', textAlign: 'center' }}>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.22em', color: 'rgba(234,242,236,.62)' }}>
+      <div style={{ borderTop: '1px solid rgb(var(--ke-fg-rgb) / .06)' }}>
+        <div style={{ maxWidth: 1240, margin: '0 auto', padding: '16px 32px', display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center', justifyContent: 'space-between' }}>
+          <ThemePicker compact />
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.22em', color: 'rgb(var(--ke-text-rgb) / max(.62, var(--ke-text-min-a)))' }}>
             © 2026 KINGSTON ENERGIES: POWERING PROGRESS
           </span>
         </div>

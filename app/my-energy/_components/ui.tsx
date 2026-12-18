@@ -25,17 +25,17 @@ export const input: CSSProperties = {
   height: 40,
   padding: '0 12px',
   borderRadius: 10,
-  border: '1px solid rgba(255,255,255,.16)',
-  background: 'rgba(255,255,255,.04)',
+  border: '1px solid rgb(var(--ke-fg-rgb) / .16)',
+  background: 'rgb(var(--ke-fg-rgb) / .04)',
   color: 'var(--ke-dark-text)',
   fontSize: 14,
   // Dark pickers and option lists (the storefront itself runs a light colour scheme).
-  colorScheme: 'dark',
+  colorScheme: 'var(--ke-scheme)' as React.CSSProperties['colorScheme'],
 }
 
 export const muted: CSSProperties = { color: 'var(--ke-dark-text-muted)', fontSize: 13.5, lineHeight: 1.55 }
 
-export const h2: CSSProperties = { fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 20, color: '#fff', margin: 0 }
+export const h2: CSSProperties = { fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 20, color: 'var(--ke-ink-strong)', margin: 0 }
 
 export function Btn({
   children,
@@ -54,8 +54,8 @@ export function Btn({
 }) {
   const styles: Record<string, CSSProperties> = {
     primary: { background: 'var(--ke-green-500)', color: '#0d1714', border: '1px solid var(--ke-green-500)' },
-    ghost: { background: 'transparent', color: 'var(--ke-dark-text)', border: '1px solid rgba(255,255,255,.2)' },
-    danger: { background: 'transparent', color: '#f6a5a5', border: '1px solid rgba(246,165,165,.4)' },
+    ghost: { background: 'transparent', color: 'var(--ke-dark-text)', border: '1px solid rgb(var(--ke-fg-rgb) / .2)' },
+    danger: { background: 'transparent', color: 'var(--ke-danger-text)', border: '1px solid rgba(246,165,165,.4)' },
   }
   return (
     <button
@@ -116,10 +116,10 @@ export function BasisChip({ basis }: { basis: EvidenceBasis }) {
 export type StatusWord = 'pass' | 'fail' | 'needs_review' | 'marginal' | 'unknown'
 
 const STATUS_META: Record<StatusWord, { label: string; color: string; Icon: typeof CircleCheck }> = {
-  pass: { label: 'Pass', color: 'var(--ke-green-400)', Icon: CircleCheck },
-  fail: { label: 'Does not meet', color: '#f6a5a5', Icon: CircleX },
-  needs_review: { label: 'Needs review', color: 'var(--ke-sun-300)', Icon: TriangleAlert },
-  marginal: { label: 'Borderline', color: 'var(--ke-sun-300)', Icon: TriangleAlert },
+  pass: { label: 'Pass', color: 'var(--ke-accent-text)', Icon: CircleCheck },
+  fail: { label: 'Does not meet', color: 'var(--ke-danger-text)', Icon: CircleX },
+  needs_review: { label: 'Needs review', color: 'var(--ke-warn-text)', Icon: TriangleAlert },
+  marginal: { label: 'Borderline', color: 'var(--ke-warn-text)', Icon: TriangleAlert },
   unknown: { label: 'Unknown', color: 'var(--ke-gray-400)', Icon: CircleHelp },
 }
 

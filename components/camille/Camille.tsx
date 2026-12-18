@@ -25,7 +25,7 @@ function renderWithLinks(text: string, onNavigate: () => void): ReactNode[] {
           key={i}
           href={part}
           onClick={onNavigate}
-          style={{ color: 'var(--ke-green-400)', textDecoration: 'underline', fontWeight: 600 }}
+          style={{ color: 'var(--ke-accent-text)', textDecoration: 'underline', fontWeight: 600 }}
         >
           {part}
         </Link>
@@ -175,8 +175,8 @@ export default function Camille() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 18px', background: 'var(--gradient-deep)' }}>
             <CamilleAvatar size={40} />
             <div>
-              <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15, color: '#fff' }}>Jordyn</div>
-              <div style={{ fontSize: 11.5, color: 'rgba(234,242,236,.7)' }}>Kingston Energies assistant</div>
+              <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15, color: 'var(--ke-ink-strong)' }}>Jordyn</div>
+              <div style={{ fontSize: 11.5, color: 'rgb(var(--ke-text-rgb) / .7)' }}>Kingston Energies assistant</div>
             </div>
           </div>
 
@@ -210,7 +210,7 @@ export default function Camille() {
                 padding: '0 14px',
                 borderRadius: 999,
                 border: '1px solid var(--ke-dark-hairline)',
-                background: 'rgba(255,255,255,.05)',
+                background: 'rgb(var(--ke-fg-rgb) / .05)',
                 color: 'var(--ke-dark-text)',
                 fontSize: 14,
                 outline: 'none',
@@ -227,7 +227,7 @@ export default function Camille() {
                 border: 'none',
                 cursor: busy || !input.trim() ? 'default' : 'pointer',
                 background: 'var(--color-primary)',
-                color: '#fff',
+                color: 'var(--color-primary-contrast)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -255,7 +255,7 @@ function Bubble({ role, children }: { role: 'user' | 'assistant'; children: Reac
         fontSize: 14,
         lineHeight: 1.5,
         whiteSpace: 'pre-wrap',
-        background: isUser ? 'var(--color-primary)' : 'rgba(255,255,255,.06)',
+        background: isUser ? 'var(--color-primary)' : 'rgb(var(--ke-fg-rgb) / .06)',
         color: isUser ? '#fff' : 'var(--ke-dark-text)',
         borderBottomRightRadius: isUser ? 4 : 14,
         borderBottomLeftRadius: isUser ? 14 : 4,

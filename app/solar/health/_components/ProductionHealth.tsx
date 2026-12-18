@@ -255,7 +255,7 @@ export default function ProductionHealth() {
             </p>
             <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Production screenshot" onChange={(e) => e.target.files?.[0] && readShot(e.target.files[0])} />
             {shot.state === 'reading' && <p role="status" style={muted}>Reading the screenshot…</p>}
-            {shot.state === 'error' && <p role="alert" style={{ ...muted, color: '#f6a5a5' }}>{shot.msg}</p>}
+            {shot.state === 'error' && <p role="alert" style={{ ...muted, color: 'var(--ke-danger-text)' }}>{shot.msg}</p>}
             {shot.reading && (
               <>
                 {!shot.reading.month && (
@@ -285,7 +285,7 @@ export default function ProductionHealth() {
 
         {readings.length > 0 && (
           <details style={{ marginTop: 12 }} data-testid="ph-readings">
-            <summary style={{ cursor: 'pointer', color: 'var(--ke-green-400)', fontWeight: 600, fontSize: 14 }}>
+            <summary style={{ cursor: 'pointer', color: 'var(--ke-accent-text)', fontWeight: 600, fontSize: 14 }}>
               {readings.length} day{readings.length === 1 ? '' : 's'}: {readings[0].date} to {readings[readings.length - 1].date} — check them, and tick days the system was off
             </summary>
             <div style={{ maxHeight: 260, overflow: 'auto', marginTop: 8 }}>
@@ -319,7 +319,7 @@ export default function ProductionHealth() {
       ) : typical.state === 'loading' ? (
         <p role="status" style={muted}>Getting typical sun data for {PARISHES.find((p) => p.id === parish)?.name}…</p>
       ) : result && !result.ok ? (
-        <p role="alert" style={{ ...muted, color: '#f6a5a5', margin: 0 }}>{result.message}</p>
+        <p role="alert" style={{ ...muted, color: 'var(--ke-danger-text)', margin: 0 }}>{result.message}</p>
       ) : v ? (
         <section className={`ke-hc-result ke-hc-${tone}`} aria-live="polite" data-testid="ph-result" data-verdict={v.verdict}>
           <Icon size={22} aria-hidden />
@@ -376,7 +376,7 @@ export default function ProductionHealth() {
             <p style={{ margin: 0, fontSize: 14 }} data-testid="ph-inspect">
               <b>Inspection:</b> {INSPECT[v.inspect]}.{' '}
               {v.inspect !== 'no' && (
-                <Link href="/contact" style={{ color: 'var(--ke-green-400)' }}>
+                <Link href="/contact" style={{ color: 'var(--ke-accent-text)' }}>
                   Book a check →
                 </Link>
               )}

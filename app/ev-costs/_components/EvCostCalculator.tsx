@@ -237,7 +237,7 @@ export default function EvCostCalculator() {
         </p>
       </CalcResult>
       <CalcMeaning>
-        <p style={{ fontSize: 16, color: '#fff' }}>
+        <p style={{ fontSize: 16, color: 'var(--ke-ink-strong)' }}>
           {result.value.savingPerYear >= 0 ? (
             <>
               An EV would cost about <strong>{money(result.value.savingPerYear)} less a year</strong> in energy
@@ -306,17 +306,17 @@ const CSS = `
 .ke-ev-bars{display:grid;gap:12px}
 .ke-ev-bar{display:grid;grid-template-columns:80px 1fr auto;gap:12px;align-items:center}
 .ke-ev-bar__label{font-weight:600;color:var(--ke-dark-text);font-size:14px}
-.ke-ev-bar__track{height:22px;border-radius:6px;background:rgba(255,255,255,.04);overflow:hidden}
+.ke-ev-bar__track{height:22px;border-radius:6px;background:rgb(var(--ke-fg-rgb) / .04);overflow:hidden}
 .ke-ev-bar__track i{display:block;height:100%;border-radius:0 4px 4px 0}
 .ke-ev-bar__track i.is-petrol{background:var(--ke-sun-300)}
 .ke-ev-bar__track i.is-ev{background:var(--ke-green-400)}
 .ke-ev-bar__track i.is-hybrid{background:repeating-linear-gradient(45deg,var(--ke-sun-300) 0 6px,var(--ke-green-400) 6px 12px)}
 .ke-ev-table{width:100%;border-collapse:collapse;font-size:13.5px;color:var(--ke-dark-text)}
 .ke-ev-table th,.ke-ev-table td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--ke-dark-hairline);font-variant-numeric:tabular-nums;white-space:nowrap}
-.ke-ev-table thead th{color:#fff;font-weight:600}
-.ke-ev-table tr[aria-current=true] th,.ke-ev-table tr[aria-current=true] td{color:#fff;font-weight:600}
-.ke-ev-table tr.is-total th,.ke-ev-table tr.is-total td{color:#fff;font-weight:700}
-.ke-ev-bar__value{font-variant-numeric:tabular-nums;color:#fff;font-weight:700;font-size:15px;white-space:nowrap}
+.ke-ev-table thead th{color:var(--ke-ink-strong);font-weight:600}
+.ke-ev-table tr[aria-current=true] th,.ke-ev-table tr[aria-current=true] td{color:var(--ke-ink-strong);font-weight:600}
+.ke-ev-table tr.is-total th,.ke-ev-table tr.is-total td{color:var(--ke-ink-strong);font-weight:700}
+.ke-ev-bar__value{font-variant-numeric:tabular-nums;color:var(--ke-ink-strong);font-weight:700;font-size:15px;white-space:nowrap}
 .ke-ev-bar__value small{font-weight:500;color:var(--ke-dark-text-muted);font-size:12.5px}
 @media (max-width:600px){.ke-ev-bar{grid-template-columns:64px 1fr}.ke-ev-bar__value{grid-column:2}}
 `

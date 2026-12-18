@@ -137,7 +137,7 @@ export default function EvOwnership({ base, result }: { base: EvCostInput; resul
         </div>
         {owned.ok ? (
           <>
-            <ul style={{ margin: 0, paddingLeft: 18, color: '#fff', display: 'grid', gap: 4 }} data-testid="ev-own-summary">
+            <ul style={{ margin: 0, paddingLeft: 18, color: 'var(--ke-ink-strong)', display: 'grid', gap: 4 }} data-testid="ev-own-summary">
               {owned.value.vsPetrol.map((s) => (
                 <li key={s.id}>
                   {s.id === 'ev' ? 'Electric' : 'Hybrid'} vs petrol over {owned.value.years} years: energy saving <strong>{money(s.energySaving)}</strong>

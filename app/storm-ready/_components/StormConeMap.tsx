@@ -69,9 +69,9 @@ export default function StormConeMap({ id, name }: { id: string; name: string })
   if (!cone) return <p style={{ margin: 0, fontSize: 13, color: 'var(--ke-dark-text-muted)' }}>Loading NHC’s forecast cone…</p>
   return (
     <div style={{ display: 'grid', gap: 8 }} data-testid="storm-cone">
-      <div ref={el} role="region" aria-label={`NHC forecast cone for ${name}`} style={{ height: 'min(56vh, 420px)', borderRadius: 16, overflow: 'hidden', border: '1px solid rgba(255,255,255,.1)' }} />
+      <div ref={el} role="region" aria-label={`NHC forecast cone for ${name}`} style={{ height: 'min(56vh, 420px)', borderRadius: 16, overflow: 'hidden', border: '1px solid rgb(var(--ke-fg-rgb) / .1)' }} />
       {cone.placesInCone.length > 0 && (
-        <p style={{ margin: 0, fontSize: 13.5, color: '#f6c66b', fontWeight: 600 }}>
+        <p style={{ margin: 0, fontSize: 13.5, color: 'var(--ke-amber-text)', fontWeight: 600 }}>
           {cone.placesInCone.length >= JAMAICA_PLACE_COUNT ? 'NHC’s cone currently covers all of Jamaica.' : `NHC’s cone currently covers part of Jamaica (${cone.placesInCone.join(', ')}).`} Follow the Meteorological Service for watches and warnings.
         </p>
       )}

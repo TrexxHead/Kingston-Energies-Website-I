@@ -78,10 +78,10 @@ export default function BillHistory({ candidate, onCompare }: { candidate: Histo
       ) : (
         <>
           <p style={{ ...muted, margin: 0 }}>
-            Daily use, kWh per day. Your average is <strong style={{ color: '#fff' }}>{fmt(avg, 1)}</strong>
+            Daily use, kWh per day. Your average is <strong style={{ color: 'var(--ke-ink-strong)' }}>{fmt(avg, 1)}</strong>
             {last && rows.length > 1 && (
               <>
-                ; the latest bill is <strong style={{ color: '#fff' }}>{last.perDay >= avg ? `${fmt(((last.perDay - avg) / avg) * 100, 0)}% above` : `${fmt(((avg - last.perDay) / avg) * 100, 0)}% below`}</strong> it
+                ; the latest bill is <strong style={{ color: 'var(--ke-ink-strong)' }}>{last.perDay >= avg ? `${fmt(((last.perDay - avg) / avg) * 100, 0)}% above` : `${fmt(((avg - last.perDay) / avg) * 100, 0)}% below`}</strong> it
               </>
             )}
             .
@@ -98,11 +98,11 @@ export default function BillHistory({ candidate, onCompare }: { candidate: Histo
               <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`Daily use for ${rows.length} bills, from ${fmt(Math.min(...rows.map((r) => r.perDay)), 1)} to ${fmt(maxPerDay, 1)} kWh a day`} style={{ display: 'block' }}>
                 {ticks.map((t) => (
                   <g key={t}>
-                    <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke="rgba(255,255,255,.08)" />
+                    <line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} stroke="rgb(var(--ke-fg-rgb) / .08)" />
                     <text x={pad.l - 6} y={y(t) + 4} fontSize="10" textAnchor="end" fill="var(--ke-dark-text-muted)">{t}</text>
                   </g>
                 ))}
-                <line x1={pad.l} x2={W - pad.r} y1={y(avg)} y2={y(avg)} stroke="rgba(255,255,255,.35)" strokeDasharray="4 4" />
+                <line x1={pad.l} x2={W - pad.r} y1={y(avg)} y2={y(avg)} stroke="rgb(var(--ke-fg-rgb) / .35)" strokeDasharray="4 4" />
                 {rows.map((r, i) => {
                   const x = pad.l + i * bw + 1
                   const top = y(r.perDay)
@@ -173,14 +173,14 @@ export default function BillHistory({ candidate, onCompare }: { candidate: Histo
 }
 
 const CSS = `
-.ke-bh-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid var(--ke-green-400);background:rgba(62,207,142,.1);color:var(--ke-green-400);font-weight:600;font-size:13.5px;cursor:pointer}
-.ke-bh-tab{padding:5px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:transparent;color:var(--ke-dark-text);font-size:12.5px;cursor:pointer}
+.ke-bh-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid var(--ke-green-400);background:rgba(62,207,142,.1);color:var(--ke-accent-text);font-weight:600;font-size:13.5px;cursor:pointer}
+.ke-bh-tab{padding:5px 12px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .16);background:transparent;color:var(--ke-dark-text);font-size:12.5px;cursor:pointer}
 .ke-bh-tab[aria-selected="true"]{border-color:var(--ke-green-400);background:rgba(62,207,142,.1)}
-.ke-bh-tip{position:absolute;top:0;transform:translateX(-50%);display:grid;gap:2px;padding:8px 10px;border-radius:10px;background:#0b1210;border:1px solid rgba(255,255,255,.14);font-size:12px;color:var(--ke-dark-text-muted);pointer-events:none;white-space:nowrap;z-index:2}
-.ke-bh-tip strong{color:#fff}
+.ke-bh-tip{position:absolute;top:0;transform:translateX(-50%);display:grid;gap:2px;padding:8px 10px;border-radius:10px;background:var(--ke-dark-deep);border:1px solid rgb(var(--ke-fg-rgb) / .14);font-size:12px;color:var(--ke-dark-text-muted);pointer-events:none;white-space:nowrap;z-index:2}
+.ke-bh-tip strong{color:var(--ke-ink-strong)}
 .ke-bh-table{width:100%;border-collapse:collapse;font-size:13px}
-.ke-bh-table th{text-align:left;font-weight:600;color:var(--ke-dark-text-muted);padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.1)}
-.ke-bh-table td{padding:6px 8px;border-bottom:1px solid rgba(255,255,255,.05);color:#fff}
+.ke-bh-table th{text-align:left;font-weight:600;color:var(--ke-dark-text-muted);padding:6px 8px;border-bottom:1px solid rgb(var(--ke-fg-rgb) / .1)}
+.ke-bh-table td{padding:6px 8px;border-bottom:1px solid rgb(var(--ke-fg-rgb) / .05);color:var(--ke-ink-strong)}
 .ke-bh-icon{background:none;border:0;color:var(--ke-dark-text-muted);cursor:pointer;padding:4px}
-.ke-bh-icon:hover{color:#fff}
+.ke-bh-icon:hover{color:var(--ke-ink-strong)}
 `

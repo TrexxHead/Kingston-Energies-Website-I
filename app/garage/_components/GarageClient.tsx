@@ -64,7 +64,7 @@ export default function GarageClient({ tripPlanner = false }: { tripPlanner?: bo
           {!signedIn && (
             <>
               {' '}
-              <Link href="/login?callbackUrl=/garage" style={{ color: 'var(--ke-green-400)' }}>
+              <Link href="/login?callbackUrl=/garage" style={{ color: 'var(--ke-accent-text)' }}>
                 Sign in
               </Link>{' '}
               to keep it on your account.
@@ -263,34 +263,34 @@ function SpecRow({ icon, k, spec, unit }: { icon: React.ReactNode; k: string; sp
 const CSS = `
 .ke-gar-empty{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:center}
 .ke-gar-empty__art{border-radius:16px;background:radial-gradient(120% 90% at 50% 100%,rgba(62,207,142,.12),transparent 60%)}
-.ke-gar-tab{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:transparent;color:var(--ke-dark-text);cursor:pointer;font-size:14px}
+.ke-gar-tab{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .16);background:transparent;color:var(--ke-dark-text);cursor:pointer;font-size:14px}
 .ke-gar-tab[aria-selected="true"]{border-color:var(--ke-green-400);background:rgba(62,207,142,.1)}
-.ke-gar-tab i{width:12px;height:12px;border-radius:50%;border:1px solid rgba(255,255,255,.4)}
+.ke-gar-tab i{width:12px;height:12px;border-radius:50%;border:1px solid rgb(var(--ke-fg-rgb) / .4)}
 .ke-gar-show{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
 .ke-gar-stage{position:relative;border-radius:22px;border:1px solid var(--ke-dark-hairline);background:radial-gradient(110% 80% at 50% 95%,rgba(62,207,142,.14),transparent 55%),linear-gradient(180deg,#141c19,#0d1311);overflow:hidden}
 .ke-gar-paint{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:0 16px 10px}
-.ke-gar-paint button{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.25);cursor:pointer;padding:0}
+.ke-gar-paint button{width:26px;height:26px;border-radius:50%;border:2px solid rgb(var(--ke-fg-rgb) / .25);cursor:pointer;padding:0}
 .ke-gar-paint button[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 2px var(--ke-green-400)}
 .ke-gar-note{margin:0;padding:0 16px 14px;text-align:center;font-size:12px;color:var(--ke-dark-text-muted)}
 .ke-gar-info{display:grid;gap:16px;background:var(--ke-dark-card);border:1px solid var(--ke-dark-hairline);border-radius:22px;padding:22px}
-.ke-gar-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(62,207,142,.14);color:var(--ke-green-400)}
+.ke-gar-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(62,207,142,.14);color:var(--ke-accent-text)}
 .ke-gar-specs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0}
-.ke-gar-specs>div{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06)}
+.ke-gar-specs>div{padding:10px 12px;border-radius:12px;background:rgb(var(--ke-fg-rgb) / .035);border:1px solid rgb(var(--ke-fg-rgb) / .06)}
 .ke-gar-specs dt{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ke-dark-text-muted)}
-.ke-gar-specs dd{margin:4px 0 0;color:#fff;font-weight:600;font-size:15px}
+.ke-gar-specs dd{margin:4px 0 0;color:var(--ke-ink-strong);font-weight:600;font-size:15px}
 .ke-gar-specs dd small{display:block;font-weight:400;font-size:11px;color:var(--ke-dark-text-muted);margin-top:2px}
 .ke-gar-specs dd em{font-style:normal;font-weight:400;font-size:13px;color:var(--ke-dark-text-muted)}
 .ke-gar-fine{margin:0;font-size:12px;color:var(--ke-dark-text-muted)}
-.ke-gar-dash h3{margin:0 0 8px;font-size:15px;color:#fff}
+.ke-gar-dash h3{margin:0 0 8px;font-size:15px;color:var(--ke-ink-strong)}
 .ke-gar-dash__grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
-.ke-gar-dash__grid>div{display:grid;gap:3px;align-content:start;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06)}
+.ke-gar-dash__grid>div{display:grid;gap:3px;align-content:start;padding:10px 12px;border-radius:12px;background:rgb(var(--ke-fg-rgb) / .035);border:1px solid rgb(var(--ke-fg-rgb) / .06)}
 .ke-gar-dash__grid span{font-size:12px;color:var(--ke-dark-text-muted)}
-.ke-gar-dash__grid strong{color:#fff;font-size:15px}
+.ke-gar-dash__grid strong{color:var(--ke-ink-strong);font-size:15px}
 .ke-gar-dash__grid small{font-size:11.5px;line-height:1.45;color:var(--ke-dark-text-muted)}
-.ke-gar-dash__grid a{color:var(--ke-green-400);font-weight:600;text-decoration:none}
-.ke-gar-uses h3{margin:0 0 8px;font-size:14px;color:#fff;font-family:var(--font-display)}
+.ke-gar-dash__grid a{color:var(--ke-accent-text);font-weight:600;text-decoration:none}
+.ke-gar-uses h3{margin:0 0 8px;font-size:14px;color:var(--ke-ink-strong);font-family:var(--font-display)}
 .ke-gar-uses ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.ke-gar-uses a{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;color:var(--ke-green-400);text-decoration:none;font-size:13.5px;font-weight:600;background:rgba(62,207,142,.06)}
+.ke-gar-uses a{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;color:var(--ke-accent-text);text-decoration:none;font-size:13.5px;font-weight:600;background:rgba(62,207,142,.06)}
 .ke-gar-uses a:hover{background:rgba(62,207,142,.14)}
 @media (max-width:860px){.ke-gar-show,.ke-gar-empty{grid-template-columns:1fr}}
 @media (max-width:420px){.ke-gar-specs,.ke-gar-uses ul{grid-template-columns:1fr}}

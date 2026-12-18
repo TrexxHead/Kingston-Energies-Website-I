@@ -90,7 +90,7 @@ export default function SystemVisual({ modules, moduleWatts, kwp, inverterKw, ba
       : 'At night the home runs on JPS.'
 
   return (
-    <div className="ke-sv" role="img" aria-label={label}>
+    <div className="ke-sv" data-ke-mode="dark" role="img" aria-label={label}>
       <style>{CSS}</style>
       <div className="ke-sv-frame">
         {layers.map((s, i) => (
@@ -152,7 +152,7 @@ function Tag({ at, title, sub, detail, open, onToggle }: { at: [number, number];
 
 const CSS = `
 .ke-sv{display:grid;gap:10px}
-.ke-sv-frame{position:relative;aspect-ratio:${W}/${H};border-radius:14px;overflow:hidden;background:#0d1714;isolation:isolate}
+.ke-sv-frame{position:relative;aspect-ratio:${W}/${H};border-radius:14px;overflow:hidden;background:var(--ke-dark-bg);isolation:isolate}
 .ke-sv-img{opacity:1}
 .ke-sv-img.top{animation:ke-sv-in .7s ease both}
 @keyframes ke-sv-in{from{opacity:0}to{opacity:1}}
@@ -169,14 +169,14 @@ const CSS = `
 .ke-sv-flow .grid path{stroke:#9fb6ff}
 @keyframes ke-sv-run{to{stroke-dashoffset:-24}}
 .ke-sv-tag{position:absolute;transform:translate(-50%,-50%);z-index:2;max-width:min(240px,46%)}
-.ke-sv-tag button{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;padding:6px 11px 6px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(10,18,15,.72);color:#fff;font:600 12.5px var(--font-body);backdrop-filter:blur(8px);cursor:pointer;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,.25)}
-.ke-sv-tag button small{font-weight:500;color:rgba(255,255,255,.72)}
+.ke-sv-tag button{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;padding:6px 11px 6px 9px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .28);background:rgba(10,18,15,.72);color:var(--ke-ink-strong);font:600 12.5px var(--font-body);backdrop-filter:blur(8px);cursor:pointer;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+.ke-sv-tag button small{font-weight:500;color:rgb(var(--ke-fg-rgb) / .72)}
 .ke-sv-tag .dot{width:8px;height:8px;border-radius:50%;background:#93c93f;box-shadow:0 0 0 3px rgba(147,201,63,.25)}
-.ke-sv-tag p{margin:6px 0 0;padding:8px 11px;border-radius:12px;background:rgba(10,18,15,.86);color:rgba(255,255,255,.9);font-size:12.5px;line-height:1.4;white-space:normal}
-.ke-sv-switch{position:absolute;right:10px;bottom:10px;z-index:3;display:flex;padding:3px;border-radius:999px;background:rgba(10,18,15,.7);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.18)}
-.ke-sv-switch button{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:rgba(255,255,255,.75);font:600 12.5px var(--font-body);cursor:pointer}
+.ke-sv-tag p{margin:6px 0 0;padding:8px 11px;border-radius:12px;background:rgba(10,18,15,.86);color:rgb(var(--ke-fg-rgb) / .9);font-size:12.5px;line-height:1.4;white-space:normal}
+.ke-sv-switch{position:absolute;right:10px;bottom:10px;z-index:3;display:flex;padding:3px;border-radius:999px;background:rgba(10,18,15,.7);backdrop-filter:blur(8px);border:1px solid rgb(var(--ke-fg-rgb) / .18)}
+.ke-sv-switch button{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:rgb(var(--ke-fg-rgb) / .75);font:600 12.5px var(--font-body);cursor:pointer}
 .ke-sv-switch button[aria-checked=true]{background:#fff;color:#0d1714}
-.ke-sv-cap{margin:0;font-size:13px;color:var(--ke-dark-text-muted,rgba(234,242,236,.7));text-align:center}
+.ke-sv-cap{margin:0;font-size:13px;color:var(--ke-dark-text-muted,rgb(var(--ke-text-rgb) / .7));text-align:center}
 @media (max-width:520px){.ke-sv-tag button{font-size:11px;padding:5px 9px}.ke-sv-tag button small{display:none}}
 @media (prefers-reduced-motion:reduce){.ke-sv-flow .dash{animation:none;stroke-dasharray:none;opacity:.7}.ke-sv-img.top,.ke-sv-bat{animation:none}}
 `

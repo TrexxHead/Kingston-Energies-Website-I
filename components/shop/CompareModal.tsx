@@ -195,7 +195,7 @@ export default function CompareModal({ onClose }: { onClose: () => void }) {
                     <button
                       type="button"
                       onClick={() => { setFocusedId(p.id); setView('detail') }}
-                      style={{ display: 'block', marginTop: 4, background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 11, fontWeight: 600, color: 'var(--ke-green-700,#15803d)' }}
+                      style={{ display: 'block', marginTop: 4, background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 11, fontWeight: 600, color: 'var(--color-primary-strong)' }}
                     >
                       View benchmark
                     </button>
@@ -233,14 +233,14 @@ export default function CompareModal({ onClose }: { onClose: () => void }) {
               </tr>
             </tbody>
           </table>
-          <div data-testid="compare-summary" style={{ marginTop: 18, padding: '14px 16px', borderRadius: 14, background: 'var(--ke-green-50)', fontSize: 14, lineHeight: 1.55 }}>
+          <div data-testid="compare-summary" style={{ marginTop: 18, padding: '14px 16px', borderRadius: 14, background: 'var(--color-primary-soft)', fontSize: 14, lineHeight: 1.55 }}>
             <strong style={{ fontFamily: 'var(--font-display)' }}>In plain terms</strong>
             <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
               {compareSummary(powerbanks).map((l) => <li key={l}>{l}</li>)}
             </ul>
             <p style={{ margin: '8px 0 0', fontSize: 12.5, color: 'var(--color-text-muted)' }}>
               * {ROWS.filter((r) => r.note).map((r) => r.note).join(' ')} Real results vary with the phone, cable and temperature.{' '}
-              Not sure which suits you? <Link href="/find-my-power" onClick={onClose} style={{ color: 'var(--ke-green-700)', textDecoration: 'underline' }}>Answer a few questions</Link>.
+              Not sure which suits you? <Link href="/find-my-power" onClick={onClose} style={{ color: 'var(--color-primary-strong)', textDecoration: 'underline' }}>Answer a few questions</Link>.
             </p>
           </div>
         </div>

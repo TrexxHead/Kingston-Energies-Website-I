@@ -70,7 +70,7 @@ export default function ProductCard({
   return (
     <div
       style={{
-        background: '#fff',
+        background: 'var(--color-surface)',
         border: '1px solid var(--color-border)',
         borderRadius: 20,
         overflow: 'hidden',
@@ -119,7 +119,7 @@ export default function ProductCard({
             justifyContent: 'center',
             cursor: 'pointer',
             boxShadow: '0 2px 8px rgba(0,0,0,.12)',
-            color: saved ? 'var(--ke-green-700)' : 'var(--color-text-muted)',
+            color: saved ? 'var(--color-primary-strong)' : 'var(--color-text-muted)',
           }}
         >
           <Heart size={16} fill={saved ? 'currentColor' : 'none'} />

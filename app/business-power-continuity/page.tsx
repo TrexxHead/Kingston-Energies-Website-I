@@ -18,7 +18,7 @@ const overline = {
   fontFamily: 'var(--font-mono)',
   fontSize: 12,
   letterSpacing: '.3em',
-  color: 'var(--ke-green-400)',
+  color: 'var(--ke-accent-text)',
 } as const
 
 const STEPS = [
@@ -61,7 +61,7 @@ export default function BusinessPowerContinuityPage() {
                 fontSize: 'clamp(40px,7vw,76px)',
                 lineHeight: 1.02,
                 letterSpacing: '-.03em',
-                color: '#fff',
+                color: 'var(--ke-ink-strong)',
                 margin: '18px 0 0',
                 maxWidth: 820,
               }}
@@ -71,7 +71,7 @@ export default function BusinessPowerContinuityPage() {
                 cost you?
               </span>
             </h1>
-            <p style={{ fontSize: 18, lineHeight: 1.65, color: 'rgba(234,242,236,.72)', margin: '24px 0 0', maxWidth: 620 }}>
+            <p style={{ fontSize: 18, lineHeight: 1.65, color: 'rgb(var(--ke-text-rgb) / .72)', margin: '24px 0 0', maxWidth: 620 }}>
               Most businesses guess. We’d rather you knew — a real, honest estimate built from your own revenue and
               what actually stops running when JPS does, followed by a plan that matches the risk.
             </p>
@@ -96,9 +96,9 @@ export default function BusinessPowerContinuityPage() {
                     <span style={{ display: 'inline-flex', width: 44, height: 44, borderRadius: 12, background: 'rgba(147,201,63,.14)', alignItems: 'center', justifyContent: 'center' }}>
                       <Icon size={20} color="var(--ke-green-400)" />
                     </span>
-                    <h3 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 19, color: '#fff', margin: '18px 0 0' }}>{s.title}</h3>
-                    <p style={{ fontSize: 14.5, lineHeight: 1.6, color: 'rgba(234,242,236,.64)', margin: '10px 0 20px', flex: 1 }}>{s.body}</p>
-                    <Link href={s.href} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14, color: 'var(--ke-green-400)' }}>
+                    <h3 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 19, color: 'var(--ke-ink-strong)', margin: '18px 0 0' }}>{s.title}</h3>
+                    <p style={{ fontSize: 14.5, lineHeight: 1.6, color: 'rgb(var(--ke-text-rgb) / max(.64, var(--ke-text-min-a)))', margin: '10px 0 20px', flex: 1 }}>{s.body}</p>
+                    <Link href={s.href} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14, color: 'var(--ke-accent-text)' }}>
                       {s.cta} <ArrowRight size={15} />
                     </Link>
                   </div>
@@ -110,10 +110,10 @@ export default function BusinessPowerContinuityPage() {
 
         <section style={{ maxWidth: 1240, margin: '0 auto', padding: '0 32px 96px' }}>
           <Reveal>
-            <div style={{ background: 'rgba(255,255,255,.03)', border: '1px solid var(--ke-dark-hairline)', borderRadius: 20, padding: 28, display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+            <div style={{ background: 'rgb(var(--ke-fg-rgb) / .03)', border: '1px solid var(--ke-dark-hairline)', borderRadius: 20, padding: 28, display: 'flex', gap: 16, alignItems: 'flex-start' }}>
               <Clock size={20} color="var(--ke-sun-300)" style={{ flexShrink: 0, marginTop: 2 }} />
-              <p style={{ fontSize: 14.5, lineHeight: 1.65, color: 'rgba(234,242,236,.68)', margin: 0 }}>
-                <strong style={{ color: '#fff' }}>Honest, on purpose:</strong> the checkup gives you a directional range,
+              <p style={{ fontSize: 14.5, lineHeight: 1.65, color: 'rgb(var(--ke-text-rgb) / .68)', margin: 0 }}>
+                <strong style={{ color: 'var(--ke-ink-strong)' }}>Honest, on purpose:</strong> the checkup gives you a directional range,
                 not a guaranteed figure — actual outage impact depends on timing, season and what&apos;s running that
                 day. It&apos;s built to be a real starting point for a conversation, not a sales number.
               </p>
@@ -126,8 +126,8 @@ export default function BusinessPowerContinuityPage() {
         <section style={{ background: 'var(--gradient-deep)' }}>
           <div style={{ maxWidth: 1240, margin: '0 auto', padding: 'clamp(64px,10vw,120px) 32px', textAlign: 'center' }}>
             <Reveal>
-              <div style={{ ...overline, color: 'rgba(234,242,236,.6)' }}>TAKES ABOUT 3 MINUTES</div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(32px,5vw,56px)', letterSpacing: '-.025em', color: '#fff', lineHeight: 1.05, margin: '16px 0 0' }}>
+              <div style={{ ...overline, color: 'rgb(var(--ke-text-rgb) / max(.6, var(--ke-text-min-a)))' }}>TAKES ABOUT 3 MINUTES</div>
+              <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(32px,5vw,56px)', letterSpacing: '-.025em', color: 'var(--ke-ink-strong)', lineHeight: 1.05, margin: '16px 0 0' }}>
                 Know your number.
               </h2>
               <div style={{ display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap', marginTop: 28 }}>
@@ -164,8 +164,8 @@ const ctaGhost = {
   height: 52,
   padding: '0 26px',
   borderRadius: 999,
-  border: '1.5px solid rgba(255,255,255,.4)',
-  color: '#fff',
+  border: '1.5px solid rgb(var(--ke-fg-rgb) / .4)',
+  color: 'var(--ke-ink-strong)',
   fontFamily: 'var(--font-display)',
   fontWeight: 600,
   fontSize: 15,

@@ -41,7 +41,7 @@ export default function ForgotPasswordPage() {
         footer={
           <>
             Remembered it?{' '}
-            <Link href="/login" style={{ color: 'var(--ke-green-400)' }}>
+            <Link href="/login" style={{ color: 'var(--ke-accent-text)' }}>
               Back to sign in
             </Link>
           </>
@@ -61,7 +61,7 @@ export default function ForgotPasswordPage() {
       footer={
         <>
           Remembered it?{' '}
-          <Link href="/login" style={{ color: 'var(--ke-green-400)' }}>
+          <Link href="/login" style={{ color: 'var(--ke-accent-text)' }}>
             Back to sign in
           </Link>
         </>

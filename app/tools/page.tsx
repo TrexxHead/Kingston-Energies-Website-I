@@ -75,22 +75,22 @@ export default function ToolsPage() {
 const CSS = `
 .ke-tl{padding:64px 0 80px}
 .ke-tl-hero{max-width:1100px;margin:0 auto;padding:64px 20px 24px;display:grid;gap:14px}
-.ke-tl-over{font-family:var(--font-mono);font-size:12px;letter-spacing:.3em;color:var(--ke-green-400)}
-.ke-tl-hero h1{font-family:var(--font-display);font-weight:800;font-size:clamp(34px,6vw,56px);line-height:1.04;letter-spacing:-.03em;color:#fff;margin:0}
-.ke-tl-hero p{font-size:17px;line-height:1.6;color:rgba(234,242,236,.72);margin:0;max-width:640px}
+.ke-tl-over{font-family:var(--font-mono);font-size:12px;letter-spacing:.3em;color:var(--ke-accent-text)}
+.ke-tl-hero h1{font-family:var(--font-display);font-weight:800;font-size:clamp(34px,6vw,56px);line-height:1.04;letter-spacing:-.03em;color:var(--ke-ink-strong);margin:0}
+.ke-tl-hero p{font-size:17px;line-height:1.6;color:rgb(var(--ke-text-rgb) / .72);margin:0;max-width:640px}
 .ke-tl-block{max-width:1100px;margin:0 auto;padding:22px 20px}
-.ke-tl-block h2{font-family:var(--font-display);font-size:24px;color:#fff;margin:0 0 14px}
-.ke-tl-group h3{font-family:var(--font-mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--ke-green-400);margin:18px 0 10px;font-weight:600}
+.ke-tl-block h2{font-family:var(--font-display);font-size:24px;color:var(--ke-ink-strong);margin:0 0 14px}
+.ke-tl-group h3{font-family:var(--font-mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--ke-accent-text);margin:18px 0 10px;font-weight:600}
 .ke-tl ul{list-style:none;margin:0;padding:0}
 .ke-tl-needs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
-.ke-tl-needs a{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 16px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);color:#fff;text-decoration:none;font-weight:600}
-.ke-tl-needs a svg:first-child{color:var(--ke-green-400);flex:none}
+.ke-tl-needs a{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 16px;border-radius:16px;background:rgb(var(--ke-fg-rgb) / .04);border:1px solid rgb(var(--ke-fg-rgb) / .1);color:var(--ke-ink-strong);text-decoration:none;font-weight:600}
+.ke-tl-needs a svg:first-child{color:var(--ke-accent-text);flex:none}
 .ke-tl-needs a span{flex:1}
 .ke-tl-needs a:hover,.ke-tl-card:hover{border-color:var(--ke-green-400)}
 .ke-tl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
-.ke-tl-card{display:grid;gap:4px;height:100%;padding:16px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);text-decoration:none}
-.ke-tl-card strong{color:#fff;font-size:15px}
-.ke-tl-card small{color:rgba(234,242,236,.64);font-size:13px;line-height:1.4}
-.ke-tl-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(163,214,50,.12);color:var(--ke-green-400);margin-bottom:6px}
+.ke-tl-card{display:grid;gap:4px;height:100%;padding:16px;border-radius:16px;background:rgb(var(--ke-fg-rgb) / .04);border:1px solid rgb(var(--ke-fg-rgb) / .1);text-decoration:none}
+.ke-tl-card strong{color:var(--ke-ink-strong);font-size:15px}
+.ke-tl-card small{color:rgb(var(--ke-text-rgb) / max(.64, var(--ke-text-min-a)));font-size:13px;line-height:1.4}
+.ke-tl-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(163,214,50,.12);color:var(--ke-accent-text);margin-bottom:6px}
 .ke-tl a:focus-visible{outline:2px solid var(--ke-green-400);outline-offset:2px}
 `

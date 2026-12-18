@@ -85,7 +85,7 @@ export default function DesignInsights({
           </div>
         </div>
         {sunState === 'loading' && <p style={{ ...muted, fontSize: 13 }}>Fetching sun data…</p>}
-        {sunState === 'error' && <p role="alert" style={{ ...muted, fontSize: 13, color: '#f6c66b' }}>Sun data (PVGIS) is unavailable right now — the month rows need it. The rest uses design sun hours.</p>}
+        {sunState === 'error' && <p role="alert" style={{ ...muted, fontSize: 13, color: 'var(--ke-amber-text)' }}>Sun data (PVGIS) is unavailable right now — the month rows need it. The rest uses design sun hours.</p>}
         <table className="ke-di-table" data-testid="design-scenarios">
           <thead><tr><th scope="col">Day</th><th scope="col">Panels make</th><th scope="col">You use</th><th scope="col">From the sun</th><th scope="col">From JPS</th></tr></thead>
           <tbody>
@@ -193,11 +193,11 @@ const CSS = `
 .ke-di-table{width:100%;border-collapse:collapse;margin-top:12px;font-size:13.5px}
 .ke-di-table th,.ke-di-table td{padding:9px 8px;border-bottom:1px solid var(--ke-dark-hairline);text-align:left;vertical-align:top;color:var(--ke-dark-text)}
 .ke-di-table thead th{font-size:12px;color:var(--ke-dark-text-muted);font-weight:600}
-.ke-di-table tbody th{font-weight:600;color:#fff;width:42%}
+.ke-di-table tbody th{font-weight:600;color:var(--ke-ink-strong);width:42%}
 .ke-di-table small{display:block;font-weight:400;font-size:12px;color:var(--ke-dark-text-muted);margin-top:2px;line-height:1.45}
 .ke-di-table td{font-variant-numeric:tabular-nums;white-space:nowrap}
 .ke-di-na{color:var(--ke-dark-text-muted);font-style:italic;white-space:normal!important}
-.ke-di-ass{font-weight:400;font-size:11.5px;color:#f6c66b}
+.ke-di-ass{font-weight:400;font-size:11.5px;color:var(--ke-amber-text)}
 .ke-di-callout{margin:12px 0 0;padding:10px 12px;border-radius:12px;background:rgba(246,198,107,.08);border:1px solid rgba(246,198,107,.3);font-size:13.5px;color:var(--ke-dark-text)}
 .ke-di-legend{display:flex;gap:16px;font-size:12.5px;color:var(--ke-dark-text-muted)}
 .ke-di-legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
@@ -209,18 +209,18 @@ const CSS = `
 .ke-di-bars{display:flex;gap:2px;align-items:flex-end;height:100%}
 .ke-di-bars span{flex:1;border-radius:4px 4px 0 0;min-height:2px}
 .ke-di-m{text-align:center;font-size:11px;color:var(--ke-dark-text-muted);margin-top:4px}
-.ke-di-tip{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);z-index:2;display:grid;gap:2px;padding:8px 10px;border-radius:10px;background:#0b1210;border:1px solid var(--ke-dark-hairline);font-size:12px;white-space:nowrap;color:var(--ke-dark-text)}
+.ke-di-tip{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);z-index:2;display:grid;gap:2px;padding:8px 10px;border-radius:10px;background:var(--ke-dark-deep);border:1px solid var(--ke-dark-hairline);font-size:12px;white-space:nowrap;color:var(--ke-dark-text)}
 .ke-di-three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-top:10px}
-.ke-di-three>div{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--ke-dark-hairline)}
-.ke-di-three h3{margin:0 0 6px;font-size:15px;color:#fff}
+.ke-di-three>div{padding:12px 14px;border-radius:14px;background:rgb(var(--ke-fg-rgb) / .03);border:1px solid var(--ke-dark-hairline)}
+.ke-di-three h3{margin:0 0 6px;font-size:15px;color:var(--ke-ink-strong)}
 .ke-di-three p{margin:0;font-size:13px;color:var(--ke-dark-text-muted);line-height:1.5}
 .ke-di-tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px}
-.ke-di-tier{padding:16px;border-radius:16px;border:1px solid var(--ke-dark-hairline);background:rgba(255,255,255,.03)}
+.ke-di-tier{padding:16px;border-radius:16px;border:1px solid var(--ke-dark-hairline);background:rgb(var(--ke-fg-rgb) / .03)}
 .ke-di-tier.is-mid{border-color:var(--ke-green-400)}
-.ke-di-tier h3{margin:0;font-size:18px;color:#fff;font-family:var(--font-display)}
+.ke-di-tier h3{margin:0;font-size:18px;color:var(--ke-ink-strong);font-family:var(--font-display)}
 .ke-di-intent{margin:4px 0 10px;font-size:13px;color:var(--ke-dark-text-muted);line-height:1.5}
 .ke-di-tier dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 10px;font-size:13px}
 .ke-di-tier dt{color:var(--ke-dark-text-muted)}
 .ke-di-tier dd{margin:0;color:var(--ke-dark-text)}
-.ke-di-limits{margin:10px 0 0;padding-left:18px;font-size:12.5px;color:#f6c66b;line-height:1.45}
+.ke-di-limits{margin:10px 0 0;padding-left:18px;font-size:12.5px;color:var(--ke-amber-text);line-height:1.45}
 `

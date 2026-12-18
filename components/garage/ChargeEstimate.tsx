@@ -55,12 +55,12 @@ export function ChargeEstimate({ vehicle, groups, price }: { vehicle: Vehicle; g
   const carKw = current === 'DC' ? vehicle.specs.dcChargeKw?.value : vehicle.specs.acChargeKw?.value
   const p = price && now ? priceAt(price.data, now) : null
   const r = chargeSession({ batteryKwh: vehicle.specs.batteryKwh?.value ?? 0, fromPct: from, toPct: to, current, chargerKw: best.g.maxPowerKw ?? 0, carKw, pricePerKwh: p?.pricePerKwh ?? null, sessionFee: price?.data.sessionFee ?? null })
-  const sel = { background: 'transparent', color: '#fff', colorScheme: 'dark' as const, border: '1px solid rgba(255,255,255,.2)', borderRadius: 8, padding: '1px 4px', fontSize: 13 }
+  const sel = { background: 'transparent', color: 'var(--ke-ink-strong)', colorScheme: 'var(--ke-scheme)' as React.CSSProperties['colorScheme'], border: '1px solid rgb(var(--ke-fg-rgb) / .2)', borderRadius: 8, padding: '1px 4px', fontSize: 13 }
 
   return (
     <div style={{ display: 'grid', gap: 4, fontSize: 13, color: 'var(--ke-dark-text-muted)' }} data-testid="charge-estimate">
       <span style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-        <Timer size={14} aria-hidden style={{ color: 'var(--ke-green-400)' }} />
+        <Timer size={14} aria-hidden style={{ color: 'var(--ke-accent-text)' }} />
         {vehicleName(vehicle)} from
         <select aria-label="Starting charge" value={from} onChange={(e) => setFrom(Number(e.target.value))} style={sel}>
           {[5, 10, 20, 30, 40, 50].map((v) => (
@@ -77,7 +77,7 @@ export function ChargeEstimate({ vehicle, groups, price }: { vehicle: Vehicle; g
         {best.fit.fit === 'check' ? ' (check the plug)' : ''}:
       </span>
       {r.ok ? (
-        <span style={{ color: '#fff' }}>
+        <span style={{ color: 'var(--ke-ink-strong)' }}>
           about <strong>{mins(r.value.minutes.fast)}–{mins(r.value.minutes.slow)}</strong>
           {r.value.cost != null ? (
             <>
@@ -97,7 +97,7 @@ export function ChargeEstimate({ vehicle, groups, price }: { vehicle: Vehicle; g
         <span>
           {r.message}{' '}
           {r.fields.includes('batteryKwh') && (
-            <Link href="/garage" style={{ color: 'var(--ke-green-400)' }}>
+            <Link href="/garage" style={{ color: 'var(--ke-accent-text)' }}>
               Open My Garage
             </Link>
           )}

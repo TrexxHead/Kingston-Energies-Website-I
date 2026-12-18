@@ -788,7 +788,7 @@ export default function SolarEstimator() {
             />
             <SuitabilityList checks={checks} />
             <details>
-              <summary style={{ cursor: 'pointer', color: 'var(--ke-green-400)', fontWeight: 600, fontSize: 14 }}>Assumptions you can change</summary>
+              <summary style={{ cursor: 'pointer', color: 'var(--ke-accent-text)', fontWeight: 600, fontSize: 14 }}>Assumptions you can change</summary>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: 10, marginTop: 10 }}>
                 <div>
                   <label htmlFor="s-usable" style={label}>Usable roof %</label>
@@ -858,7 +858,7 @@ export default function SolarEstimator() {
             {production?.ok && (
               <>
                 <p style={{ ...muted, margin: 0 }}>
-                  About <strong style={{ color: '#fff' }}>{fmt(production.value.annualKwh.low, 0)}–{fmt(production.value.annualKwh.high, 0)} kWh a year</strong> (typical {fmt(production.value.annualKwh.base, 0)}), roughly {fmt(production.value.annualKwh.base / 12, 0)} kWh a month, {mixedFaces ? `across ${faces.length} roof sections facing different ways` : `at ${faces[0].tilt}° facing ${aspectText(faces[0].aspect)}`}.
+                  About <strong style={{ color: 'var(--ke-ink-strong)' }}>{fmt(production.value.annualKwh.low, 0)}–{fmt(production.value.annualKwh.high, 0)} kWh a year</strong> (typical {fmt(production.value.annualKwh.base, 0)}), roughly {fmt(production.value.annualKwh.base / 12, 0)} kWh a month, {mixedFaces ? `across ${faces.length} roof sections facing different ways` : `at ${faces[0].tilt}° facing ${aspectText(faces[0].aspect)}`}.
                 </p>
                 <figure style={{ margin: 0 }}>
                   <figcaption style={{ ...muted, fontSize: 12.5, marginBottom: 6 }}>Expected output by month (kWh)</figcaption>
@@ -903,7 +903,7 @@ export default function SolarEstimator() {
                 <span>
                   {evMonthlyKwh ? (
                     <>
-                      Add charging my {vehicleName(ev)} at home — about <strong style={{ color: '#fff' }}>{evMonthlyKwh.toLocaleString('en-JM')} kWh a month</strong> ({ev.kmPerWeek} km a week at {ev.specs.kwhPer100km!.value} kWh/100 km, from My Garage). Charging in the evening uses grid power unless you add a battery; charging at midday uses the sun.
+                      Add charging my {vehicleName(ev)} at home — about <strong style={{ color: 'var(--ke-ink-strong)' }}>{evMonthlyKwh.toLocaleString('en-JM')} kWh a month</strong> ({ev.kmPerWeek} km a week at {ev.specs.kwhPer100km!.value} kWh/100 km, from My Garage). Charging in the evening uses grid power unless you add a battery; charging at midday uses the sun.
                     </>
                   ) : (
                     <>Add your {vehicleName(ev)}’s weekly kilometres and energy use in My Garage to include its charging.</>
@@ -924,7 +924,7 @@ export default function SolarEstimator() {
             ) : savings?.ok ? (
               <>
                 <p style={{ ...muted, margin: 0 }}>
-                  About <strong style={{ color: '#fff' }}>J${fmt(savings.value.annualDaytime, 0)}–{fmt(savings.value.annualUpper, 0)} a year</strong>. The lower figure counts only the electricity you use while the sun is up; the higher one assumes every solar kWh replaces one you’d buy (for example with batteries or net billing).
+                  About <strong style={{ color: 'var(--ke-ink-strong)' }}>J${fmt(savings.value.annualDaytime, 0)}–{fmt(savings.value.annualUpper, 0)} a year</strong>. The lower figure counts only the electricity you use while the sun is up; the higher one assumes every solar kWh replaces one you’d buy (for example with batteries or net billing).
                 </p>
                 {savings.value.annualExcessKwh > 0 && <p style={{ ...muted, fontSize: 12.5, margin: 0 }}>The system could make about {fmt(savings.value.annualExcessKwh, 0)} kWh a year more than you use; its value depends on a JPS net-billing agreement and isn’t counted.</p>}
                 <ul style={{ ...muted, fontSize: 12.5, margin: 0, paddingLeft: 18 }}>
@@ -947,11 +947,11 @@ export default function SolarEstimator() {
             ) : cost?.ok ? (
               <div data-testid="solar-cost" style={{ display: 'grid', gap: 8 }}>
                 <p style={{ ...muted, margin: 0 }}>
-                  About <strong style={{ color: '#fff' }}>J${fmt(cost.value.total.low, 0)}–{fmt(cost.value.total.high, 0)}</strong> fitted for {fmt(system.kwp, 1)} kWp.
+                  About <strong style={{ color: 'var(--ke-ink-strong)' }}>J${fmt(cost.value.total.low, 0)}–{fmt(cost.value.total.high, 0)}</strong> fitted for {fmt(system.kwp, 1)} kWp.
                   {cost.value.paybackYears && (
                     <>
                       {' '}
-                      Savings would repay it in roughly <strong style={{ color: '#fff' }}>{fmt(cost.value.paybackYears.low, 1)}–{fmt(cost.value.paybackYears.high, 1)} years</strong>, before any loan interest.
+                      Savings would repay it in roughly <strong style={{ color: 'var(--ke-ink-strong)' }}>{fmt(cost.value.paybackYears.low, 1)}–{fmt(cost.value.paybackYears.high, 1)} years</strong>, before any loan interest.
                     </>
                   )}
                 </p>
@@ -979,7 +979,7 @@ export default function SolarEstimator() {
                 {/* Cautious figures to plan repayments around: the top of the price range and the daytime-only saving. */}
                 <a
                   href={`/financing?${new URLSearchParams({ ...(cost?.ok ? { price: String(Math.round(cost.value.total.high)) } : {}), ...(savings?.ok ? { saving: String(Math.round(savings.value.annualDaytime / 12)) } : {}) })}`}
-                  style={{ color: 'var(--ke-green-400)', fontWeight: 600, textDecoration: 'none' }}
+                  style={{ color: 'var(--ke-accent-text)', fontWeight: 600, textDecoration: 'none' }}
                 >
                   See what financing would cost each month →
                 </a>
@@ -1042,7 +1042,7 @@ function RoofNote({ type, condition }: { type: RoofType; condition: 'good' | 'wo
       {condition === 'unsure' && <p style={{ margin: 0 }}>Not sure what shape it’s in? We’ll look at the sheets and the structure on the visit.</p>}
       <p style={{ margin: 0, color: 'var(--ke-dark-text-muted)' }}>
         Renting, or sharing the roof with neighbours? The owner has to agree before anything is fixed to it. If the roof can’t take panels, a{' '}
-        <Link href="/shop?category=stations" style={{ color: 'var(--ke-green-400)', fontWeight: 600 }}>power station with portable solar panels</Link> needs no roof work.
+        <Link href="/shop?category=stations" style={{ color: 'var(--ke-accent-text)', fontWeight: 600 }}>power station with portable solar panels</Link> needs no roof work.
       </p>
     </div>
   )
@@ -1064,7 +1064,7 @@ function BatteryCompare({ suggested, size, sizeText, onSize, shifted, solar, wit
     <div style={{ display: 'grid', gap: 10, borderTop: '1px solid var(--ke-dark-hairline)', paddingTop: 12 }} data-testid="solar-battery">
       <h3 style={{ ...h2, fontSize: 16 }}>Add a battery?</h3>
       <p style={{ ...muted, margin: 0 }}>
-        A battery stores midday output you don’t use and gives it back in the evening. For your use, about <strong style={{ color: '#fff' }}>{fmt(suggested, 1)} kWh</strong> would catch most of it (≈{fmt(shifted, 0)} kWh a year moved to the evening).
+        A battery stores midday output you don’t use and gives it back in the evening. For your use, about <strong style={{ color: 'var(--ke-ink-strong)' }}>{fmt(suggested, 1)} kWh</strong> would catch most of it (≈{fmt(shifted, 0)} kWh a year moved to the evening).
       </p>
       <div style={{ maxWidth: 240 }}>
         <label htmlFor="s-bat" style={label}>Battery size (usable kWh)</label>
@@ -1153,43 +1153,43 @@ function QuoteForm({ roof, survey, roofType, roofCondition, sizing, annualKwh, u
 
 const CSS = `
 .ke-solar-cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.ke-solar-col{display:grid;gap:4px;align-content:start;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.08);font-size:13.5px;color:var(--ke-dark-text-muted)}
-.ke-solar-col strong{color:#fff;font-size:14px}
+.ke-solar-col{display:grid;gap:4px;align-content:start;padding:12px 14px;border-radius:14px;background:rgb(var(--ke-fg-rgb) / .035);border:1px solid rgb(var(--ke-fg-rgb) / .08);font-size:13.5px;color:var(--ke-dark-text-muted)}
+.ke-solar-col strong{color:var(--ke-ink-strong);font-size:14px}
 @media (max-width:520px){.ke-solar-cmp{grid-template-columns:1fr}}
 .ke-solar-map{position:relative;height:clamp(460px,72vh,820px);border-radius:24px;overflow:hidden;background:#a7d3ee;box-shadow:0 18px 50px -20px rgba(0,0,0,.6)}
-.ke-solar-skeleton{position:absolute;inset:0;background:linear-gradient(100deg,rgba(255,255,255,0) 30%,rgba(255,255,255,.35) 50%,rgba(255,255,255,0) 70%) #cfe3ee;background-size:200% 100%;animation:ke-shimmer 1.4s linear infinite}
-.ke-solar-tools{position:absolute;left:14px;bottom:14px;z-index:4;display:flex;gap:6px;flex-wrap:wrap;padding:6px;border-radius:16px;background:rgba(255,255,255,.88);box-shadow:0 8px 28px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.ke-solar-skeleton{position:absolute;inset:0;background:linear-gradient(100deg,rgb(var(--ke-fg-rgb) / 0) 30%,rgb(var(--ke-fg-rgb) / .35) 50%,rgb(var(--ke-fg-rgb) / 0) 70%) #cfe3ee;background-size:200% 100%;animation:ke-shimmer 1.4s linear infinite}
+.ke-solar-tools{position:absolute;left:14px;bottom:14px;z-index:4;display:flex;gap:6px;flex-wrap:wrap;padding:6px;border-radius:16px;background:rgb(var(--ke-fg-rgb) / .88);box-shadow:0 8px 28px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .ke-solar-tools button{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:11px;border:0;background:transparent;color:#1f1f23;font-weight:600;font-size:13.5px;cursor:pointer}
 .ke-solar-tools button[aria-pressed=true]{background:#1f1f23;color:#fff}
 .ke-solar-tools button.is-primary{background:#2f80ed;color:#fff}
 .ke-solar-tools button:disabled{opacity:.4;cursor:default}
-.ke-solar-hint{position:absolute;left:50%;transform:translateX(-50%);bottom:76px;z-index:4;margin:0;padding:8px 16px;border-radius:999px;background:rgba(31,31,35,.86);color:#fff;font-size:13.5px;font-weight:500;max-width:calc(100% - 28px);text-align:center}
+.ke-solar-hint{position:absolute;left:50%;transform:translateX(-50%);bottom:76px;z-index:4;margin:0;padding:8px 16px;border-radius:999px;background:rgba(31,31,35,.86);color:var(--ke-ink-strong);font-size:13.5px;font-weight:500;max-width:calc(100% - 28px);text-align:center}
 .ke-solar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
-.ke-chip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:transparent;color:var(--ke-dark-text);font-weight:600;font-size:13.5px;cursor:pointer}
+.ke-chip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .2);background:transparent;color:var(--ke-dark-text);font-weight:600;font-size:13.5px;cursor:pointer}
 .ke-chip[aria-pressed=true]{background:var(--ke-green-400);border-color:var(--ke-green-400);color:#0d1714}
 .ke-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.ke-stats div{display:grid;gap:2px;padding:12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--ke-dark-hairline)}
-.ke-stats span{font-family:var(--font-display);font-weight:800;font-size:22px;color:#fff;letter-spacing:-.02em;white-space:nowrap}
+.ke-stats div{display:grid;gap:2px;padding:12px;border-radius:14px;background:rgb(var(--ke-fg-rgb) / .04);border:1px solid var(--ke-dark-hairline)}
+.ke-stats span{font-family:var(--font-display);font-weight:800;font-size:22px;color:var(--ke-ink-strong);letter-spacing:-.02em;white-space:nowrap}
 .ke-stats em{font-style:normal;font-size:13px;font-weight:600;color:var(--ke-dark-text-muted)}
 .ke-stats small{color:var(--ke-dark-text-muted);font-size:12px}
 .ke-bars{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;height:140px;align-items:end;padding-top:18px}
 .ke-bar{position:relative;display:grid;grid-template-rows:1fr auto;height:100%;align-items:end;cursor:default}
 .ke-bar i{display:block;width:100%;background:var(--ke-green-400);border-radius:4px 4px 0 0;min-height:2px}
 .ke-bar span{font-size:11px;color:var(--ke-dark-text-muted);text-align:center;padding-top:4px}
-.ke-bar b{position:absolute;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11.5px;font-weight:600;color:#fff;background:#111e1a;border:1px solid var(--ke-dark-hairline);padding:3px 7px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .12s}
+.ke-bar b{position:absolute;bottom:calc(100% + 2px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11.5px;font-weight:600;color:var(--ke-ink-strong);background:var(--ke-dark-card);border:1px solid var(--ke-dark-hairline);padding:3px 7px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .12s}
 .ke-bar:hover b{opacity:1}
 .ke-bar:hover i{filter:brightness(1.15)}
 
 .ke-solar-map.is-full{position:fixed;inset:0;z-index:1000;height:auto;border-radius:0;box-shadow:none}
 .ke-solar-views{position:absolute;top:14px;right:14px;z-index:5;display:flex;gap:8px;align-items:center}
-.ke-solar-seg{display:flex;padding:4px;border-radius:14px;background:rgba(255,255,255,.9);box-shadow:0 8px 28px rgba(0,0,0,.18)}
+.ke-solar-seg{display:flex;padding:4px;border-radius:14px;background:rgb(var(--ke-fg-rgb) / .9);box-shadow:0 8px 28px rgba(0,0,0,.18)}
 .ke-solar-seg button{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1f1f23;font-weight:600;font-size:13.5px;cursor:pointer}
 .ke-solar-seg button[aria-pressed=true]{background:#1f1f23;color:#fff}
-.ke-solar-full{display:grid;place-items:center;width:42px;height:42px;border:0;border-radius:14px;background:rgba(255,255,255,.9);color:#1f1f23;box-shadow:0 8px 28px rgba(0,0,0,.18);cursor:pointer}
-.ke-solar-src{position:absolute;left:14px;top:66px;z-index:5;display:flex;gap:2px;padding:3px;border-radius:10px;background:rgba(255,255,255,.88);box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.ke-solar-full{display:grid;place-items:center;width:42px;height:42px;border:0;border-radius:14px;background:rgb(var(--ke-fg-rgb) / .9);color:#1f1f23;box-shadow:0 8px 28px rgba(0,0,0,.18);cursor:pointer}
+.ke-solar-src{position:absolute;left:14px;top:66px;z-index:5;display:flex;gap:2px;padding:3px;border-radius:10px;background:rgb(var(--ke-fg-rgb) / .88);box-shadow:0 6px 20px rgba(0,0,0,.18)}
 .ke-solar-src button{height:26px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:#1f1f23;font-size:12px;font-weight:600;cursor:pointer}
 .ke-solar-src button[aria-pressed=true]{background:#1f1f23;color:#fff}
-.ke-solar-alt{display:block;margin:10px auto 0;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.5);background:transparent;color:#fff;font-weight:600;font-size:13px;cursor:pointer}
+.ke-solar-alt{display:block;margin:10px auto 0;padding:8px 14px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .5);background:transparent;color:var(--ke-ink-strong);font-weight:600;font-size:13px;cursor:pointer}
 .ke-solar-gmsg{position:absolute;inset:0;z-index:1;display:grid;place-items:center;background:#1b2a24;color:#fff;font-size:14px;padding:20px;text-align:center}
 @media (max-width:600px){.ke-solar-views{top:66px;right:8px}}
 @keyframes ke-shimmer{from{background-position:150% 0}to{background-position:-50% 0}}

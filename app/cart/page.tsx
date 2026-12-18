@@ -12,6 +12,7 @@ import { useToast } from '@/components/cart/ToastContext'
 import { analytics } from '@/lib/analytics'
 import { CATALOG, fmt } from '@/lib/catalog'
 import { FREE_DELIVERY_THRESHOLD } from '@/lib/pricing'
+import { PARISHES, deliveryFee, deliveryTimeframe } from '@/lib/delivery'
 
 interface PointsBalance {
   signedIn: boolean
@@ -28,7 +29,7 @@ const RECO_IDS = ['chcab', 'ch20']
 export default function CartPage() {
   const router = useRouter()
   const {
-    items, subtotal, delivery, deliveryOptIn, setDeliveryOptIn, discount, bulkDiscount, bulkRate, firstOrderDiscountAmt, total,
+    items, subtotal, delivery, deliveryOptIn, setDeliveryOptIn, deliveryParish, deliveryMethod, setDeliveryChoice, discount, bulkDiscount, bulkRate, firstOrderDiscountAmt, total,
     promoOn, promoCode, pointsApplied, pointsDiscount,
     inc, dec, remove, addItem, applyPromo, applyPoints, removePoints, setFirstOrderEligible,
   } = useCart()
@@ -177,19 +178,40 @@ export default function CartPage() {
                     </span>
                   </button>
                 </div>
+                {deliveryOptIn && (
+                  <div data-testid="cart-delivery-choice" style={{ display: 'grid', gap: 8, marginTop: 10 }}>
+                    <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--color-text-muted)' }}>
+                      Parish
+                      <select data-testid="cart-parish" value={deliveryParish} onChange={(e) => setDeliveryChoice({ parish: e.target.value })} style={{ ...inputStyle, marginTop: 4, appearance: 'none' }}>
+                        {PARISHES.map((p) => <option key={p}>{p}</option>)}
+                      </select>
+                    </label>
+                    <div role="radiogroup" aria-label="Delivery speed" style={{ display: 'grid', gap: 6 }}>
+                      {(['standard', 'express'] as const).map((m) => {
+                        const fee = deliveryFee(m, deliveryParish, subtotal)
+                        return (
+                          <label key={m} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, color: 'var(--color-text)', cursor: 'pointer' }}>
+                            <input type="radio" name="cart-delm" data-testid={`cart-method-${m}`} checked={deliveryMethod === m} onChange={() => setDeliveryChoice({ method: m })} />
+                            {m === 'standard' ? 'Standard' : 'Express'}: {deliveryTimeframe(m, deliveryParish)} ({fee === 0 ? 'Free' : fmt(fee)})
+                          </label>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
                 <p style={{ fontSize: 11.5, color: 'var(--color-text-subtle)', margin: '8px 0 0', lineHeight: 1.5 }}>
                   {deliveryOptIn
-                    ? 'Estimated below — your exact fee and address are confirmed at checkout.'
-                    : 'Pick a location at checkout, or switch to delivery for an estimate here.'}
+                    ? 'Same rates as checkout — you can still change parish or speed there, and add the address.'
+                    : 'Pick a location at checkout, or switch to delivery to see the fee for your parish.'}
                 </p>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 18, fontSize: 14.5 }}>
                 <Row label="Subtotal" value={fmt(subtotal)} />
-                {deliveryOptIn && <Row label="Delivery (Kingston & St. Andrew estimate)" value={delivery === 0 ? 'Free' : fmt(delivery)} valueColor="var(--ke-green-700)" />}
+                {deliveryOptIn && <Row label={`Delivery: ${deliveryMethod === 'express' ? 'express' : 'standard'} to ${deliveryParish}`} value={delivery === 0 ? 'Free' : fmt(delivery)} valueColor="var(--ke-green-700)" />}
                 {deliveryOptIn && subtotal > 0 && subtotal < FREE_DELIVERY_THRESHOLD && (
                   <p data-testid="cart-free-delivery" style={{ fontSize: 12, color: 'var(--color-text-muted)', margin: 0 }}>
-                    Add {fmt(FREE_DELIVERY_THRESHOLD - subtotal)} more for free standard delivery anywhere in Jamaica. Standard delivery is J$700–J$1,500 depending on the parish; the exact fee is shown at checkout.
+                    Add {fmt(FREE_DELIVERY_THRESHOLD - subtotal)} more for free standard delivery anywhere in Jamaica.
                   </p>
                 )}
                 {bulkDiscount > 0 && <Row label={`Bulk discount (3+ of the same item): ${Math.round(bulkRate * 100)}% off`} value={'−' + fmt(bulkDiscount)} labelColor="var(--ke-green-700)" valueColor="var(--ke-green-700)" />}

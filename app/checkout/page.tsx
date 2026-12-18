@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic'
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useSession } from 'next-auth/react'
-import { ArrowRight, Truck, CreditCard, MapPin, Info } from 'lucide-react'
+import { ArrowRight, Truck, CreditCard, MapPin, Info, User } from 'lucide-react'
 import CommerceShell from '@/components/shop/CommerceShell'
 import { Button, Field, Radio, inputStyle } from '@/components/shop/ui'
 import { useCart } from '@/components/cart/CartContext'
@@ -49,8 +49,8 @@ export default function CheckoutPage() {
 function CheckoutInner() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const { data: session } = useSession()
-  const { items, subtotal, discount, bulkDiscount, firstOrderDiscountAmt, pointsDiscount, promoCode, pointsApplied, clear, hydrated, deliveryOptIn } = useCart()
+  const { data: session, status: sessionStatus } = useSession()
+  const { items, subtotal, discount, bulkDiscount, firstOrderDiscountAmt, pointsDiscount, promoCode, pointsApplied, clear, hydrated, deliveryOptIn, setDeliveryOptIn, deliveryParish: cartParish, deliveryMethod: cartMethod, setDeliveryChoice } = useCart()
   const { pushToast } = useToast()
   const [step, setStep] = useState(0)
   const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>('standard')
@@ -67,10 +67,19 @@ function CheckoutInner() {
   const [billing, setBilling] = useState('')
   const [knutsfordBranch, setKnutsfordBranch] = useState('')
   const [methodTouched, setMethodTouched] = useState(false)
-  // Carry the cart's pickup/delivery choice into checkout (audit 6.2g).
+  // Carry the cart's choice — pickup or delivery, parish and speed — into checkout (audit 6.1g, 6.2g).
   useEffect(() => {
-    if (hydrated && !methodTouched) setDeliveryMethod(deliveryOptIn ? 'standard' : 'pickup')
-  }, [hydrated, deliveryOptIn, methodTouched])
+    if (!hydrated || methodTouched) return
+    setDeliveryMethod(deliveryOptIn ? cartMethod : 'pickup')
+    if (deliveryOptIn) setParish(cartParish)
+  }, [hydrated, deliveryOptIn, cartMethod, cartParish, methodTouched])
+  // …and keep the cart in step when it changes here, so going back shows the same choice.
+  useEffect(() => {
+    if (!hydrated || !methodTouched) return
+    setDeliveryOptIn(deliveryMethod !== 'pickup')
+    setDeliveryChoice({ parish, ...(deliveryMethod !== 'pickup' ? { method: deliveryMethod } : {}) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [deliveryMethod, parish, methodTouched, hydrated])
   const phoneE164 = normalizeWhatsAppNumber(phone)
   const phoneProblem = phone.trim() !== '' && !phoneE164
   const paymentFailed = searchParams.get('payment') === 'failed'
@@ -260,6 +269,12 @@ function CheckoutInner() {
         <div style={{ background: '#fff', border: '1px solid var(--color-border)', borderRadius: 22, padding: 30, marginTop: 22, boxShadow: 'var(--shadow-md)' }}>
           {step === 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              {sessionStatus === 'unauthenticated' && (
+                <div data-testid="co-guest" style={{ display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', padding: '12px 14px', borderRadius: 12, background: 'var(--ke-green-50)', border: '1px solid var(--color-border)', fontSize: 13.5 }}>
+                  <span><strong>Checking out as a guest</strong> — no account needed. You can track the order with its number.</span>
+                  <a href="/login?callbackUrl=%2Fcheckout" style={{ color: 'var(--ke-green-700)', fontWeight: 600 }}>Sign in for saved addresses and points</a>
+                </div>
+              )}
               <Field label="Full name *"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your full name" style={inputStyle} /></Field>
               <div className="kp-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
                 <Field label="Phone *" hint={phoneProblem ? 'Use a Jamaican number (876 555 1234) or an international one starting with +' : phoneE164 ? `We’ll use ${formatWhatsAppNumber(phoneE164)}` : undefined}>
@@ -320,7 +335,7 @@ function CheckoutInner() {
                 <>
                   <Field label="Delivery address"><input value={street} onChange={(e) => setStreet(e.target.value)} placeholder="12 Hope Road" style={inputStyle} /></Field>
                   <Field label="Parish">
-                    <select value={parish} onChange={(e) => setParish(e.target.value)} style={{ ...inputStyle, appearance: 'none' }}>
+                    <select value={parish} onChange={(e) => { setParish(e.target.value); setMethodTouched(true) }} style={{ ...inputStyle, appearance: 'none' }}>
                       {PARISHES.map((p) => <option key={p}>{p}</option>)}
                     </select>
                   </Field>
@@ -410,15 +425,26 @@ function CheckoutInner() {
                     <span style={{ fontWeight: 600 }}>{fmt(ci.price * ci.qty)}</span>
                   </div>
                 ))}
-                <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: 14, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 14, color: 'var(--color-text-muted)' }}>
+                <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: 14, display: 'flex', flexDirection: 'column', gap: 8, fontSize: 14, color: 'var(--color-text-muted)' }} data-testid="co-review">
+                  {/* Contact details shown and editable before confirming (audit 6.2d). */}
+                  <SummaryLine
+                    icon={<User size={15} color="var(--ke-green-600)" />}
+                    text={[name, phoneE164 ? formatWhatsAppNumber(phoneE164) : phone, email].filter(Boolean).join(' · ')}
+                    onEdit={() => setStep(0)}
+                    editLabel="Edit contact details"
+                  />
                   <SummaryLine
                     icon={<Truck size={15} color="var(--ke-green-600)" />}
+                    onEdit={() => setStep(0)}
+                    editLabel="Change delivery"
                     text={`${methodLabel}: ${deliveryTimeframe(deliveryMethod, parish)} (${fee === 0 ? 'Free' : fmt(fee)})`}
                   />
-                  <SummaryLine icon={<CreditCard size={15} color="var(--ke-green-600)" />} text={selected?.label ?? 'Payment'} />
+                  <SummaryLine icon={<CreditCard size={15} color="var(--ke-green-600)" />} text={selected?.label ?? 'Payment'} onEdit={() => setStep(1)} editLabel="Change payment method" />
                   <SummaryLine
                     icon={<MapPin size={15} color="var(--ke-green-600)" />}
                     text={deliveryMethod === 'pickup' ? `${PICKUP_LOCATIONS[pickupLocation].name}, ${PICKUP_LOCATIONS[pickupLocation].address}` : [street, parish].filter(Boolean).join(', ') || 'Address on file'}
+                    onEdit={() => setStep(0)}
+                    editLabel={deliveryMethod === 'pickup' ? 'Change pickup location' : 'Edit address'}
                   />
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', borderTop: '1px solid var(--color-border)', paddingTop: 14 }}>
@@ -468,8 +494,18 @@ function postToGateway(action: string, fields: Record<string, string>) {
   form.submit()
 }
 
-function SummaryLine({ icon, text }: { icon: React.ReactNode; text: string }) {
-  return <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>{icon}{text}</div>
+function SummaryLine({ icon, text, onEdit, editLabel }: { icon: React.ReactNode; text: string; onEdit?: () => void; editLabel?: string }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      {icon}
+      <span style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{text}</span>
+      {onEdit && (
+        <button type="button" onClick={onEdit} aria-label={editLabel} style={{ background: 'none', border: 0, padding: '10px 4px', margin: '-10px 0', color: 'var(--ke-green-700)', fontWeight: 600, fontSize: 13, cursor: 'pointer', textDecoration: 'underline' }}>
+          Edit
+        </button>
+      )}
+    </div>
+  )
 }
 
 function PayBadge({ id }: { id: string }) {

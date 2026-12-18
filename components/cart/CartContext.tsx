@@ -2,7 +2,8 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { FREE_DELIVERY_THRESHOLD, DELIVERY_FEE, bulkDiscountForLines, firstOrderDiscount } from '@/lib/pricing'
+import { bulkDiscountForLines, firstOrderDiscount } from '@/lib/pricing'
+import { deliveryFee, isParish, type DeliveryMethod } from '@/lib/delivery'
 import { pointsToValue } from '@/lib/loyalty'
 
 export interface CartItem {
@@ -19,6 +20,10 @@ interface CartContextValue {
   delivery: number
   deliveryOptIn: boolean
   setDeliveryOptIn: (optIn: boolean) => void
+  /** Parish and speed chosen for delivery — the same choice checkout starts from (audit 6.1g). */
+  deliveryParish: string
+  deliveryMethod: Exclude<DeliveryMethod, 'pickup'>
+  setDeliveryChoice: (choice: { parish?: string; method?: Exclude<DeliveryMethod, 'pickup'> }) => void
   discount: number
   bulkDiscount: number
   bulkRate: number
@@ -55,6 +60,7 @@ const PROMO_KEY = 'ke-promo'
 const POINTS_KEY = 'ke-points-applied'
 const CART_ID_KEY = 'ke-cart-id'
 const DELIVERY_OPT_IN_KEY = 'ke-delivery-opt-in'
+const DELIVERY_CHOICE_KEY = 'ke-delivery-choice-v1'
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([])
@@ -65,6 +71,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   // unset (false) leaves it off the cart total; the real fee (by parish and
   // method) and the delivery address are still collected at checkout.
   const [deliveryOptIn, setDeliveryOptIn] = useState(false)
+  const [deliveryParish, setDeliveryParish] = useState('Kingston')
+  const [deliveryMethod, setDeliveryMethod] = useState<Exclude<DeliveryMethod, 'pickup'>>('standard')
   const [hydrated, setHydrated] = useState(false)
 
   useEffect(() => {
@@ -77,6 +85,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (pts) setPointsApplied(Number(pts) || 0)
       const d = localStorage.getItem(DELIVERY_OPT_IN_KEY)
       if (d) setDeliveryOptIn(d === '1')
+      const ch = JSON.parse(localStorage.getItem(DELIVERY_CHOICE_KEY) ?? 'null') as { parish?: unknown; method?: unknown } | null
+      if (ch && isParish(ch.parish)) setDeliveryParish(ch.parish)
+      if (ch && (ch.method === 'standard' || ch.method === 'express')) setDeliveryMethod(ch.method)
     } catch {
       // ignore malformed storage
     }
@@ -86,7 +97,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!hydrated) return
     localStorage.setItem(DELIVERY_OPT_IN_KEY, deliveryOptIn ? '1' : '0')
-  }, [deliveryOptIn, hydrated])
+    localStorage.setItem(DELIVERY_CHOICE_KEY, JSON.stringify({ parish: deliveryParish, method: deliveryMethod }))
+  }, [deliveryOptIn, deliveryParish, deliveryMethod, hydrated])
 
   useEffect(() => {
     if (!hydrated) return
@@ -181,9 +193,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
     const count = items.reduce((a, c) => a + c.qty, 0)
     const subtotal = subtotalNow
-    // Only counted once the customer has confirmed they want delivery — the
-    // exact fee (by parish and method) is still finalized at checkout.
-    const delivery = !deliveryOptIn || subtotal === 0 || subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : DELIVERY_FEE
+    // Only counted once the customer has confirmed they want delivery; then
+    // it's the same rate-sheet fee checkout and the server charge (audit 6.1g).
+    const delivery = !deliveryOptIn || subtotal === 0 ? 0 : deliveryFee(deliveryMethod, deliveryParish, subtotal)
+    const setDeliveryChoice = (c: { parish?: string; method?: Exclude<DeliveryMethod, 'pickup'> }) => {
+      if (c.parish && isParish(c.parish)) setDeliveryParish(c.parish)
+      if (c.method) setDeliveryMethod(c.method)
+    }
     const bulkDiscount = bulkDiscountForLines(items)
     const bulkRate = subtotal > 0 ? bulkDiscount / subtotal : 0
     const firstOrderDiscountAmt = firstOrderDiscount(items, firstOrderEligible)
@@ -198,12 +214,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const total = Math.max(0, subtotal + delivery - discount - bulkDiscount - firstOrderDiscountAmt - pointsDiscount)
 
     return {
-      items, count, subtotal, delivery, deliveryOptIn, setDeliveryOptIn, discount, bulkDiscount, bulkRate, firstOrderEligible, firstOrderDiscountAmt, total,
+      items, count, subtotal, delivery, deliveryOptIn, setDeliveryOptIn, deliveryParish, deliveryMethod, setDeliveryChoice, discount, bulkDiscount, bulkRate, firstOrderEligible, firstOrderDiscountAmt, total,
       promoOn: Boolean(promo), promoCode: promo?.code ?? null,
       pointsApplied, pointsDiscount,
       hydrated, addItem, inc, dec, remove, clear, applyPromo, removePromo, applyPoints, removePoints, setFirstOrderEligible,
     }
-  }, [items, promo, pointsApplied, firstOrderEligible, deliveryOptIn, hydrated])
+  }, [items, promo, pointsApplied, firstOrderEligible, deliveryOptIn, deliveryParish, deliveryMethod, hydrated])
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>
 }

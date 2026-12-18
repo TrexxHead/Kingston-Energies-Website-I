@@ -56,3 +56,18 @@ describe('bill reconciliation (audit §8.6)', () => {
     expect(o.ok && o.value.status).toBe('over')
   })
 })
+
+describe('seasonal appliances (audit §8.3)', () => {
+  it('adds a year-average when an appliance is used only part of the year', () => {
+    const ac = { ...steady('d9', 'Bedroom AC', 1000, 6), load: { ...steady('d9', 'Bedroom AC', 1000, 6).load, meta: { monthsPerYear: 6 } } }
+    const { metrics } = buildDashboard({ ...empty, property: { ...home, devices: [...home.devices, ac] } })
+    const m = metrics.find((x) => x.id === 'month_kwh')!
+    const line = m.how.find((h) => h.includes('Bedroom AC (6 months a year)'))
+    expect(line).toBeTruthy()
+    // AC is 6 kWh/day; half the year off removes 3 kWh/day ≈ 91 kWh from the in-season month.
+    const inSeason = Number(m.value!.replace(/[^\d]/g, ''))
+    const avg = Number(line!.match(/about ([\d,]+) kWh a month/)![1].replace(/,/g, ''))
+    expect(inSeason - avg).toBeGreaterThanOrEqual(90)
+    expect(inSeason - avg).toBeLessThanOrEqual(92)
+  })
+})

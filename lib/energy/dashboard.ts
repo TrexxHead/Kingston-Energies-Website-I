@@ -84,6 +84,15 @@ export function buildDashboard(input: DashInput): { metrics: Metric[]; reconcile
     const k = eq.kwhPerDay
     const how = [`Added up from the ${devices.length} item${devices.length === 1 ? '' : 's'} on your equipment list (watts × hours, duty cycles and meter readings).`, `Range ${n(k.low, 1)}–${n(k.high, 1)} kWh a day, reflecting how sure each figure is.`]
     if (eq.unresolved.length) how.push(`${eq.unresolved.map((u) => u.name).join(', ')} still need a figure and count as zero.`)
+    // Seasonal appliances (audit §8.3): the headline is a month when everything on the list runs;
+    // the year average scales each seasonal item by the months a year it's used.
+    const seasonal = (input.property?.devices ?? [])
+      .map((d) => ({ d, m: (d.load as { meta?: { monthsPerYear?: number } }).meta?.monthsPerYear }))
+      .filter((x): x is { d: (typeof x)['d']; m: number } => x.m != null && x.m < 12)
+    if (seasonal.length) {
+      const off = seasonal.reduce((sum, { d, m }) => sum + (eq.devices.find((r) => r.deviceId === d.clientId)?.kwhPerDay?.base ?? 0) * (1 - m / 12), 0)
+      how.push(`${seasonal.map(({ d, m }) => `${d.name} (${m} month${m === 1 ? '' : 's'} a year)`).join(', ')} ${seasonal.length === 1 ? 'isn’t' : 'aren’t'} used all year. This figure is a month when everything runs; averaged over the year it’s about ${n((k.base - off) * DAYS_PER_MONTH)} kWh a month.`)
+    }
     metrics.push({ id: 'month_kwh', label: 'Monthly electricity use', value: `≈${n(k.base * DAYS_PER_MONTH)} kWh`, detail: 'Estimate from your equipment', href: '#properties', how })
     metrics.push({ id: 'day_kwh', label: 'Average daily use', value: `≈${n(k.base, 1)} kWh`, detail: 'Estimate from your equipment', href: '#properties', how })
   } else {

@@ -112,6 +112,7 @@ function Summary({ r }: { r: RefRecord }) {
     return (
       <ul style={{ ...muted, margin: 0, paddingLeft: 18 }}>
         <li>{d.customerClass}</li>
+        {d.exportCreditPerKwh != null && <li>Net-billing export credit: J${d.exportCreditPerKwh}/kWh</li>}
         {d.components.map((c, i) => (
           <li key={i}>
             {c.label}:{' '}
@@ -157,6 +158,7 @@ function RecordEditor({ kind, onDone }: { kind: RefKind; onDone: () => void }) {
   // tariff
   const [cls, setCls] = useState('Rate 10 — Residential')
   const [notes, setNotes] = useState('')
+  const [exportCredit, setExportCredit] = useState('')
   const [comps, setComps] = useState<CompDraft[]>([])
   // fuel
   const [basis, setBasis] = useState<'pump_average' | 'ex_refinery'>('pump_average')
@@ -202,6 +204,7 @@ function RecordEditor({ kind, onDone }: { kind: RefKind; onDone: () => void }) {
         customerClass: cls,
         geography: 'Jamaica (JPS)',
         notes: notes.trim() || null,
+        exportCreditPerKwh: exportCredit.trim() ? num(exportCredit) : null,
         components: comps.map((c) =>
           c.kind === 'fixed'
             ? { kind: 'fixed', label: c.label, amountPerPeriod: num(c.amount) }
@@ -272,6 +275,7 @@ function RecordEditor({ kind, onDone }: { kind: RefKind; onDone: () => void }) {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(220px,1fr))', gap: 10 }}>
             <TextInput label="Customer class" value={cls} onChange={setCls} />
             <TextInput label="Notes (what isn’t modelled)" value={notes} onChange={setNotes} />
+            <TextInput label="Net-billing export credit (J$/kWh, optional)" value={exportCredit} onChange={setExportCredit} placeholder="Only as published — blank if not confirmed" />
           </div>
           <p style={{ ...muted, margin: 0 }}>Add each line of the published schedule in bill order. Percentages (e.g. GCT) apply to everything listed above them.</p>
           {comps.map((c, i) => (

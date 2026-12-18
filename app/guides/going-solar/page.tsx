@@ -5,6 +5,8 @@ import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import JsonLd from '@/components/JsonLd'
 import { buildBreadcrumbs } from '@/lib/structuredData'
+import LearningPath from './_components/LearningPath'
+import { LEARNING_PATH_CSS } from './_components/learningPathCss'
 
 export const metadata = {
   title: 'Going solar in Jamaica, step by step',
@@ -119,7 +121,7 @@ export default function GoingSolarPage() {
     <div style={{ fontFamily: 'var(--font-body)', color: 'var(--ke-dark-text)', background: 'var(--ke-dark-bg)', minHeight: '100vh' }}>
       <JsonLd data={breadcrumbs} />
       <Navbar />
-      <style>{CSS}</style>
+      <style>{CSS + LEARNING_PATH_CSS}</style>
       <main style={{ paddingTop: 64 }} className="ke-gs">
         <section className="ke-gs-hero">
           <div className="ke-gs-over">GOING SOLAR IN JAMAICA</div>
@@ -195,6 +197,8 @@ export default function GoingSolarPage() {
             ))}
           </div>
         </section>
+
+        <LearningPath />
 
         <section className="ke-gs-wrap" aria-labelledby="money-h">
           <h2 id="money-h" className="ke-gs-h2">Incentives</h2>

@@ -62,3 +62,47 @@ export const OFFICIAL_LINKS = [
   { href: 'https://www.jpsco.com/', label: 'JPS — current application forms, requirements and fees' },
   { href: 'https://our.org.jm/', label: 'Office of Utilities Regulation (OUR) — rules for net billing and customer rights' },
 ]
+
+/**
+ * Dated source register (audit §20.2a). `published` comes from the source
+ * itself; `lastChecked` is when our team last confirmed the guide still
+ * matches it — null until someone has, and the page says so.
+ */
+export interface RegisterEntry {
+  title: string
+  publisher: string
+  url: string
+  covers: string
+  published: string | null
+  lastChecked: string | null
+}
+export const SOURCE_REGISTER: RegisterEntry[] = [
+  { title: 'Customer-owned generation and net billing', publisher: 'JPS', url: 'https://www.jpsco.com/', covers: 'Application forms, technical requirements, fees, the standard agreement and credit terms', published: null, lastChecked: null },
+  { title: 'Net billing rules and customer rights', publisher: 'Office of Utilities Regulation (OUR)', url: 'https://our.org.jm/', covers: 'Regulation of the net billing arrangement and JPS’s obligations', published: null, lastChecked: null },
+  { title: 'New electricity regulations approved (Government Electrical Regulator)', publisher: 'Jamaica Information Service', url: 'https://jis.gov.jm/new-electricity-regulations-approved-by-the-house/', covers: 'Inspection and certification of electrical installations', published: null, lastChecked: null },
+  { title: 'PV licences and processes in Jamaica (fact sheet)', publisher: 'Cadmus / USAID', url: 'https://cadmusgroup.com/wp-content/uploads/2024/03/SESR-Jamaica_Factsheet_PV-Licenses-and-Processes.pdf', covers: 'Licences, inspection and the steps to connect', published: '2024-01', lastChecked: null },
+  { title: 'Government waives electricity licence requirement for solar tax credit', publisher: 'Our Today', url: 'https://our.today/government-waives-electricity-licence-requirement-for-solar-tax-credit/', covers: 'Tax credit eligibility change', published: '2025-03', lastChecked: null },
+]
+
+/** Who keeps this guide current and how often (audit §20.2d). */
+export const CONTENT_REVIEW = {
+  owner: 'Kingston Energies energy services team',
+  everyMonths: 3,
+  /** Set when the owner has checked every step and source against the current JPS and OUR documents. */
+  lastReviewed: null as string | null,
+}
+
+/**
+ * Documents commonly asked for (audit §20.2b). General — JPS sets the
+ * current list, so the page says to confirm it.
+ */
+export const DOCUMENTS: { id: string; label: string; from: string }[] = [
+  { id: 'account', label: 'Your JPS account number and a recent bill', from: 'You' },
+  { id: 'id', label: 'Proof you own the property, or the owner’s written permission', from: 'You' },
+  { id: 'form', label: 'JPS application form for customer-owned generation, signed', from: 'JPS / you' },
+  { id: 'design', label: 'System design: size (kW), single-line diagram and site plan', from: 'Installer' },
+  { id: 'datasheets', label: 'Inverter and panel datasheets, including the inverter’s grid certification', from: 'Installer' },
+  { id: 'electrician', label: 'Licensed electrician’s details', from: 'Installer' },
+  { id: 'certificate', label: 'Electrical inspection certificate', from: 'Inspector' },
+  { id: 'agreement', label: 'Signed net billing agreement', from: 'JPS / you' },
+]

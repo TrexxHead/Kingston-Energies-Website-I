@@ -5,7 +5,8 @@ import Footer from '@/components/Footer'
 import JsonLd from '@/components/JsonLd'
 import { buildBreadcrumbs } from '@/lib/structuredData'
 import NetBillingTracker from './_components/NetBillingTracker'
-import { NET_BILLING_STEPS, OFFICIAL_LINKS } from './_components/steps'
+import ExportCredit from './_components/ExportCredit'
+import { NET_BILLING_STEPS, OFFICIAL_LINKS, SOURCE_REGISTER, CONTENT_REVIEW } from './_components/steps'
 
 export const metadata = {
   title: 'Net billing in Jamaica: going solar with JPS, step by step',
@@ -31,6 +32,9 @@ export default function NetBillingPage() {
           </p>
         </section>
         <div style={{ maxWidth: 1100, margin: '0 auto', padding: '0 20px 80px', display: 'grid', gap: 20 }}>
+          <p className="ke-nb-banner" data-testid="nb-distinction">
+            <strong>Estimates here, approvals from JPS.</strong> Anything worked out on this site — sizes, savings, credits — is an estimate. Only JPS’s written approval, the inspection certificate and your signed agreement are official.
+          </p>
           <div className="ke-nb-two">
             <section className="ke-nb-card" aria-labelledby="nb-steps">
               <h2 id="nb-steps" className="ke-nb-h2">The steps</h2>
@@ -70,6 +74,41 @@ export default function NetBillingPage() {
               </section>
             </div>
           </div>
+          <ExportCredit />
+          <section className="ke-nb-card" aria-labelledby="nb-register" data-testid="nb-register">
+            <h2 id="nb-register" className="ke-nb-h2">Sources and review</h2>
+            <p className="ke-nb-muted">
+              Kept current by the {CONTENT_REVIEW.owner}, checked every {CONTENT_REVIEW.everyMonths} months against JPS and OUR documents.{' '}
+              {CONTENT_REVIEW.lastReviewed ? `Last full review: ${CONTENT_REVIEW.lastReviewed}.` : 'The first full review hasn’t been recorded yet — until it is, treat this as general guidance and check each step with JPS.'}
+            </p>
+            <div style={{ overflowX: 'auto' }}>
+              <table className="ke-nb-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Source</th>
+                    <th scope="col">Covers</th>
+                    <th scope="col">Published</th>
+                    <th scope="col">Last checked by us</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {SOURCE_REGISTER.map((r) => (
+                    <tr key={r.url}>
+                      <th scope="row">
+                        <a href={r.url} target="_blank" rel="noopener noreferrer">
+                          {r.title} <ExternalLink size={12} aria-hidden />
+                        </a>
+                        <small>{r.publisher}</small>
+                      </th>
+                      <td>{r.covers}</td>
+                      <td>{r.published ?? 'Live site — check before applying'}</td>
+                      <td>{r.lastChecked ?? 'Not yet'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
         </div>
       </main>
       <Footer />
@@ -97,4 +136,22 @@ const CSS = `
 .ke-nb-head small{color:var(--ke-dark-text-muted);font-size:12.5px}
 .ke-nb-fields{display:grid;grid-template-columns:150px 1fr;gap:8px}
 @media (max-width:480px){.ke-nb-fields{grid-template-columns:1fr}}
+.ke-nb-banner{margin:0;padding:14px 16px;border-radius:14px;background:rgba(120,170,255,.08);border:1px solid rgba(150,190,255,.4);color:var(--ke-dark-text);font-size:14.5px;line-height:1.55}
+.ke-nb-due{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:rgba(255,200,87,.1);border:1px solid rgba(255,200,87,.4);color:var(--ke-dark-text);font-size:14px}
+.ke-nb-due svg{color:var(--ke-sun-300);margin-top:2px;flex:none}
+.ke-nb-ics{display:inline-flex;gap:5px;align-items:center;white-space:nowrap;height:38px;padding:0 10px;border-radius:8px;border:1px solid rgba(255,255,255,.2);background:none;color:var(--ke-green-400);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.ke-nb-docs{display:grid;gap:8px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08)}
+.ke-nb-docs h3{margin:0;font-size:15px;color:#fff}
+.ke-nb-docs h3 span{font-weight:400;color:var(--ke-dark-text-muted);font-size:13px}
+.ke-nb-docs ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ke-nb-docs label{display:flex;gap:8px;align-items:flex-start;font-size:14px;color:var(--ke-dark-text);cursor:pointer}
+.ke-nb-docs input{margin-top:3px;accent-color:var(--ke-green-500)}
+.ke-nb-docs small{color:var(--ke-dark-text-muted)}
+.ke-nb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:start}
+.ke-nb-table{width:100%;border-collapse:collapse;font-size:14px;color:var(--ke-dark-text)}
+.ke-nb-table th,.ke-nb-table td{text-align:left;padding:9px 8px;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:top}
+.ke-nb-table thead th{font-size:12px;color:var(--ke-dark-text-muted);font-weight:600}
+.ke-nb-table td{font-variant-numeric:tabular-nums}
+.ke-nb-table tbody th small{display:block;font-weight:400;color:var(--ke-dark-text-muted)}
+.ke-nb-table a{color:var(--ke-green-400);text-decoration:none;display:inline-flex;gap:4px;align-items:center}
 `

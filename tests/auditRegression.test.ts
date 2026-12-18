@@ -160,7 +160,8 @@ describe('audit regression (§25)', () => {
     expect(categoryMismatch({ name: 'Charmast 10,400', spec: '10,400MAH', cat: 'powerbanks' })).toBeNull()
   })
 
-  it('engine version records the calendar consolidation', () => {
-    expect(CALC_ENGINE_VERSION).toMatch(/^1\.1[0-9]\./)
+  it('engine version records the calendar consolidation (1.10.0 or later)', () => {
+    const [maj, min] = CALC_ENGINE_VERSION.split('.').map(Number)
+    expect(maj > 1 || (maj === 1 && min >= 10)).toBe(true)
   })
 })

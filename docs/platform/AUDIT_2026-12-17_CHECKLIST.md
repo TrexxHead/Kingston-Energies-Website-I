@@ -252,11 +252,11 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 ## §20 Guides
 | ID | Item | Status | Notes |
 |---|---|---|---|
-| 20.1 | Going Solar becomes an interactive pathway (fundamentals, specs, kW vs kWh, system types, batteries, quotes, installer questions, inspection, warranty, maintenance, hurricanes, misconceptions), each with an example, a diagram, a short check and an action | ⬜ | |
-| 20.2a | Net billing: dated source register and official links | ⬜ | |
-| 20.2b | Document checklist and progress tracker with reminders | 🟡 | Notes/tracking exist; check. |
-| 20.2c | Export-credit illustration from verified rates only | ⬜ | |
-| 20.2d | Review owner and schedule shown | ⬜ | |
+| 20.1 | Going Solar becomes an interactive pathway (fundamentals, specs, kW vs kWh, system types, batteries, quotes, installer questions, inspection, warranty, maintenance, hurricanes, misconceptions), each with an example, a diagram, a short check and an action | ✅ | 12-lesson pathway on /guides/going-solar: summary, worked example, diagram, quiz with feedback, personal action (estimate/bill/backup); progress saved on device. |
+| 20.2a | Net billing: dated source register and official links | ✅ | Sources and review register on /net-billing: 5 official sources, last-checked shown as Not yet recorded until the team checks them. |
+| 20.2b | Document checklist and progress tracker with reminders | ✅ | 8-item document checklist, follow-up date per step with due/overdue banner and calendar (.ics) download. |
+| 20.2c | Export-credit illustration from verified rates only | ✅ | Uses the admin-approved export credit (new optional tariff field) or the visitor's own figure, labelled as theirs; home saving from the approved tariff; self-use capped at household use. Owner: enter the credit once known. |
+| 20.2d | Review owner and schedule shown | ✅ | Owner: energy services team, every 3 months; last review shown as not yet recorded. Owner: confirm and record first review. |
 
 ## §21 Installers and booking
 | ID | Item | Status | Notes |

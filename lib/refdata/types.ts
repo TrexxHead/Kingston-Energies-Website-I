@@ -57,6 +57,8 @@ export const tariffDataSchema = z.object({
   components: z.array(tariffComponentSchema).min(1).max(20),
   /** What the published schedule does not cover here (e.g. "GCT threshold not modelled"). */
   notes: z.string().trim().max(1000).nullable().optional(),
+  /** Net-billing credit for exported energy, J$ per kWh, as published or in the standard contract (audit §20.2c). Blank = not verified. */
+  exportCreditPerKwh: money.nullable().optional(),
 })
 
 export const FUEL_GRADES = ['E10 Gasolene 87', 'E10 Gasolene 90', 'Ultra-low sulphur diesel', 'Auto diesel', 'Kerosene', 'LPG (per litre)'] as const

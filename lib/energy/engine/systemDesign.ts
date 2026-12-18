@@ -241,3 +241,130 @@ export function performanceRatio(i: { kwhProduced: number; kwp: number; peakSunH
     warnings: status === 'high' ? ['That’s higher than physics usually allows — check the sun-hours figure and the dates.'] : [],
   }
 }
+
+/* ── Scenarios and configurations (audit §10) ─────────────────────────── */
+
+/** An overcast day's output as a share of an average day — a stated assumption, not measured. */
+export const OVERCAST_FRACTION = { low: 0.2, base: 0.3, high: 0.4 }
+/** A high-use day (heat wave, guests) as a multiple of average use — a stated assumption. */
+export const HIGH_USE_FACTOR = 1.3
+
+const MONTH_DAYS = [31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+
+export interface DayCover {
+  productionWh: number
+  useWh: number
+  /** Share of the day's use met by the sun (directly, or via the battery at night), 0–1. */
+  share: number
+  gridWh: number
+}
+
+/** How much of a day's use the panels cover, with daytime use met directly and night use only via the battery. */
+export function coverDay(productionWh: number, useWh: number, nightShare: number, storageWh: number): DayCover {
+  const night = useWh * nightShare
+  const day = useWh - night
+  const direct = Math.min(productionWh, day)
+  const stored = Math.min(Math.max(0, productionWh - direct) * BATTERY_PATH_FACTOR, storageWh, night)
+  const covered = direct + stored
+  return { productionWh, useWh, share: useWh > 0 ? Math.min(1, covered / useWh) : 0, gridWh: Math.max(0, useWh - covered) }
+}
+
+export interface DesignScenario {
+  id: 'average' | 'best_month' | 'lowest_month' | 'overcast' | 'high_use' | 'outage'
+  label: string
+  cover: DayCover | null
+  note: string
+  assumed: boolean
+}
+
+/**
+ * Day-type scenarios for a designed system. With PVGIS monthly yield
+ * (kWh per kWp per month, losses already applied) the months come from
+ * data; without it, the month rows say they need a location.
+ */
+export function designScenarios(d: SystemDesign, i: { dailyWh: number; nightWh: number; storageWh: number; monthlyKwhPerKwp?: number[] | null }): DesignScenario[] {
+  const nightShare = i.dailyWh > 0 ? i.nightWh / i.dailyWh : 0.5
+  const storage = d.battery ? i.storageWh : 0
+  const perDay = i.monthlyKwhPerKwp?.length === 12 ? i.monthlyKwhPerKwp.map((m, k) => (m / MONTH_DAYS[k]) * d.array.kwp * 1000) : null
+  const avg = perDay ? perDay.reduce((a, v, k) => a + v * MONTH_DAYS[k], 0) / MONTH_DAYS.reduce((a, b) => a + b, 0) : d.array.expectedDailyWh
+  const best = perDay ? Math.max(...perDay) : null
+  const low = perDay ? Math.min(...perDay) : null
+  const lowMonth = perDay ? perDay.indexOf(low!) : -1
+  const monthName = (k: number) => new Date(2026, k, 15).toLocaleDateString('en-JM', { month: 'long' })
+  const out: DesignScenario[] = [
+    { id: 'average', label: 'Average day', cover: coverDay(avg, i.dailyWh, nightShare, storage), note: perDay ? 'Year-round average from PVGIS sun data for your area.' : `Design sun hours × losses (${fmt1(d.array.expectedDailyWh / 1000)} kWh a day).`, assumed: !perDay },
+    { id: 'best_month', label: perDay ? `Sunniest month (${monthName(perDay.indexOf(best!))})` : 'Sunniest month', cover: best != null ? coverDay(best, i.dailyWh, nightShare, storage) : null, note: perDay ? 'Average day in the sunniest month.' : 'Choose your parish for month-by-month sun data.', assumed: false },
+    { id: 'lowest_month', label: perDay ? `Cloudiest month (${monthName(lowMonth)})` : 'Cloudiest month', cover: low != null ? coverDay(low, i.dailyWh, nightShare, storage) : null, note: perDay ? 'Average day in the least sunny month — the one to design around.' : 'Choose your parish for month-by-month sun data.', assumed: false },
+    { id: 'overcast', label: 'Heavily overcast day', cover: coverDay(avg * OVERCAST_FRACTION.base, i.dailyWh, nightShare, storage), note: `Assumed ${Math.round(OVERCAST_FRACTION.low * 100)}–${Math.round(OVERCAST_FRACTION.high * 100)}% of an average day’s output (shown at ${Math.round(OVERCAST_FRACTION.base * 100)}%). Real days vary.`, assumed: true },
+    { id: 'high_use', label: 'High-use day', cover: coverDay(avg, i.dailyWh * HIGH_USE_FACTOR, nightShare, storage), note: `Your use ${Math.round((HIGH_USE_FACTOR - 1) * 100)}% above average (a hot spell or guests) — an assumption.`, assumed: true },
+  ]
+  if (d.battery) {
+    const lowest = low ?? avg
+    const refill = i.storageWh / BATTERY_PATH_FACTOR
+    out.push({
+      id: 'outage',
+      label: 'Extended outage (grid down)',
+      cover: null,
+      note: lowest >= refill
+        ? `In the ${perDay ? 'cloudiest month' : 'average day'} the panels make about ${fmt1(lowest / 1000)} kWh a day — enough to refill the ${fmt1(i.storageWh / 1000)} kWh the battery covers each night, plus some daytime use. Ration on overcast days.`
+        : `In the ${perDay ? 'cloudiest month' : 'average day'} the panels make about ${fmt1(lowest / 1000)} kWh a day — less than the ${fmt1(refill / 1000)} kWh needed to refill the battery. Cut back to essentials during a long outage.`,
+      assumed: !perDay,
+    })
+  }
+  return out
+}
+
+const fmt1 = (v: number) => (Math.round(v * 10) / 10).toLocaleString('en-JM')
+
+export type TierId = 'essential' | 'balanced' | 'resilient'
+
+export interface DesignTier {
+  id: TierId
+  label: string
+  intent: string
+  design: SystemDesign
+  /** Share of the day's use still bought from JPS on an average day. */
+  gridDependence: number
+  /** Night energy the battery carries from full, Wh (null without a battery). */
+  backupWh: number | null
+  /** Panels the chosen inverter could still take (grid-tie DC:AC limit), for expansion. */
+  expansionPanels: number | null
+  warnings: string[]
+}
+
+/**
+ * Essential / Balanced / Resilient (audit §10.3), all from designSystem():
+ *   essential — the essentials only, through one night;
+ *   balanced  — the customer's own choices (the main design);
+ *   resilient — the whole night's use, with two days of battery.
+ */
+export function designTiers(base: SystemDesignInput, essentialsNightWh: number): CalcResult<DesignTier[]> {
+  const nightWh = base.nightWh ?? base.dailyWh * 0.5
+  const nightShare = base.dailyWh > 0 ? nightWh / base.dailyWh : 0.5
+  const essentialDaily = Math.min(base.dailyWh, nightShare > 0 ? essentialsNightWh / nightShare : essentialsNightWh)
+  const inputs: { id: TierId; label: string; intent: string; input: SystemDesignInput }[] = [
+    { id: 'essential', label: 'Essential', intent: 'Keeps the essentials running through a night without JPS. Lowest cost; most of your use still comes from the grid.', input: { ...base, type: 'hybrid', dailyWh: essentialDaily, nightWh: Math.min(essentialsNightWh, essentialDaily), storageWh: essentialsNightWh, autonomyDays: 1, billMonthlyKwh: undefined } },
+    { id: 'balanced', label: 'Balanced', intent: 'Sized to your whole day’s use with the backup you chose above.', input: base },
+    { id: 'resilient', label: 'Resilient', intent: 'Covers your whole evening and night, with two days of battery for long outages.', input: { ...base, type: base.type === 'off_grid' ? 'off_grid' : 'hybrid', storageWh: nightWh, autonomyDays: 2 } },
+  ]
+  const tiers: DesignTier[] = []
+  for (const t of inputs) {
+    const r = designSystem(t.input)
+    if (!r.ok) return r
+    const v = r.value
+    const fullDaily = base.dailyWh
+    const share = t.id === 'essential' ? coverDay(v.array.expectedDailyWh, fullDaily, nightShare, Math.min(essentialsNightWh, nightWh)).share : v.solarShare
+    const expansionPanels = v.inverter.sizeKw ? Math.max(0, Math.floor((v.inverter.sizeKw * 1000 * DESIGN_DEFAULTS.gridTiedDcAcRatio - v.array.kwp * 1000) / v.array.moduleWatts)) : null
+    tiers.push({
+      id: t.id,
+      label: t.label,
+      intent: t.intent,
+      design: v,
+      gridDependence: 1 - share,
+      backupWh: v.battery ? v.battery.energyNeededWh : null,
+      expansionPanels,
+      warnings: r.warnings,
+    })
+  }
+  return { ok: true, value: tiers, basis: 'assumed', assumptions: [], warnings: [] }
+}

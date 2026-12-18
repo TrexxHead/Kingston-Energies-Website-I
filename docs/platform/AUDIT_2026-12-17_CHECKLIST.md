@@ -143,13 +143,13 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 ## §10 Solar System Designer
 | ID | Item | Status | Notes |
 |---|---|---|---|
-| 10.1a | Scenario table: clear day, average, overcast, lowest month, extended outage, high-use day | ⬜ | |
-| 10.1b | Monthly generation vs consumption chart | ⬜ | Monthly solar data already exists in the engine. |
-| 10.1c | "100% of consumption" qualified | ⬜ | |
-| 10.2 | Panels, inverter and battery explained separately, each saying what set its size | ⬜ | |
-| 10.3a | Essential / Balanced / Resilient configurations | ⬜ | |
-| 10.3b | Each configuration: equipment, production, grid dependence, backup, price range (verified prices only), savings, expansion, limits | ⬜ | |
-| 10.3c | Never "installation-ready" without technical review | ⬜ | Check wording. |
+| 10.1a | Scenario table: clear day, average, overcast, lowest month, extended outage, high-use day | ✅ | Engine 1.13.0 designScenarios(): average, sunniest and cloudiest month from PVGIS for the chosen parish, overcast (assumed 20–40%) and high-use (assumed 1.3×) days labelled as assumptions, and an outage refill check. |
+| 10.1b | Monthly generation vs consumption chart | ✅ | 12-month solar vs use bars with hover/focus tooltip, legend and a table view; PVGIS attribution. |
+| 10.1c | "100% of consumption" qualified | ✅ | ‘100% of your use is on an average day’ callout with the cloudiest month and overcast figures. |
+| 10.2 | Panels, inverter and battery explained separately, each saying what set its size | ✅ | ‘What set each size’: panels ← daily energy ÷ sun × losses; inverter ← peak W + 25%; battery ← night energy. |
+| 10.3a | Essential / Balanced / Resilient configurations | ✅ | |
+| 10.3b | Each configuration: equipment, production, grid dependence, backup, price range (verified prices only), savings, expansion, limits | ✅ | Equipment, yearly output, share still from JPS, backup kWh, price only from the approved price record (else ‘On survey’), saving only with the approved tariff, room to grow, limits. |
+| 10.3c | Never "installation-ready" without technical review | ✅ | ‘Any system needs a site survey and a technical review before it’s ready to install.’ No ‘installation-ready’ wording anywhere. |
 
 ## §11 Rooftop Solar Estimator
 | ID | Item | Status | Notes |

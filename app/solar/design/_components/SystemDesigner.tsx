@@ -15,6 +15,7 @@ import { useActiveRecord } from '@/lib/refdata/useRefData'
 import { tariffFromPublic } from '@/lib/refdata/types'
 import SystemVisual from './SystemVisual'
 import QuoteRequest from './QuoteRequest'
+import DesignInsights from './DesignInsights'
 import type { DesignSnapshot } from '@/lib/solarProjects'
 import { DAYS_PER_MONTH } from '@/lib/energy/engine/units'
 
@@ -89,7 +90,7 @@ export default function SystemDesigner() {
   }, [equipment])
 
   const billMonthly = Number(billKwh) > 0 ? Number(billKwh) : null
-  const dailyWh = source === 'equipment' && equipment ? equipment.kwhPerDay.base * 1000 : billMonthly ? (billMonthly * 1000) / 30 : 0
+  const dailyWh = source === 'equipment' && equipment ? equipment.kwhPerDay.base * 1000 : billMonthly ? (billMonthly * 1000) / DAYS_PER_MONTH : 0
   const nightWh = dailyWh * (nightPct / 100)
   const quickPeak = BASE_EVENING_W + PEAK_ITEMS.reduce((a, it) => a + (counts[it.id] ?? 0) * it.watts, 0)
   const quickSurge = quickPeak + Math.max(0, ...PEAK_ITEMS.filter((it) => (counts[it.id] ?? 0) > 0 && it.surgeX).map((it) => it.watts * (it.surgeX! - 1)))
@@ -173,7 +174,13 @@ export default function SystemDesigner() {
   const priceMid = price?.ok ? Math.round((price.value.total.low + price.value.total.high) / 2) : null
   const financeHref = priceMid ? `/financing?price=${priceMid}${savings?.ok ? `&saving=${Math.round(savings.value.annualDaytime / 12)}` : ''}` : '/financing'
 
+  const designInput = useMemo(
+    () => ({ type, dailyWh, nightWh, storageWh: type === 'grid_tied' ? undefined : storageWh, peakWatts: peakW || undefined, surgeWatts: surgeW, peakSunHours: psh, moduleWatts: moduleW }),
+    [type, dailyWh, nightWh, storageWh, peakW, surgeW, psh, moduleW],
+  )
+
   return (
+    <>
     <div className="ke-sd">
       <style>{CSS}</style>
 
@@ -437,6 +444,8 @@ export default function SystemDesigner() {
         )}
       </div>
     </div>
+    {d && <DesignInsights d={d} input={designInput} essentialsNightWh={essentialsWh} peakW={peakW} tariff={tariff} priceRates={priceRecord ? priceRecord.data : null} />}
+    </>
   )
 }
 

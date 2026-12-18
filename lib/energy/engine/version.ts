@@ -67,5 +67,11 @@
  *   energy vs the billed kWh per day, with the unexplained share reported
  *   as unexplained (never assigned to an appliance), a ±10% "matches" band
  *   and the largest contributors as shares of the BILLED energy.
+ * 1.13.0 (2026-12-18) — solar design scenarios and configurations:
+ *   coverDay() (daytime use met directly, night use only via the battery
+ *   at the battery-path factor), designScenarios() for average / sunniest /
+ *   cloudiest month from PVGIS monthly yield, overcast (assumed 20–40% of
+ *   an average day) and high-use (assumed 1.3× use) days, and an extended
+ *   outage refill check; designTiers() Essential / Balanced / Resilient.
  */
-export const CALC_ENGINE_VERSION = '1.12.0'
+export const CALC_ENGINE_VERSION = '1.13.0'

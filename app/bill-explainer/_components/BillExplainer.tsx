@@ -7,7 +7,8 @@ import { summariseBill, compareBills, type BillInput, type ReadingType } from '@
 import { periodCost, marginalSaving } from '@/lib/energy/engine/tariff'
 import { tariffFromPublic, type PublicRecord } from '@/lib/refdata/types'
 import type { BillReading } from '@/lib/bills/billReading'
-import BillPhotoReader from './BillPhotoReader'
+import BillPhotoReader, { type BillPreview } from './BillPhotoReader'
+import { interpretBill } from '@/lib/bills/interpret'
 import BillHistory, { type HistoryBill } from './BillHistory'
 
 /**
@@ -96,8 +97,8 @@ export default function BillExplainer() {
   const [current, setCurrent] = useState<BillForm>(EMPTY)
   const [previous, setPrevious] = useState<BillForm>(EMPTY)
   const [showPrev, setShowPrev] = useState(false)
-  const [read, setRead] = useState<{ target: 'cur' | 'prev'; flags: Flags; checks: string[]; notes: string | null; fuelRate: number | null } | null>(null)
-  const applyReading = (target: 'cur' | 'prev') => (r: BillReading, checks: string[]) => {
+  const [read, setRead] = useState<{ target: 'cur' | 'prev'; flags: Flags; checks: string[]; notes: string | null; fuelRate: number | null; preview: BillPreview | null } | null>(null)
+  const applyReading = (target: 'cur' | 'prev') => (r: BillReading, checks: string[], preview: BillPreview) => {
     const str = (v: number | null) => (v == null ? '' : String(v))
     const form: BillForm = {
       periodStart: r.periodStart.value ?? '',
@@ -114,22 +115,36 @@ export default function BillExplainer() {
     for (const k of ['fixedCharges', 'arrears', 'credits'] as const) if (r[k].value == null) delete flags[k]
     if (target === 'cur') setCurrent(form)
     else setPrevious(form)
-    setRead({ target, flags, checks, notes: r.notes, fuelRate: r.fuelRatePerKwh.value })
+    // Duplicate check against the bills already saved on this device.
+    const allChecks = [...checks]
+    try {
+      const saved = JSON.parse(localStorage.getItem('ke-bill-history-v1') ?? '[]') as HistoryBill[]
+      const dup = Array.isArray(saved) && saved.find((b) => b.periodEnd === form.periodEnd && String(b.kwh) === form.kwh)
+      if (dup) allChecks.unshift(`You’ve already saved this bill (period to ${dup.periodEnd}, ${dup.kwh} kWh) — it won’t be added to your history twice.`)
+    } catch {
+      /* storage unavailable */
+    }
+    setRead((old) => {
+      if (old?.preview?.url) URL.revokeObjectURL(old.preview.url)
+      return { target, flags, checks: allChecks, notes: r.notes, fuelRate: r.fuelRatePerKwh.value, preview }
+    })
   }
   // Every approved tariff in effect (residential, commercial…) — residential first by default.
   const [tariffs, setTariffs] = useState<PublicRecord<'tariff'>[] | undefined>(undefined)
   const [tariffId, setTariffId] = useState('')
+  // The tariff IN FORCE for this bill's period (audit §9.1b), not today's.
+  const tariffDate = /^\d{4}-\d{2}-\d{2}$/.test(current.periodStart) ? current.periodStart : new Date().toISOString().slice(0, 10)
   useEffect(() => {
-    fetch('/api/refdata?kind=tariff&all=1')
+    fetch(`/api/refdata?kind=tariff&all=1&date=${tariffDate}`)
       .then((r) => (r.ok ? r.json() : { records: [] }))
       .then((d) => {
         const list: PublicRecord<'tariff'>[] = d.records ?? []
         setTariffs(list)
         const res = list.find((t) => /residential/i.test(`${t.name} ${t.data.customerClass}`)) ?? list[0]
-        if (res) setTariffId(res.id)
+        setTariffId((prev) => (list.some((t) => t.id === prev) ? prev : res?.id ?? ''))
       })
       .catch(() => setTariffs([]))
-  }, [])
+  }, [tariffDate])
   const tariffRecord = tariffs === undefined ? undefined : (tariffs.find((t) => t.id === tariffId) ?? null)
   const tariff = tariffRecord ? tariffFromPublic(tariffRecord) : null
 
@@ -156,9 +171,25 @@ export default function BillExplainer() {
 
   const summary = useMemo(() => (filled(current) ? summariseBill(toInput(current)) : null), [current])
   const comparison = useMemo(() => (showPrev && filled(current) && filled(previous) ? compareBills(toInput(previous), toInput(current)) : null), [showPrev, current, previous])
-  const onDate = current.periodEnd || new Date().toISOString().slice(0, 10)
+  const onDate = tariffDate
   const priced = useMemo(() => (tariff && summary?.ok ? periodCost(tariff, summary.value.kwh, onDate) : null), [tariff, summary, onDate])
   const lastKwh = useMemo(() => (tariff && summary?.ok && summary.value.kwh > 0 ? marginalSaving(tariff, summary.value.kwh, Math.min(50, summary.value.kwh), onDate) : null), [tariff, summary, onDate])
+
+  const interp = useMemo(
+    () =>
+      summary?.ok
+        ? interpretBill({
+            summary: summary.value,
+            comparison: comparison?.ok ? comparison.value : null,
+            readingType: current.readingType,
+            previousReadingType: comparison?.ok ? previous.readingType : undefined,
+            arrears: n(current.arrears) ?? 0,
+            marginalPerKwh: lastKwh?.ok ? lastKwh.value.perKwh : null,
+            tariffName: tariffRecord?.data.customerClass ?? null,
+          })
+        : null,
+    [summary, comparison, current.readingType, previous.readingType, current.arrears, lastKwh, tariffRecord],
+  )
 
   const effects = comparison?.ok
     ? [
@@ -180,7 +211,9 @@ export default function BillExplainer() {
         </div>
         <BillPhotoReader onRead={applyReading('cur')} />
         {read?.target === 'cur' && <ReadSummary read={read} onDone={() => setRead(null)} />}
-        <BillFields id="cur" f={current} set={setCurrent} flags={read?.target === 'cur' ? read.flags : undefined} />
+        <SideBySide preview={read?.target === 'cur' ? read.preview : null}>
+          <BillFields id="cur" f={current} set={setCurrent} flags={read?.target === 'cur' ? read.flags : undefined} />
+        </SideBySide>
         {!showPrev ? (
           <div>
             <Btn variant="ghost" onClick={() => setShowPrev(true)}>Compare with my previous bill</Btn>
@@ -193,7 +226,9 @@ export default function BillExplainer() {
             </div>
             <BillPhotoReader onRead={applyReading('prev')} />
             {read?.target === 'prev' && <ReadSummary read={read} onDone={() => setRead(null)} />}
-            <BillFields id="prev" f={previous} set={setPrevious} flags={read?.target === 'prev' ? read.flags : undefined} />
+            <SideBySide preview={read?.target === 'prev' ? read.preview : null}>
+              <BillFields id="prev" f={previous} set={setPrevious} flags={read?.target === 'prev' ? read.flags : undefined} />
+            </SideBySide>
           </div>
         )}
         <p style={{ ...muted, fontSize: 12.5, margin: 0 }}>Numbers you type stay on this device. A photo or PDF is sent only when you use “Read my bill”, just to read it.</p>
@@ -245,6 +280,9 @@ export default function BillExplainer() {
                   </select>
                 </div>
               )}
+              <p style={{ ...muted, fontSize: 12.5, margin: 0 }} data-testid="tariff-in-force">
+                Rate used: {tariffRecord?.name} — the approved tariff in force on {tariffDate}{tariffRecord?.effectiveFrom ? ` (effective from ${tariffRecord.effectiveFrom})` : ''}.
+              </p>
               {lastKwh?.ok && (
                 <p style={{ ...muted, margin: 0 }}>
                   <strong style={{ color: '#fff' }}>Each kWh you cut saves about J${fmt(lastKwh.value.perKwh, 2)}</strong> at this level of use — {summary.value.averageVariablePrice != null && lastKwh.value.perKwh > summary.value.averageVariablePrice ? 'more than' : 'different from'} the J${fmt(summary.value.averageVariablePrice ?? 0, 2)} average, because the last kWh on a bill is charged at the highest block and fixed charges don’t fall.
@@ -317,6 +355,45 @@ export default function BillExplainer() {
           ))}
         </section>
       )}
+      {interp && (
+        <section style={{ ...card, display: 'grid', gap: 14 }} aria-labelledby="int-title" data-testid="bill-interpretation">
+          <h2 id="int-title" style={h2}>What this means for you</h2>
+          <div className="ke-abcd">
+            <div>
+              <h3><span>A</span> What happened</h3>
+              <ul>{interp.what.map((t) => <li key={t}>{t}</li>)}</ul>
+            </div>
+            <div>
+              <h3><span>B</span> Why it might have happened</h3>
+              <p className="ke-abcd-note">Possibilities to check — not conclusions.</p>
+              <ul>{interp.why.map((t) => <li key={t}>{t}</li>)}</ul>
+            </div>
+            <div>
+              <h3><span>C</span> What you can do</h3>
+              <ul>{interp.todo.map((t) => <li key={t.text}>{t.href ? <a href={t.href}>{t.text}</a> : t.text}</li>)}</ul>
+            </div>
+            <div>
+              <h3><span>D</span> What you could save</h3>
+              {interp.save ? (
+                <>
+                  <table className="ke-table" data-testid="bill-savings">
+                    <thead><tr><td>If you cut use by</td><td>kWh a month</td><td>A month</td><td>A year</td></tr></thead>
+                    <tbody>
+                      {interp.save.scenarios.map((x) => (
+                        <tr key={x.label}><td>{x.label} — {x.cutPct}%</td><td>{fmt(x.kwhPerMonth, 0)}</td><td>{money(x.perMonth)}</td><td>{money(x.perYear)}</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p className="ke-abcd-note">Priced at J${fmt(interp.save.pricePerKwh, 2)} per kWh — {interp.save.priceSource}. {interp.save.assumptions.join(' ')}</p>
+                </>
+              ) : (
+                <p className="ke-abcd-note">Needs the kWh and current charges from your bill.</p>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
+
       <BillHistory
         candidate={summary?.ok ? { periodStart: current.periodStart, periodEnd: current.periodEnd, kwh: summary.value.kwh, days: summary.value.days, currentCharges: n(current.currentCharges) ?? 0, readingType: current.readingType } : null}
         onCompare={(b: HistoryBill) => {
@@ -347,7 +424,41 @@ function ReadSummary({ read, onDone }: { read: { checks: string[]; notes: string
   )
 }
 
+function SideBySide({ preview, children }: { preview: BillPreview | null; children: React.ReactNode }) {
+  if (!preview) return <>{children}</>
+  return (
+    <div className="ke-sbs" data-testid="bill-side-by-side">
+      <figure>
+        {preview.url ? (
+          <a href={preview.url} target="_blank" rel="noreferrer" title="Open full size">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={preview.url} alt="Your bill, as uploaded" />
+          </a>
+        ) : (
+          <div className="ke-sbs-pdf">PDF: {preview.name}<br />Open it alongside to check each figure.</div>
+        )}
+        <figcaption>Your bill — check each figure against it, and correct anything before saving.</figcaption>
+      </figure>
+      <div>{children}</div>
+    </div>
+  )
+}
+
 const CSS = `
+.ke-sbs{display:grid;grid-template-columns:minmax(0,300px) 1fr;gap:16px;align-items:start}
+@media (max-width:720px){.ke-sbs{grid-template-columns:1fr}}
+.ke-sbs figure{margin:0;display:grid;gap:6px}
+.ke-sbs img{width:100%;max-height:420px;object-fit:contain;border-radius:12px;border:1px solid var(--ke-dark-hairline);background:#fff}
+.ke-sbs figcaption{font-size:12px;color:var(--ke-dark-text-muted)}
+.ke-sbs-pdf{padding:18px;border-radius:12px;border:1px dashed var(--ke-dark-hairline);color:var(--ke-dark-text-muted);font-size:13px}
+.ke-abcd{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}
+.ke-abcd>div{padding:14px 16px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--ke-dark-hairline)}
+.ke-abcd h3{margin:0 0 6px;font-size:15px;color:#fff;display:flex;align-items:center;gap:8px}
+.ke-abcd h3 span{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:999px;background:var(--ke-green-500);color:#0d1714;font-size:12px;font-weight:800}
+.ke-abcd ul{margin:0;padding-left:18px;display:grid;gap:5px;font-size:13.5px;color:var(--ke-dark-text);line-height:1.5}
+.ke-abcd a{color:var(--ke-green-400)}
+.ke-abcd-note{margin:4px 0 6px;font-size:12.5px;color:var(--ke-dark-text-muted);line-height:1.5}
+.ke-abcd thead td{font-size:12px;color:var(--ke-dark-text-muted)}
 .ke-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 .ke-tiles div{display:grid;gap:3px;padding:14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--ke-dark-hairline)}
 .ke-tiles span{font-family:var(--font-display);font-weight:800;font-size:24px;color:#fff;letter-spacing:-.02em;white-space:nowrap}

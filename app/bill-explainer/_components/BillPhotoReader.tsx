@@ -11,7 +11,9 @@ import type { BillReading } from '@/lib/bills/billReading'
  * limit; PDFs from JPS go as they are. The result fills the form for the
  * customer to check — nothing is saved by us.
  */
-export default function BillPhotoReader({ onRead }: { onRead: (r: BillReading, checks: string[]) => void }) {
+export interface BillPreview { url: string | null; name: string; pdf: boolean }
+
+export default function BillPhotoReader({ onRead }: { onRead: (r: BillReading, checks: string[], preview: BillPreview) => void }) {
   const input = useRef<HTMLInputElement>(null)
   const [state, setState] = useState<'idle' | 'reading' | 'error'>('idle')
   const [msg, setMsg] = useState<string | null>(null)
@@ -25,7 +27,9 @@ export default function BillPhotoReader({ onRead }: { onRead: (r: BillReading, c
       const res = await fetch('/api/bills/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       const j = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(j.error ?? 'The bill couldn’t be read.')
-      onRead(j.reading, j.checks ?? [])
+      // Kept in this browser only, so the customer can check the figures against the original.
+      const preview: BillPreview = { url: file.type === 'application/pdf' ? null : URL.createObjectURL(file), name: file.name, pdf: file.type === 'application/pdf' }
+      onRead(j.reading, j.checks ?? [], preview)
       setState('idle')
     } catch (e) {
       setState('error')
@@ -49,6 +53,12 @@ export default function BillPhotoReader({ onRead }: { onRead: (r: BillReading, c
           <FileText size={13} aria-hidden /> A photo of the whole first page, or the PDF from JPS.
         </span>
       </div>
+      <details style={{ fontSize: 12.5 }}>
+        <summary style={{ ...muted, fontSize: 12.5, cursor: 'pointer' }}>What happens to my bill?</summary>
+        <p style={{ ...muted, fontSize: 12.5, margin: '6px 0 0', lineHeight: 1.55 }}>
+          The file goes securely to our bill-reading service (Anthropic’s Claude) only to read the figures, then the figures come back to this page. We don’t store or log the file. The figures stay in this browser unless you save them to your account. Prefer not to share personal details? Cover your name, address and account number before taking the photo — we only need the dates, kWh and charges.
+        </p>
+      </details>
       <input
         ref={input}
         type="file"

@@ -127,18 +127,18 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 |---|---|---|---|
 | 9.0 | Functional test (300 kWh, J$15,000, 30 days) | ➖ | Passed in the audit; becomes regression tests KE-002 and KE-003. |
 | 9.1a | Versioned tariff records (category, effective/expiry dates, energy, fixed, fuel, taxes, thresholds, source, verification date, approval) | ➖ | Exists (M3a). |
-| 9.1b | Historical bills use the tariff in force for that period | ⬜ | Check and add. |
+| 9.1b | Historical bills use the tariff in force for that period | ✅ | Tariff fetched for the bill’s period start (/api/refdata ?date=), with ‘Rate used: … in force on …’ shown. |
 | 9.1c | Customer averages kept apart from official rates | ➖ | Checked. |
 | 9.1d | 🔒 Approve the current JPS tariff | 🔒 | Owner, in Admin → Reference data. |
-| 9.2a | A. What happened | ⬜ | |
-| 9.2b | B. Why it might have happened, as possibilities | ⬜ | |
-| 9.2c | C. What you can do | ⬜ | |
-| 9.2d | D. What you could save: conservative, expected and optimistic, with assumptions | ⬜ | |
-| 9.3a | Bill upload: field-by-field confidence and highlighted uncertain readings | ⬜ | |
-| 9.3b | Side-by-side original and extracted values, with manual correction before saving | ⬜ | |
-| 9.3c | Duplicate bill detection | ⬜ | |
-| 9.3d | Retention explanation; optional redaction | ⬜ | |
-| 9.3e | Never treat previous balance as current charges | ⬜ | Check. |
+| 9.2a | A. What happened | ✅ | |
+| 9.2b | B. Why it might have happened, as possibilities | ✅ | Possibilities only, driven by which of the four effects moved; estimated-reading catch-up only when the previous bill was estimated. |
+| 9.2c | C. What you can do | ✅ | |
+| 9.2d | D. What you could save: conservative, expected and optimistic, with assumptions | ✅ | 5% / 10% / 20% cuts priced at the approved tariff’s last-kWh price, else the bill’s own average (labelled), fixed charges excluded (lib/bills/interpret.ts). |
+| 9.3a | Bill upload: field-by-field confidence and highlighted uncertain readings | ✅ | Existing per-field confidence highlights (‘Read as … — check this’), verified in the browser. |
+| 9.3b | Side-by-side original and extracted values, with manual correction before saving | ✅ | Uploaded photo shown beside the editable figures (PDF: filename + prompt); nothing saved until the customer confirms. |
+| 9.3c | Duplicate bill detection | ✅ | Reading a bill already in history says so; history never stores it twice. |
+| 9.3d | Retention explanation; optional redaction | 🟡 | ‘What happens to my bill?’: sent only to read the figures, not stored or logged by us; cover name/address/account number before the photo. No in-browser redaction tool yet. |
+| 9.3e | Never treat previous balance as current charges | ✅ | Separate ‘Balance brought forward’ field; amount due vs current charges explained; arrears note in A. |
 
 ## §10 Solar System Designer
 | ID | Item | Status | Notes |

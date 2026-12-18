@@ -269,3 +269,151 @@ export function loanDetail(i: LoanDetailInput): CalcResult<LoanDetailResult> {
     warnings: ['Advertised rates and fees are not offers: the lender sets your rate, fees and any required insurance after assessing your application.'],
   }
 }
+
+/* ── Solar as an investment (audit §13) ─────────────────────────────────── */
+
+/** Panels lose about this much output a year (common warranty figure) — the saving shrinks with it. */
+export const INVESTMENT_DEFAULTS = { degradationPctPerYear: 0.5, years: 20 } as const
+
+export interface InvestmentInput {
+  /** Cash price of the system. */
+  price: number
+  /** Bill saving in the first year, J$ a month. */
+  monthlySaving: number
+  years?: number
+  /** Electricity price change a year, % (sensitivity). */
+  priceChangePctPerYear?: number
+  degradationPctPerYear?: number
+  /** Maintenance allowance, J$ a year — only what the visitor enters. */
+  maintenancePerYear?: number
+  /** A battery replacement the visitor expects: in which year and at what cost. */
+  batteryReplacement?: { year: number; cost: number } | null
+  /** Rate money could earn elsewhere, % a year — needed for NPV and discounted payback. */
+  discountRatePct?: number | null
+  /** Financing: cash paid at the start and every month's outgoing (index 0 = month 1). */
+  loan?: { upfront: number; monthly: number[] } | null
+}
+export interface InvestmentMetrics {
+  /** Every year's saving, before costs. */
+  totalSaving: number
+  /** Price (cash) or deposit + fees + payments (finance), plus maintenance and battery. */
+  totalCost: number
+  net: number
+  /** First year in which the cumulative position turns positive. */
+  paybackYear: number | null
+  discountedPaybackYear: number | null
+  npv: number | null
+  irrPct: number | null
+}
+export interface InvestmentYear {
+  year: number
+  saving: number
+  costs: number
+  loanPaid: number
+  cumCash: number
+  cumFinance: number | null
+}
+export interface InvestmentResult {
+  cash: InvestmentMetrics
+  finance: InvestmentMetrics | null
+  years: InvestmentYear[]
+  /** Year 1, a month: bill saving minus the average loan outgoing (finance only). */
+  firstYearMonthlyNet: number | null
+}
+
+/** Internal rate of return per period, by bisection over a wide bracket; null when the flows never change sign. */
+export function irr(flows: number[]): number | null {
+  if (!(flows.some((f) => f < 0) && flows.some((f) => f > 0))) return null
+  const npv = (r: number) => flows.reduce((s, f, t) => s + f / Math.pow(1 + r, t), 0)
+  let lo = -0.99
+  let hi = 1
+  while (npv(hi) > 0 && hi < 100) hi *= 2
+  if (npv(lo) * npv(hi) > 0) return null
+  for (let k = 0; k < 300; k++) {
+    const mid = (lo + hi) / 2
+    if (npv(lo) * npv(mid) <= 0) hi = mid
+    else lo = mid
+  }
+  return (lo + hi) / 2
+}
+
+function investmentMetrics(flows: number[], totalSaving: number, discount: number | null): InvestmentMetrics {
+  let cum = 0
+  let dcum = 0
+  let payback: number | null = null
+  let dpayback: number | null = null
+  flows.forEach((f, t) => {
+    cum += f
+    if (discount != null) dcum += f / Math.pow(1 + discount, t)
+    if (t > 0 && payback == null && cum >= 0) payback = t
+    if (t > 0 && discount != null && dpayback == null && dcum >= 0) dpayback = t
+  })
+  const net = flows.reduce((s, f) => s + f, 0)
+  const r = irr(flows)
+  return {
+    totalSaving,
+    totalCost: totalSaving - net,
+    net,
+    paybackYear: payback,
+    discountedPaybackYear: dpayback,
+    npv: discount == null ? null : flows.reduce((s, f, t) => s + f / Math.pow(1 + discount, t), 0),
+    irrPct: r == null ? null : r * 100,
+  }
+}
+
+export function solarInvestment(i: InvestmentInput): CalcResult<InvestmentResult> {
+  if (!isPositive(i.price)) return refuse('missing_input', ['price'], 'Enter the system price from your quote.')
+  if (!isPositive(i.monthlySaving)) return refuse('missing_input', ['monthlySaving'], 'Enter the bill saving a month (from the solar estimator or your quote).')
+  const years = Math.round(i.years ?? INVESTMENT_DEFAULTS.years)
+  if (years < 1 || years > 40) return refuse('invalid_input', ['years'], 'Look 1–40 years ahead.')
+  const esc = (i.priceChangePctPerYear ?? 0) / 100
+  if (esc < -0.2 || esc > 0.3) return refuse('invalid_input', ['priceChangePctPerYear'], 'Electricity price change should be between −20% and +30% a year.')
+  const deg = (i.degradationPctPerYear ?? INVESTMENT_DEFAULTS.degradationPctPerYear) / 100
+  const maint = isNonNegative(i.maintenancePerYear) ? i.maintenancePerYear : 0
+  const bat = i.batteryReplacement && isPositive(i.batteryReplacement.cost) && i.batteryReplacement.year >= 1 && i.batteryReplacement.year <= years ? i.batteryReplacement : null
+  const discount = i.discountRatePct != null && Number.isFinite(i.discountRatePct) ? i.discountRatePct / 100 : null
+  if (discount != null && (discount < 0 || discount > 0.5)) return refuse('invalid_input', ['discountRatePct'], 'Discount rate should be 0–50%.')
+
+  const rows: InvestmentYear[] = []
+  const cashFlows = [-i.price]
+  const finFlows = i.loan ? [-i.loan.upfront] : null
+  let totalSaving = 0
+  let cumCash = -i.price
+  let cumFin = i.loan ? -i.loan.upfront : null
+  for (let y = 1; y <= years; y++) {
+    const saving = i.monthlySaving * 12 * Math.pow(1 + esc, y - 1) * Math.pow(1 - deg, y - 1)
+    const costs = maint + (bat && bat.year === y ? bat.cost : 0)
+    const loanPaid = i.loan ? i.loan.monthly.slice((y - 1) * 12, y * 12).reduce((s, x) => s + x, 0) : 0
+    totalSaving += saving
+    cashFlows.push(saving - costs)
+    cumCash += saving - costs
+    if (finFlows && cumFin != null) {
+      finFlows.push(saving - costs - loanPaid)
+      cumFin += saving - costs - loanPaid
+    }
+    rows.push({ year: y, saving, costs, loanPaid, cumCash, cumFinance: cumFin })
+  }
+  const warnings: string[] = []
+  if (i.loan && i.loan.monthly.length > years * 12) warnings.push('The loan runs past the years shown — payments after that aren’t counted. Look further ahead.')
+  if (!maint) warnings.push('No maintenance allowance included — add one from your installer’s service plan.')
+
+  const assumptions = [
+    { id: 'invest.saving', description: `Bill saving starts at J$${Math.round(i.monthlySaving).toLocaleString('en-JM')} a month and changes with electricity prices (${(esc * 100).toFixed(1)}% a year) and panel ageing (${(deg * 100).toFixed(1)}% a year).` },
+    { id: 'invest.horizon', description: `${years} years looked at; nothing is assumed about value after that.` },
+    ...(discount != null ? [{ id: 'invest.discount', description: `Money is worth ${(discount * 100).toFixed(1)}% a year elsewhere (your figure) — used for NPV and discounted payback.` }] : []),
+    ...(bat ? [{ id: 'invest.battery', description: `Battery replaced in year ${bat.year} for J$${Math.round(bat.cost).toLocaleString('en-JM')} (your figure).` }] : []),
+  ]
+  const firstYear = i.loan ? i.loan.monthly.slice(0, 12) : []
+  return {
+    ok: true,
+    value: {
+      cash: investmentMetrics(cashFlows, totalSaving, discount),
+      finance: finFlows ? investmentMetrics(finFlows, totalSaving, discount) : null,
+      years: rows,
+      firstYearMonthlyNet: i.loan ? i.monthlySaving - (firstYear.length ? firstYear.reduce((s, x) => s + x, 0) / firstYear.length : 0) : null,
+    },
+    basis: 'customer_entered',
+    assumptions,
+    warnings,
+  }
+}

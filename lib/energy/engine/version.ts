@@ -91,5 +91,11 @@
  *   verdict under 7 usable days; persistent only when the 60 days before
  *   the last 30 were low too; seasonal only with ≥2 low Nov–Feb months and
  *   ≥2 normal months outside them; zero export + full battery → curtailed.
+ * 1.16.0 (2026-12-18) — solar as an investment: yearly saving = monthly
+ *   saving × 12 × (1 + price change)^(y−1) × (1 − 0.5% ageing)^(y−1); cash
+ *   (price at year 0) vs finance (deposit + upfront fees at year 0, loan
+ *   outgoings by year); maintenance and battery replacement only as
+ *   entered; payback, discounted payback and NPV at the visitor's discount
+ *   rate; IRR by bisection; sensitivity at −2/0/+3/+6% a year.
  */
-export const CALC_ENGINE_VERSION = '1.15.0'
+export const CALC_ENGINE_VERSION = '1.16.0'

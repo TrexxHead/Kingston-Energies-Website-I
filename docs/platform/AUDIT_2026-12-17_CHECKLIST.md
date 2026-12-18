@@ -177,13 +177,13 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 | ID | Item | Status | Notes |
 |---|---|---|---|
 | 13.0 | J$120,000 at 0% over 60 months is J$2,000 | ➖ | KE-001 test. |
-| 13.1 | Solar + financing: bill now, bill after, loan payment, net difference | ⬜ | |
-| 13.2a | Amortisation schedule | ⬜ | Check what M3m built. |
-| 13.2b | Cash vs finance | ⬜ | |
-| 13.2c | Sensitivity to electricity price changes | ⬜ | |
-| 13.2d | Battery replacement scenario, maintenance allowance | ⬜ | |
-| 13.2e | NPV, IRR, discounted payback | ⬜ | |
-| 13.2f | Exportable comparison report | ⬜ | |
+| 13.1 | Solar + financing: bill now, bill after, loan payment, net difference | ✅ | Financing → 'Solar: is it worth it?': bill now, bill after solar, loan payment, what you pay while repaying and after, difference vs now. Opens automatically when arriving from the estimator with a saving. |
+| 13.2a | Amortisation schedule | ✅ | Already built (M3m): year-by-year table plus monthly CSV. |
+| 13.2b | Cash vs finance | ✅ | Engine 1.16.0 solarInvestment(): cash vs finance over N years — savings, cost, net, payback. |
+| 13.2c | Sensitivity to electricity price changes | ✅ | Electricity price change −2/0/+3/+6% a year table, plus the visitor's own figure. |
+| 13.2d | Battery replacement scenario, maintenance allowance | ✅ | Battery replacement (year + cost) and maintenance a year — only as entered; a warning says when none is included. |
+| 13.2e | NPV, IRR, discounted payback | ✅ | NPV and discounted payback at the visitor's discount rate; IRR by bisection. |
+| 13.2f | Exportable comparison report | ✅ | Download comparison CSV (summary + yearly rows + assumptions, marked estimate not lender terms) and Print/PDF. |
 | 13.2g | Estimates kept apart from lender-approved terms | ➖ | Checked. |
 
 ## §14–15 EV vs Petrol and Charging at Home

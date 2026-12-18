@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import SolarWorth from './SolarWorth'
 import Link from 'next/link'
 import { Plus, Trash2, Download, ChevronDown, Info, Scale } from 'lucide-react'
 import { card, label, input, muted, h2, fmt } from '@/app/my-energy/_components/ui'
@@ -84,6 +85,7 @@ export default function FinancingCalculator() {
     const q = new URLSearchParams(window.location.search)
     if (q.get('price')) next = { ...next, price: digits(q.get('price') ?? '') }
     if (q.get('saving')) next = { ...next, saving: digits(q.get('saving') ?? '') }
+    if (q.get('saving')) setOpen((o) => ({ ...o, worth: true }))
     setF(next)
     setLoaded(true)
   }, [])
@@ -421,6 +423,13 @@ export default function FinancingCalculator() {
             Don’t know your saving? The <Link href="/solar" className="ke-fx-link">rooftop solar estimator</Link> works it out from your roof and bill.
           </p>
         </div>,
+      )}
+
+      {section(
+        'worth',
+        'Solar: is it worth it? Cash vs finance',
+        num(f.saving) && price ? 'Bill before and after, payback, NPV, rate of return, price changes' : 'Needs the price and your monthly bill saving',
+        <SolarWorth price={price} saving={num(f.saving)} loan={v ? { upfront: depositJmd + v.upfrontCash, monthly: v.schedule.map((r) => r.payment + r.fees + r.insurance), instalmentMonthly: v.monthlyOutgoing } : null} />,
       )}
 
       {section(

@@ -17,12 +17,31 @@ const basis = z.enum(['measured', 'manufacturer', 'customer_entered', 'assumed']
 const evidenced = z.object({ value: z.number().finite().min(0).max(1_000_000), basis, source: z.string().max(200).optional() })
 const clientId = z.string().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/)
 
+/**
+ * Descriptive appliance details (audit §8.3). Stored with the load (a JSON
+ * column, so no migration) and ignored by the engine's energy maths — they
+ * describe the appliance for planning: what it's rated at, when it runs,
+ * how much it matters in an outage, and how many months a year it's used.
+ */
+export const deviceMetaSchema = z
+  .object({
+    ratedWatts: z.number().min(0).max(100_000).optional(),
+    powerFactor: z.number().min(0.1).max(1).optional(),
+    timeOfUse: z.enum(['day', 'evening', 'night', 'all_day']).optional(),
+    criticality: z.enum(['essential', 'important', 'optional']).optional(),
+    monthsPerYear: z.number().int().min(0).max(12).optional(),
+    inverter: z.boolean().optional(),
+  })
+  .optional()
+export type DeviceMeta = z.infer<typeof deviceMetaSchema>
+
 export const loadModelSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('steady'), watts: evidenced, wattsKind: z.enum(['average', 'nameplate_max']).optional(), hoursPerDay: evidenced, daysPerWeek: z.number().min(0).max(7).optional() }),
-  z.object({ kind: z.literal('cycling'), runningWatts: evidenced, dutyCyclePct: evidenced }),
-  z.object({ kind: z.literal('measured_energy'), kwh: z.number().min(0).max(100_000), overHours: z.number().positive().max(24 * 400), runningWatts: evidenced.optional() }),
+  z.object({ kind: z.literal('steady'), watts: evidenced, wattsKind: z.enum(['average', 'nameplate_max']).optional(), hoursPerDay: evidenced, daysPerWeek: z.number().min(0).max(7).optional(), meta: deviceMetaSchema }),
+  z.object({ kind: z.literal('cycling'), runningWatts: evidenced, dutyCyclePct: evidenced, meta: deviceMetaSchema }),
+  z.object({ kind: z.literal('measured_energy'), kwh: z.number().min(0).max(100_000), overHours: z.number().positive().max(24 * 400), runningWatts: evidenced.optional(), meta: deviceMetaSchema }),
   z.object({
     kind: z.literal('cooling'),
+    meta: deviceMetaSchema,
     inputWatts: evidenced.optional(),
     capacityBtuh: evidenced.optional(),
     eer: evidenced.optional(),

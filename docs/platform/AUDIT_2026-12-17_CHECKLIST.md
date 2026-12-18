@@ -115,12 +115,12 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 ## §7–8 Energy platform and My Energy
 | ID | Item | Status | Notes |
 |---|---|---|---|
-| 8.1 | Dashboard overview first (monthly kWh, daily kWh, monthly cost, top appliance, backup hours, solar potential, storm readiness, savings), each clickable with "how this was worked out" | ⬜ | Unknowns read "Needs …", never a made-up figure. |
-| 8.2 | Guided onboarding by goal (bill, spend less, outages, solar, business, EV), asking only what's needed | ⬜ | |
-| 8.3 | Appliance record fields: make/model, rated and measured W, hours, duty cycle, surge, power factor, quantity, time of use, criticality, seasonal use, source, confidence | ⬜ | |
-| 8.4 | Jamaican appliance presets (AC inverter/non-inverter by BTU, fridge, freezer, pump, instant heater, electric shower, stove, rice cooker, air fryer, fans, iron, washer, TV, display case, router, security, console, commercial) | ⬜ | Typical figures labelled "typical — replace with your own". |
-| 8.5 | AC by BTU, efficiency and inverter, or measured use | ⬜ | |
-| 8.6 | Bill reconciliation: "your equipment explains 242 of 300 kWh, 58 kWh unexplained" with help to find the gap | ⬜ | Engine function. |
+| 8.1 | Dashboard overview first (monthly kWh, daily kWh, monthly cost, top appliance, backup hours, solar potential, storm readiness, savings), each clickable with "how this was worked out" | ✅ | lib/energy/dashboard.ts: 8 figures from bill / equipment / saved battery / solar estimate / storm checklist; each opens 'How this was worked out'. Savings stays 'Needs an assessment'. |
+| 8.2 | Guided onboarding by goal (bill, spend less, outages, solar, business, EV), asking only what's needed | ✅ | GoalStart: bill, spend less, outages, solar, business, EV; ?goal= deep links; outage path adds the essentials set in one tap. |
+| 8.3 | Appliance record fields: make/model, rated and measured W, hours, duty cycle, surge, power factor, quantity, time of use, criticality, seasonal use, source, confidence | 🟡 | Make/model, rated W, power factor, time of use, criticality, months a year, inverter now recorded (stored in the load JSON, no migration). Time of use and months a year aren’t yet used in annual or solar maths. |
+| 8.4 | Jamaican appliance presets (AC inverter/non-inverter by BTU, fridge, freezer, pump, instant heater, electric shower, stove, rice cooker, air fryer, fans, iron, washer, TV, display case, router, security, console, commercial) | ✅ | 25 one-tap presets in 6 groups (Business group on business properties) plus label-only presets (AC 9k–24k BTU inverter/non-inverter, instant heater, electric shower) that open the form. |
+| 8.5 | AC by BTU, efficiency and inverter, or measured use | ✅ | Input W, or BTU/h + EER, or meter reading; inverter flag; optional measured share of rated input replaces the 50–100% assumption. |
+| 8.6 | Bill reconciliation: "your equipment explains 242 of 300 kWh, 58 kWh unexplained" with help to find the gap | ✅ | Engine 1.12.0 explainUsage(): 'explains X of Y kWh — Z unexplained', ±10% match band, too-high warning, where-to-look hints. |
 
 ## §9 Bill Explainer
 | ID | Item | Status | Notes |

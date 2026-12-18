@@ -1,15 +1,17 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Plus, Trash2, Cloud, HardDrive, Pencil, Zap } from 'lucide-react'
 import { PARISHES } from '@/lib/map/parishes'
 import { newClientId, pruneScenario, type ProfileDevice, type ProfileProperty, type ProfileScenario } from '@/lib/energy/profileSchema'
 import { useEnergyProfile, type ProfileSync } from '@/lib/energy/useEnergyProfile'
-import { QUICK_ITEMS, quickAddDevice } from '@/lib/energy/quickAdd'
-import DeviceForm from './DeviceForm'
+import { LABEL_PRESETS, QUICK_GROUPS, QUICK_ITEMS, quickAddDevice } from '@/lib/energy/quickAdd'
+import DeviceForm, { type DevicePreset } from './DeviceForm'
 import ScenarioResults from './ScenarioResults'
 import EnergyOverview from './EnergyOverview'
+import EnergyDashboard from './EnergyDashboard'
+import GoalStart, { GoalNext, GOAL_KEY, isGoal, type MyEnergyGoal } from './GoalStart'
 import { card, label, input, muted, h2, Btn, BasisChip } from './ui'
 
 
@@ -30,8 +32,22 @@ export default function MyEnergyClient() {
   const [scnId, setScnId] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
-  const [preset, setPreset] = useState<{ name: string; category: ProfileDevice['category']; model: 'cooling'; motor: boolean } | undefined>()
+  const [preset, setPreset] = useState<DevicePreset | undefined>()
   const [newProp, setNewProp] = useState({ name: 'Home', kind: 'home' as 'home' | 'business', parish: '' })
+
+  const [goal, setGoal] = useState<MyEnergyGoal | null>(null)
+  useEffect(() => {
+    // A goal from a link (e.g. the homepage's "prepare for outages" → ?goal=outage) wins over a saved one.
+    const fromUrl = new URLSearchParams(window.location.search).get('goal')
+    let saved: string | null = null
+    try { saved = localStorage.getItem(GOAL_KEY) } catch { /* storage unavailable */ }
+    const g = isGoal(fromUrl) ? fromUrl : isGoal(saved) ? saved : null
+    if (g) setGoal(g)
+  }, [])
+  const pickGoal = (g: MyEnergyGoal | null) => {
+    setGoal(g)
+    try { if (g) localStorage.setItem(GOAL_KEY, g); else localStorage.removeItem(GOAL_KEY) } catch { /* storage unavailable */ }
+  }
 
   const property = profile.properties.find((p) => p.clientId === propId) ?? profile.properties[0] ?? null
   const scenario = property ? property.scenarios.find((s) => s.clientId === scnId) ?? property.scenarios[0] ?? null : null
@@ -81,14 +97,40 @@ export default function MyEnergyClient() {
   }
 
   function quickAdd(key: string) {
-    if (key === 'ac') {
-      setPreset({ name: 'Air conditioner', category: 'cooling', model: 'cooling', motor: true })
+    const lp = LABEL_PRESETS.find((x) => x.key === key)
+    if (lp) {
+      setPreset({ name: lp.name, category: lp.category, model: lp.model, motor: lp.motor, btu: lp.btu, inverter: lp.inverter, hint: lp.hint })
       setEditing(null)
       setAdding(true)
       return
     }
     const d = quickAddDevice(key)
     if (d) addDevice(d)
+  }
+
+  /** Several typical devices in one save (the outage starter set). */
+  function quickAddMany(keys: string[]) {
+    const ds = keys.map(quickAddDevice).filter((d): d is ProfileDevice => !!d)
+    if (!ds.length) return
+    let target = property
+    let props = profile.properties
+    if (!target) {
+      target = { clientId: newClientId('prop'), name: 'Home', kind: 'home', devices: [], scenarios: [defaultScenario()] }
+      props = [...props, target]
+      setPropId(target.clientId)
+    }
+    const scnTarget = target.scenarios.find((s) => s.kind === 'storm') ?? target.scenarios[0]
+    const next: ProfileProperty = {
+      ...target,
+      devices: [...target.devices, ...ds],
+      scenarios: target.scenarios.map((s) => (s.clientId === scnTarget?.clientId ? { ...s, items: [...s.items, ...ds.map((d) => ({ deviceClientId: d.clientId, simultaneous: true, essential: true }))] } : s)),
+    }
+    persist({ ...profile, properties: props.map((p) => (p.clientId === next.clientId ? next : p)) })
+  }
+
+  function onGoal(g: MyEnergyGoal) {
+    pickGoal(g)
+    if ((g === 'outage' || g === 'spend') && profile.properties.length === 0) addProperty({ name: 'Home', kind: 'home' })
   }
 
   function removeDevice(id: string) {
@@ -145,18 +187,13 @@ export default function MyEnergyClient() {
         )}
       </div>
       {notice && <p role="status" style={{ ...card, padding: 14, margin: 0, ...muted }}>{notice}</p>}
-      {ready && <EnergyOverview profile={profile} />}
+      <EnergyDashboard profile={profile} property={property} />
 
-      {profile.properties.length === 0 && (
-        <section style={{ ...card, display: 'grid', gap: 12, borderColor: 'var(--ke-green-500)' }} aria-labelledby="start-title">
-          <h2 id="start-title" style={h2}>Start here</h2>
-          <p style={{ ...muted, margin: 0 }}>Create your first property, then add what you run. It takes about two minutes, and nothing needs an account.</p>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <Btn onClick={() => addProperty({ name: 'Home', kind: 'home' })}>Start with my home</Btn>
-            <Btn variant="ghost" onClick={() => addProperty({ name: 'My business', kind: 'business' })}>Start with my business</Btn>
-          </div>
-        </section>
-      )}
+      {profile.properties.length === 0 && !goal && <GoalStart onPick={onGoal} />}
+      {goal && <GoalNext goal={goal} hasDevices={!!property?.devices.length} onQuickAdd={quickAddMany} onDismiss={() => pickGoal(null)} />}
+      {profile.properties.length === 0 && goal && goal !== 'outage' && goal !== 'spend' && <GoalStart onPick={onGoal} compact />}
+
+      <EnergyOverview profile={profile} />
 
       {/* Properties */}
       <section id="properties" style={{ ...card, display: 'grid', gap: 14, scrollMarginTop: 84 }} aria-labelledby="props-title">
@@ -217,17 +254,24 @@ export default function MyEnergyClient() {
             <p style={{ ...muted, margin: 0 }}>Enter each item once. Every tool — backup planning, storm preparation, solar readiness — reads this same list.</p>
             <div style={{ display: 'grid', gap: 8 }}>
               <span style={{ ...muted, fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Zap size={14} aria-hidden /> Quick add — uses typical figures marked “Assumed”. Edit each one with your label reading to narrow the result.
+                <Zap size={14} aria-hidden /> Quick add — typical figures from our reference table, marked “Assumed” until you replace them with your label reading. Items marked “label” need a figure from the appliance first.
               </span>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                {QUICK_ITEMS.map((q) => (
-                  <Btn key={q.key} variant="ghost" onClick={() => quickAdd(q.key)} ariaLabel={`Quick add ${q.name}`}>
-                    <Plus size={13} aria-hidden /> {q.name}
-                  </Btn>
+              <div style={{ display: 'grid', gap: 8 }} data-testid="quick-presets">
+                {QUICK_GROUPS.filter((g) => g !== 'Business' || property.kind === 'business').map((g) => (
+                  <div key={g} style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                    <span style={{ ...muted, fontSize: 12, minWidth: 110 }}>{g}</span>
+                    {QUICK_ITEMS.filter((q) => q.group === g).map((q) => (
+                      <Btn key={q.key} variant="ghost" onClick={() => quickAdd(q.key)} ariaLabel={`Quick add ${q.name}`}>
+                        <Plus size={13} aria-hidden /> {q.name}
+                      </Btn>
+                    ))}
+                    {LABEL_PRESETS.filter((q) => q.group === g).map((q) => (
+                      <Btn key={q.key} variant="ghost" onClick={() => quickAdd(q.key)} ariaLabel={`Add ${q.name} (needs its label)`}>
+                        <Plus size={13} aria-hidden /> {q.name} <span style={{ fontSize: 11, opacity: 0.7 }}>· label</span>
+                      </Btn>
+                    ))}
+                  </div>
                 ))}
-                <Btn variant="ghost" onClick={() => quickAdd('ac')} ariaLabel="Add an air conditioner">
-                  <Plus size={13} aria-hidden /> Air conditioner (needs label)
-                </Btn>
               </div>
             </div>
             {property.devices.length === 0 && !adding && <p style={muted}>No equipment yet.</p>}

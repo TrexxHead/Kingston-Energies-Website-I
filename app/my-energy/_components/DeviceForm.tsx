@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
-import { DEVICE_CATEGORIES, deviceSchema, newClientId, type ProfileDevice } from '@/lib/energy/profileSchema'
+import { DEVICE_CATEGORIES, deviceSchema, newClientId, type DeviceMeta, type ProfileDevice } from '@/lib/energy/profileSchema'
 import type { EvidenceBasis } from '@/lib/energy/engine/basis'
 import { card, label, input, muted, h2, Btn, BASIS_OPTIONS } from './ui'
 
@@ -55,6 +55,16 @@ function Num({ id, text, f, set, unit, withBasis = true }: { id: string; text: s
   )
 }
 
+export interface DevicePreset {
+  name: string
+  category: ProfileDevice['category']
+  model: ModelKind
+  motor?: boolean
+  btu?: number
+  inverter?: boolean
+  hint?: string
+}
+
 const ev = (f: NumField) => (f.value.trim() === '' ? undefined : { value: Number(f.value), basis: f.basis })
 
 /** Add one device to the profile. Unknown values stay blank — the engine will ask for them rather than guess. */
@@ -76,9 +86,19 @@ export default function DeviceForm({
   onAdd: (d: ProfileDevice) => void
   onCancel: () => void
   initial?: ProfileDevice
-  preset?: { name: string; category: ProfileDevice['category']; model: ModelKind; motor?: boolean }
+  preset?: DevicePreset
 }) {
   const L = initial?.load
+  const M: DeviceMeta = (L && 'meta' in L ? L.meta : undefined) ?? {}
+  const [brand, setBrand] = useState(initial?.brand ?? '')
+  const [makeModel, setMakeModel] = useState(initial?.model ?? '')
+  const [rated, setRated] = useState(M.ratedWatts != null ? String(M.ratedWatts) : '')
+  const [pf, setPf] = useState(M.powerFactor != null ? String(M.powerFactor) : '')
+  const [tou, setTou] = useState<NonNullable<DeviceMeta>['timeOfUse'] | ''>(M.timeOfUse ?? '')
+  const [crit, setCrit] = useState<NonNullable<DeviceMeta>['criticality'] | ''>(M.criticality ?? '')
+  const [months, setMonths] = useState(M.monthsPerYear != null ? String(M.monthsPerYear) : '')
+  const [inverter, setInverter] = useState<boolean | null>(M.inverter ?? preset?.inverter ?? null)
+  const [loadFrac, setLoadFrac] = useState(fromEv(L?.kind === 'cooling' && L.averageLoadFraction ? { ...L.averageLoadFraction, value: Math.round(L.averageLoadFraction.value * 100) } : undefined, 'measured'))
   const [name, setName] = useState(initial?.name ?? preset?.name ?? '')
   const [category, setCategory] = useState<ProfileDevice['category']>(initial?.category ?? preset?.category ?? 'electronics')
   const [quantity, setQuantity] = useState(String(initial?.quantity ?? 1))
@@ -88,7 +108,7 @@ export default function DeviceForm({
   const [hours, setHours] = useState(fromEv(L?.kind === 'steady' || L?.kind === 'cooling' ? L.hoursPerDay : undefined, 'customer_entered'))
   const [duty, setDuty] = useState(fromEv(L?.kind === 'cycling' ? L.dutyCyclePct : undefined, 'assumed'))
   const [inputW, setInputW] = useState(fromEv(L?.kind === 'cooling' ? L.inputWatts : undefined, 'manufacturer'))
-  const [btu, setBtu] = useState(fromEv(L?.kind === 'cooling' ? L.capacityBtuh : undefined, 'manufacturer'))
+  const [btu, setBtu] = useState(L?.kind === 'cooling' ? fromEv(L.capacityBtuh, 'manufacturer') : preset?.btu ? { value: String(preset.btu), basis: 'manufacturer' as EvidenceBasis } : nf('manufacturer'))
   const [eer, setEer] = useState(fromEv(L?.kind === 'cooling' ? L.eer : undefined, 'manufacturer'))
   const [kwh, setKwh] = useState(L?.kind === 'measured_energy' ? String(L.kwh) : '')
   const [overHours, setOverHours] = useState(L?.kind === 'measured_energy' ? String(L.overHours) : '')
@@ -98,16 +118,27 @@ export default function DeviceForm({
 
   function submit(e: FormEvent) {
     e.preventDefault()
-    let load: unknown
+    let load: Record<string, unknown> = {}
     const h = ev(hours) ?? { value: NaN, basis: hours.basis }
+    const frac = ev(loadFrac)
     if (model === 'steady') load = { kind: 'steady', watts: ev(watts), wattsKind: nameplate ? 'nameplate_max' : 'average', hoursPerDay: h }
     if (model === 'cycling') load = { kind: 'cycling', runningWatts: ev(watts), dutyCyclePct: ev(duty) }
-    if (model === 'cooling') load = { kind: 'cooling', inputWatts: ev(inputW), capacityBtuh: ev(btu), eer: ev(eer), hoursPerDay: h }
+    if (model === 'cooling') load = { kind: 'cooling', inputWatts: ev(inputW), capacityBtuh: ev(btu), eer: ev(eer), hoursPerDay: h, averageLoadFraction: frac ? { ...frac, value: frac.value / 100 } : undefined }
     if (model === 'measured_energy') load = { kind: 'measured_energy', kwh: Number(kwh), overHours: Number(overHours) }
+    const num = (v: string) => (v.trim() === '' ? undefined : Number(v))
+    const meta: DeviceMeta = {
+      ratedWatts: num(rated),
+      powerFactor: num(pf),
+      timeOfUse: tou || undefined,
+      criticality: crit || undefined,
+      monthsPerYear: num(months),
+      inverter: model === 'cooling' && inverter != null ? inverter : undefined,
+    }
+    if (Object.values(meta).some((v) => v !== undefined)) load.meta = meta
     const candidate = {
       clientId: initial?.clientId ?? newClientId('dev'),
-      brand: initial?.brand,
-      model: initial?.model,
+      brand: brand.trim() || undefined,
+      model: makeModel.trim() || undefined,
       notes: initial?.notes,
       name,
       category,
@@ -126,6 +157,7 @@ export default function DeviceForm({
   }
 
   const help = MODEL_OPTIONS.find((m) => m.value === model)?.help
+  const presetHint = !initial ? preset?.hint : undefined
 
   return (
     <form onSubmit={submit} style={{ ...card, display: 'grid', gap: 16 }} aria-labelledby="add-device-title">
@@ -162,6 +194,7 @@ export default function DeviceForm({
           ))}
         </div>
         {help && <p style={{ ...muted, margin: '8px 0 0' }}>{help}</p>}
+        {presetHint && <p role="note" style={{ margin: '8px 0 0', fontSize: 13.5, color: '#f7d58a' }}>{presetHint}</p>}
       </fieldset>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 12 }}>
@@ -187,6 +220,18 @@ export default function DeviceForm({
             <Num id="dev-btu" text="Cooling capacity (optional)" unit="BTU/h" f={btu} set={setBtu} />
             <Num id="dev-eer" text="EER (optional, with BTU/h)" f={eer} set={setEer} />
             <Num id="dev-ch" text="Hours running per day" unit="h" f={hours} set={setHours} />
+            <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
+              <legend style={label}>Inverter type?</legend>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {([[true, 'Inverter'], [false, 'Non-inverter'], [null, 'Not sure']] as const).map(([v, t]) => (
+                  <label key={t} style={{ ...muted, display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                    <input type="radio" name="inverter" checked={inverter === v} onChange={() => setInverter(v)} /> {t}
+                  </label>
+                ))}
+              </div>
+              <p style={{ ...muted, margin: '6px 0 0', fontSize: 12.5 }}>Inverter units slow down instead of switching off, so they usually average well below their rated input. If you’ve metered it, enter the share below; otherwise we use a wide 50–100% range.</p>
+            </fieldset>
+            <Num id="dev-frac" text="Measured average, as a share of rated input (optional)" unit="%" f={loadFrac} set={setLoadFrac} />
           </>
         )}
         {model === 'measured_energy' && (
@@ -209,6 +254,30 @@ export default function DeviceForm({
         </label>
         {motor && <Num id="dev-su" text="Startup watts (leave blank if unknown)" unit="W" f={startup} set={setStartup} />}
       </div>
+
+      <details style={{ borderTop: '1px solid var(--ke-dark-hairline)', paddingTop: 12 }}>
+        <summary style={{ cursor: 'pointer', color: '#fff', fontSize: 14, fontWeight: 600 }}>More details (optional)</summary>
+        <p style={{ ...muted, margin: '6px 0 10px', fontSize: 12.5 }}>These describe the appliance for planning — they don’t change the energy figures above.</p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 12 }}>
+          <div><label htmlFor="dev-brand" style={label}>Make</label><input id="dev-brand" style={input} value={brand} onChange={(e) => setBrand(e.target.value)} /></div>
+          <div><label htmlFor="dev-model" style={label}>Model</label><input id="dev-model" style={input} value={makeModel} onChange={(e) => setMakeModel(e.target.value)} /></div>
+          <div><label htmlFor="dev-rated" style={label}>Rated watts on the label <span style={{ ...muted, fontSize: 12 }}>(W)</span></label><input id="dev-rated" inputMode="decimal" style={input} value={rated} onChange={(e) => setRated(e.target.value)} /></div>
+          <div><label htmlFor="dev-pf" style={label}>Power factor <span style={{ ...muted, fontSize: 12 }}>(0.1–1, if on the label)</span></label><input id="dev-pf" inputMode="decimal" style={input} value={pf} onChange={(e) => setPf(e.target.value)} /></div>
+          <div>
+            <label htmlFor="dev-tou" style={label}>Mostly used</label>
+            <select id="dev-tou" style={input} value={tou} onChange={(e) => setTou(e.target.value as typeof tou)}>
+              <option value="">—</option><option value="day">Daytime</option><option value="evening">Evening</option><option value="night">Overnight</option><option value="all_day">All day</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="dev-crit" style={label}>In an outage it is</label>
+            <select id="dev-crit" style={input} value={crit} onChange={(e) => setCrit(e.target.value as typeof crit)}>
+              <option value="">—</option><option value="essential">Essential</option><option value="important">Important</option><option value="optional">Can wait</option>
+            </select>
+          </div>
+          <div><label htmlFor="dev-months" style={label}>Months a year in use <span style={{ ...muted, fontSize: 12 }}>(0–12)</span></label><input id="dev-months" inputMode="numeric" style={input} value={months} onChange={(e) => setMonths(e.target.value)} /></div>
+        </div>
+      </details>
 
       {error && <p role="alert" style={{ color: '#f6a5a5', margin: 0, fontSize: 13.5 }}>{error}</p>}
       <div style={{ display: 'flex', gap: 10 }}>

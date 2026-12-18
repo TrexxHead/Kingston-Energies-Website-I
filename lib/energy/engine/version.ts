@@ -63,5 +63,9 @@
  *   lost sales × gross margin + idle wages + spoilage + restart. No margin →
  *   revenue at risk only. Replaces the legacy 0.35–0.7 × revenue heuristic
  *   on the public business page.
+ * 1.12.0 (2026-12-18) — bill reconciliation (explainUsage): equipment
+ *   energy vs the billed kWh per day, with the unexplained share reported
+ *   as unexplained (never assigned to an appliance), a ±10% "matches" band
+ *   and the largest contributors as shares of the BILLED energy.
  */
-export const CALC_ENGINE_VERSION = '1.11.0'
+export const CALC_ENGINE_VERSION = '1.12.0'

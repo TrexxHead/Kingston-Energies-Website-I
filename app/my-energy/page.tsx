@@ -20,10 +20,10 @@ export default function MyEnergyPage() {
         <section style={{ maxWidth: 1080, margin: '0 auto', padding: '72px 20px 28px' }}>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-green-400)' }}>MY ENERGY</div>
           <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(34px,6vw,60px)', lineHeight: 1.04, letterSpacing: '-.03em', color: '#fff', margin: '16px 0 0' }}>
-            Your equipment, your scenarios.
+            Your energy, in one place.
           </h1>
           <p style={{ fontSize: 17, lineHeight: 1.65, color: 'rgba(234,242,236,.72)', margin: '18px 0 0', maxWidth: 680 }}>
-            Enter what you run once. See daily energy, what must run at the same time and the startup peak — each with the evidence behind it. No account needed to start.
+            Start with what you want to do — understand a bill, spend less, get through outages, go solar. Every figure shows how it was worked out, and anything we can’t support says what it needs. No account needed.
           </p>
         </section>
         <section style={{ maxWidth: 1080, margin: '0 auto', padding: '0 20px 80px' }}>

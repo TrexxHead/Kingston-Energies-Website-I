@@ -168,3 +168,76 @@ export function reconcileWithBill(modelledKwhPerDay: { low: number; base: number
     warnings: bill.readingType === 'actual' ? [] : ['The bill reading is estimated, so the comparison is approximate.'],
   }
 }
+
+/**
+ * "Your equipment explains 242 of 300 kWh — 58 kWh unexplained" (audit §8.6).
+ * Compares the equipment list's daily energy with the bill. The gap is
+ * reported as a gap with practical places to look — it is never assigned to
+ * an appliance, and a list that over-explains the bill is said to be too high.
+ */
+export const RECONCILE_MATCH_BAND = 0.1
+
+export interface UsageDevice {
+  name: string
+  kwhPerDay: { low: number; base: number; high: number }
+}
+
+export interface UsageExplanation {
+  days: number
+  billedKwh: number
+  explainedKwh: number
+  explainedRangeKwh: { low: number; high: number }
+  unexplainedKwh: number
+  explainedShare: number
+  status: 'gap' | 'matches' | 'over'
+  top: { name: string; kwh: number; shareOfBill: number }[]
+  missing: string[]
+  hints: string[]
+}
+
+export function explainUsage(devices: UsageDevice[], bill: BillInput, unresolved: string[] = []): CalcResult<UsageExplanation> {
+  const s = summariseBill(bill)
+  if (!s.ok) return s
+  if (!(s.value.kwh > 0)) return refuse('missing_input', ['kwh'], 'The bill shows no kWh to explain.')
+  const d = s.value.days
+  const sum = (k: 'low' | 'base' | 'high') => devices.reduce((a, x) => a + x.kwhPerDay[k], 0) * d
+  const explained = sum('base')
+  const billed = s.value.kwh
+  const share = explained / billed
+  const status: UsageExplanation['status'] = Math.abs(share - 1) <= RECONCILE_MATCH_BAND ? 'matches' : share < 1 ? 'gap' : 'over'
+  const top = [...devices]
+    .map((x) => ({ name: x.name, kwh: x.kwhPerDay.base * d, shareOfBill: (x.kwhPerDay.base * d) / billed }))
+    .sort((a, b) => b.kwh - a.kwh)
+    .slice(0, 3)
+  const names = devices.map((x) => x.name.toLowerCase()).join(' ')
+  const hints: string[] = []
+  if (status === 'gap') {
+    if (unresolved.length) hints.push(`${unresolved.join(', ')} ${unresolved.length > 1 ? 'have' : 'has'} no usage figure yet, so ${unresolved.length > 1 ? 'they count' : 'it counts'} as zero.`)
+    if (!/(water|heater|shower)/.test(names)) hints.push('Water heaters and electric showers are often missing from lists — and use a lot.')
+    if (!/(a\/c|ac\b|air con)/.test(names)) hints.push('An air conditioner, even one used a few hours a night, can account for a large share.')
+    hints.push('Check hours: things left on longer than you think (fans overnight, a TV on standby, an outside light).')
+    hints.push('Old fridges and freezers with worn door seals run far more than their label suggests — a plug-in meter settles it.')
+  }
+  if (status === 'over') {
+    hints.push('Your list uses more than the bill. Hours per day are the usual cause — or a label’s maximum watts entered as the everyday figure.')
+    if (bill.readingType !== 'actual') hints.push('This bill’s reading may be an estimate; compare with a bill from an actual reading.')
+  }
+  return {
+    ok: true,
+    value: {
+      days: d,
+      billedKwh: billed,
+      explainedKwh: explained,
+      explainedRangeKwh: { low: sum('low'), high: sum('high') },
+      unexplainedKwh: billed - explained,
+      explainedShare: share,
+      status,
+      top,
+      missing: unresolved,
+      hints,
+    },
+    basis: s.basis,
+    assumptions: [{ id: 'reconcile.match_band', description: 'Within 10% of the billed energy counts as explained.', value: '±10%' }],
+    warnings: bill.readingType === 'actual' ? [] : ['The bill reading may be estimated, so the comparison is approximate.'],
+  }
+}

@@ -1,5 +1,6 @@
 'use client'
 
+import { errorText } from '@/lib/net/loadState'
 import { useEffect, useRef, useState } from 'react'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { createKingstonMap, ISLAND } from '@/app/energy-map/_components/maps/mapSetup'
@@ -27,7 +28,7 @@ export default function StormConeMap({ id, name }: { id: string; name: string })
         if (!r.ok) throw new Error(d.error ?? 'The forecast cone isn’t available.')
         setCone(d)
       })
-      .catch((e) => setError(e.message))
+      .catch((e) => setError(errorText(e, 'the forecast cone')))
   }, [id])
 
   useEffect(() => {

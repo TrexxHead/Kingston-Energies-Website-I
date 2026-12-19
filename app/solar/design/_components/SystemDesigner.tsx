@@ -12,6 +12,7 @@ import { estimateSavings } from '@/lib/energy/engine/solar'
 import { installPriceRange } from '@/lib/energy/engine/installPrice'
 import { CALC_ENGINE_VERSION } from '@/lib/energy/engine/version'
 import { CalcWorkings } from '@/components/calc/CalcKit'
+import { PartialNotice, StaleNote } from '@/components/net/LoadNotice'
 import { buildWorkings } from '@/lib/energy/workings'
 import type { SourcedInput } from '@/lib/energy/reliability'
 import { useActiveRecord } from '@/lib/refdata/useRefData'
@@ -51,8 +52,10 @@ const TYPE_LABEL: Record<SystemType, string> = { grid_tied: 'Grid-tied', hybrid:
 
 export default function SystemDesigner() {
   const { profile } = useProfileSnapshot()
-  const { record: tariffRecord } = useActiveRecord('tariff', 'residential')
-  const { record: priceRecord } = useActiveRecord('install_price')
+  const tariffState = useActiveRecord('tariff', 'residential')
+  const priceState = useActiveRecord('install_price')
+  const tariffRecord = tariffState.record
+  const priceRecord = priceState.record
 
   const [source, setSource] = useState<Source>('bill')
   const [billKwh, setBillKwh] = useState('')
@@ -248,6 +251,13 @@ export default function SystemDesigner() {
                 </span>
               </p>
             )}
+            <PartialNotice
+              sources={[
+                { what: 'Today’s JPS tariff', status: tariffState.status, failure: tariffState.failure, leavesOut: 'the bill saving', retry: tariffState.retry },
+                { what: 'Our installed prices', status: priceState.status, failure: priceState.failure, leavesOut: 'the price range and payback', retry: priceState.retry },
+              ]}
+            />
+            {price?.ok && <StaleNote freshness={priceState.freshness} what="Our installed price list" />}
             <div className="ke-sd-money">
               {price?.ok ? (
                 <>
@@ -273,7 +283,7 @@ export default function SystemDesigner() {
                   )}
                 </>
               ) : (
-                <p style={{ ...muted, margin: 0, fontSize: 13 }}>{priceRecord === undefined ? 'Loading prices…' : 'Installed prices aren’t published yet — a site survey gives you an exact quote.'}</p>
+                <p style={{ ...muted, margin: 0, fontSize: 13 }}>{priceState.status === 'loading' ? 'Loading prices…' : priceState.failed ? 'Prices didn’t load just now — a site survey gives you an exact quote.' : 'Installed prices aren’t published yet — a site survey gives you an exact quote.'}</p>
               )}
             </div>
             {quoteOpen && snapshot && <QuoteRequest design={snapshot} onClose={() => setQuoteOpen(false)} />}

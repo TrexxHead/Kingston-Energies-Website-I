@@ -9,6 +9,8 @@ import { tariffFromPublic, type PublicRecord } from '@/lib/refdata/types'
 import type { BillReading } from '@/lib/bills/billReading'
 import BillPhotoReader, { type BillPreview } from './BillPhotoReader'
 import { interpretBill } from '@/lib/bills/interpret'
+import { useRecords } from '@/lib/refdata/useRefData'
+import { LoadNotice } from '@/components/net/LoadNotice'
 import { CalcWorkings } from '@/components/calc/CalcKit'
 import { buildWorkings } from '@/lib/energy/workings'
 import type { SourcedInput } from '@/lib/energy/reliability'
@@ -133,21 +135,16 @@ export default function BillExplainer() {
     })
   }
   // Every approved tariff in effect (residential, commercial…) — residential first by default.
-  const [tariffs, setTariffs] = useState<PublicRecord<'tariff'>[] | undefined>(undefined)
   const [tariffId, setTariffId] = useState('')
   // The tariff IN FORCE for this bill's period (audit §9.1b), not today's.
   const tariffDate = /^\d{4}-\d{2}-\d{2}$/.test(current.periodStart) ? current.periodStart : new Date().toISOString().slice(0, 10)
+  const tariffLoad = useRecords('tariff', tariffDate)
+  const tariffs: PublicRecord<'tariff'>[] | undefined = tariffLoad.status === 'loading' ? undefined : tariffLoad.records
   useEffect(() => {
-    fetch(`/api/refdata?kind=tariff&all=1&date=${tariffDate}`)
-      .then((r) => (r.ok ? r.json() : { records: [] }))
-      .then((d) => {
-        const list: PublicRecord<'tariff'>[] = d.records ?? []
-        setTariffs(list)
-        const res = list.find((t) => /residential/i.test(`${t.name} ${t.data.customerClass}`)) ?? list[0]
-        setTariffId((prev) => (list.some((t) => t.id === prev) ? prev : res?.id ?? ''))
-      })
-      .catch(() => setTariffs([]))
-  }, [tariffDate])
+    const list = tariffLoad.records
+    const res = list.find((t) => /residential/i.test(`${t.name} ${t.data.customerClass}`)) ?? list[0]
+    setTariffId((prev) => (list.some((t) => t.id === prev) ? prev : res?.id ?? ''))
+  }, [tariffLoad.records])
   const tariffRecord = tariffs === undefined ? undefined : (tariffs.find((t) => t.id === tariffId) ?? null)
   const tariff = tariffRecord ? tariffFromPublic(tariffRecord) : null
 
@@ -298,7 +295,9 @@ export default function BillExplainer() {
             </p>
           )}
 
-          {tariffRecord === undefined ? null : !tariff ? (
+          {tariffLoad.status === 'failed' || tariffLoad.status === 'offline' ? (
+            <LoadNotice status={tariffLoad.status} failure={tariffLoad.failure} what="the published JPS tariff" then="The price of each extra kWh and the tariff comparison are left out until it loads." onRetry={tariffLoad.retry} testId="bill-tariff-state" />
+          ) : tariffRecord === undefined ? null : !tariff ? (
             <p style={{ ...muted, margin: 0 }}>Once the current JPS tariff is entered and approved by our team, this page will also show what each extra kWh really costs you and how this bill lines up with the published rates.</p>
           ) : (
             <div style={{ display: 'grid', gap: 10 }}>

@@ -1,5 +1,6 @@
 'use client'
 
+import { classifyFailure, failureText } from '@/lib/net/loadState'
 import { useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { ExternalLink, Wind, RefreshCw } from 'lucide-react'
@@ -45,7 +46,9 @@ export default function StormWatch() {
         }
       })
       .catch((e: Error) => {
-        setState({ kind: 'error', message: e.message })
+        // A dropped connection reads "Failed to fetch" — say what it means instead (audit §24.3).
+        const kind = classifyFailure(e, navigator.onLine !== false)
+        setState({ kind: 'error', message: kind === 'offline' || kind === 'unavailable' || kind === 'timeout' ? failureText(kind, 'the latest storm information') : e.message })
         try {
           setSaved(JSON.parse(localStorage.getItem(PACK_KEYS.storms) ?? 'null'))
         } catch {

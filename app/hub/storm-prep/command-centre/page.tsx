@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Phone, BatteryCharging, ClipboardList, PowerOff, Power, MapPin } from 'lucide-react'
 import Topbar from '../../_components/Topbar'
-import { computeReserve, fetchDevices, type DeviceSignal } from '../_lib/reserve'
+import { computeReserve } from '../_lib/reserve'
+import { useHubDevices } from '../_lib/useHubDevices'
+import { LoadNotice } from '@/components/net/LoadNotice'
 import { loadChecked, CHECKLIST, loadCachedContent } from '../_lib/checklist'
 
 const OUTAGE_KEY = 'ke-storm-outage'
@@ -40,14 +42,12 @@ function formatDuration(ms: number): string {
 export default function CommandCentrePage() {
   const [outage, setOutage] = useState<OutageState>({ startedAt: null })
   const [now, setNow] = useState(() => Date.now())
-  const [devices, setDevices] = useState<DeviceSignal[]>([])
-  const [devicesLoaded, setDevicesLoaded] = useState(false)
+  const { devices, devicesLoaded, failure: devicesFailure, retry: retryDevices } = useHubDevices()
   const [checkedCount, setCheckedCount] = useState(0)
 
   useEffect(() => {
     setOutage(loadOutage())
     setCheckedCount(loadChecked().size)
-    fetchDevices().then(setDevices).finally(() => setDevicesLoaded(true))
   }, [])
 
   useEffect(() => {
@@ -77,6 +77,7 @@ export default function CommandCentrePage() {
       <Topbar title="Storm prep" subtitle="Command centre" />
       <div style={{ minHeight: '100vh', background: '#0a0f0d', color: 'var(--ke-dark-text)', padding: 24 }}>
         <div style={{ maxWidth: 640, margin: '0 auto' }}>
+          {devicesFailure && <div data-ke-mode="dark" style={{ marginBottom: 14 }}><LoadNotice status={devicesFailure === 'offline' ? 'offline' : 'failed'} failure={devicesFailure} what="your registered devices" then="Backup power isn’t counted here until they load." onRetry={retryDevices} testId="storm-devices-state" /></div>}
           <div style={{ textAlign: 'center', marginBottom: 20 }}>
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.24em', textTransform: 'uppercase', color: 'rgb(var(--ke-text-rgb) / max(.5, var(--ke-text-min-a)))' }}>
               Storm command centre

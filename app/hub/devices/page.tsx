@@ -2,6 +2,8 @@
 
 export const dynamic = 'force-dynamic'
 
+import { LoadNotice } from '@/components/net/LoadNotice'
+import { classifyFailure, fetchJson, serverMessage, type FailureKind } from '@/lib/net/loadState'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import Topbar from '../_components/Topbar'
@@ -38,11 +40,16 @@ export default function DevicesPage() {
   const [submitting, setSubmitting] = useState(false)
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
 
+  const [loadFailure, setLoadFailure] = useState<{ kind: FailureKind; msg: string | null } | null>(null)
+  // A failed load is said as such — never shown as "no devices registered" (audit §24.3).
   const load = () => {
-    fetch('/api/hub/devices')
-      .then((r) => (r.ok ? r.json() : { devices: [] }))
-      .then((d: { devices: Device[] }) => setDevices(d.devices ?? []))
-      .catch(() => setDevices([]))
+    setLoading(true)
+    fetchJson<{ devices: Device[] }>('/api/hub/devices')
+      .then((d) => {
+        setDevices(d.devices ?? [])
+        setLoadFailure(null)
+      })
+      .catch((e) => setLoadFailure({ kind: classifyFailure(e, navigator.onLine !== false), msg: serverMessage(e) }))
       .finally(() => setLoading(false))
   }
 
@@ -133,6 +140,8 @@ export default function DevicesPage() {
         {/* Device cards */}
         {loading ? (
           <div style={{ ...hubCard, textAlign: 'center', padding: '32px 20px', color: 'var(--color-text-muted)', fontSize: 13.5 }}>Loading your devices…</div>
+        ) : loadFailure && devices.length === 0 ? (
+          <LoadNotice status={loadFailure.kind === 'offline' ? 'offline' : 'failed'} failure={loadFailure.kind} message={loadFailure.msg} what="your devices" onRetry={load} semantic testId="devices-state" />
         ) : devices.length === 0 ? (
           <div style={{ ...hubCard, textAlign: 'center', padding: '32px 20px' }}>
             <p style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15, margin: '0 0 6px' }}>No devices registered yet</p>

@@ -1,5 +1,6 @@
 'use client'
 
+import { useOnline } from '@/components/net/LoadNotice'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { card, label, input, muted, h2, Btn } from '@/app/my-energy/_components/ui'
 import { PARISHES } from '@/lib/map/parishes'
@@ -20,6 +21,7 @@ const dayLabel = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('e
 export default function BookingForm({ projectNo }: { projectNo?: string } = {}) {
   const [avail, setAvail] = useState<Avail | null>(null)
   const [failed, setFailed] = useState(false)
+  const online = useOnline()
   const [serviceId, setServiceId] = useState('')
   const [date, setDate] = useState('')
   const [win, setWin] = useState<BookingWindow | ''>('')
@@ -107,7 +109,7 @@ export default function BookingForm({ projectNo }: { projectNo?: string } = {}) 
       <CallbackRequest
         context="booking"
         title="The booking calendar can’t load right now"
-        reason="This is a problem on our side. Try again in a moment — or leave your details below and we’ll call to arrange the visit. Nothing you choose here is lost."
+        reason={online ? 'This is a problem on our side. Try again in a moment — or leave your details below and we’ll call to arrange the visit. Nothing you choose here is lost.' : 'You’re offline, so the calendar can’t load. Try again once you’re connected — nothing you chose is lost.'}
         service={projectNo ? `Solar site survey (project ${projectNo})` : undefined}
         parish={f.parish || undefined}
         onRetry={() => { setFailed(false); load() }}

@@ -28,7 +28,9 @@ export default function EvOwnerDashboard({ v }: { v: Vehicle }) {
   const [bill, setBill] = useState<Bill | null>(null)
   const [solarMonthly, setSolarMonthly] = useState<number | null>(null)
   const [fits, setFits] = useState<{ yes: number; check: number } | null>(null)
-  const { record: fuel } = useActiveRecord('fuel_price', 'pump_average')
+  const fuelState = useActiveRecord('fuel_price', 'pump_average')
+  const fuel = fuelState.record
+  const [fitsFailed, setFitsFailed] = useState(false)
 
   useEffect(() => {
     try {
@@ -43,10 +45,11 @@ export default function EvOwnerDashboard({ v }: { v: Vehicle }) {
   }, [])
   useEffect(() => {
     if (!v.acInlet && !v.dcInlet) return setFits(null)
+    setFitsFailed(false)
     fetch('/api/map/stations')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (!d?.stations) return
+        if (!d?.stations) return setFitsFailed(true)
         let yes = 0
         let check = 0
         for (const s of d.stations as { closed?: boolean; connectorGroups: { connectorType: string }[] }[]) {
@@ -57,7 +60,10 @@ export default function EvOwnerDashboard({ v }: { v: Vehicle }) {
         }
         setFits({ yes, check })
       })
-      .catch(() => setFits(null))
+      .catch(() => {
+        setFits(null)
+        setFitsFailed(true)
+      })
   }, [v.acInlet, v.dcInlet]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const kwh100 = v.specs.kwhPer100km?.value
@@ -100,7 +106,11 @@ export default function EvOwnerDashboard({ v }: { v: Vehicle }) {
           ? `Against a ${v.comparePetrolLPer100km} L/100 km car at J$${fmt(grade.pricePerLitre, 2)}/L (${grade.grade}, average pump price). Energy only.`
           : !v.comparePetrolLPer100km
             ? 'Add the petrol car it replaced (L/100 km) under Edit details.'
-            : 'No approved pump price yet — compare on EV vs petrol with your own price.',
+            : fuelState.failed
+              ? 'Pump prices didn’t load just now — compare on EV vs petrol with your own price.'
+              : fuelState.status === 'loading'
+                ? 'Loading pump prices…'
+                : 'No approved pump price yet — compare on EV vs petrol with your own price.',
       href: '/ev-costs',
     },
     {
@@ -112,8 +122,8 @@ export default function EvOwnerDashboard({ v }: { v: Vehicle }) {
     {
       id: 'chargers',
       k: 'Chargers that fit',
-      v: fits ? `${fits.yes} fit${fits.check ? ` · ${fits.check} to check` : ''}` : v.acInlet || v.dcInlet ? '…' : 'Add your charging ports',
-      note: 'In our registry of verified locations — not a complete list of every charger.',
+      v: fits ? `${fits.yes} fit${fits.check ? ` · ${fits.check} to check` : ''}` : v.acInlet || v.dcInlet ? (fitsFailed ? 'Couldn’t load' : 'Loading…') : 'Add your charging ports',
+      note: fitsFailed && !fits ? 'The charger list didn’t load just now — open the map to try again.' : 'In our registry of verified locations — not a complete list of every charger.',
       href: '/energy-map?fits=1',
     },
     {

@@ -3,9 +3,11 @@ import BottomBar from '@/components/nav/BottomBar'
 import './globals.css'
 import './_design-system/tokens.css'
 import './_design-system/calc-kit.css'
+import './_design-system/load-states.css'
 import Providers from '@/components/Providers'
 import Camille from '@/components/camille/DeferredCamille'
 import CookieConsent from '@/components/CookieConsent'
+import { OfflineBanner } from '@/components/net/LoadNotice'
 import CampaignClickCapture from '@/components/CampaignClickCapture'
 import AnnouncementBar from '@/components/AnnouncementBar'
 import JsonLd from '@/components/JsonLd'
@@ -87,6 +89,7 @@ export default function RootLayout({
           <Camille />
           <CampaignClickCapture />
           <CookieConsent />
+          <OfflineBanner />
           <GoogleAnalytics />
           <WebVitals />
           <ClientLogger />

@@ -5,7 +5,8 @@ import { label, input, muted, fmt } from '@/app/my-energy/_components/ui'
 import { evCostComparison, type EvCostInput } from '@/lib/energy/engine/ev'
 import EvOwnership from './EvOwnership'
 import { weeklyToYearly } from '@/lib/energy/engine/units'
-import { useActiveRecord } from '@/lib/refdata/useRefData'
+import { useActiveRecord, useRecords } from '@/lib/refdata/useRefData'
+import { PartialNotice, StaleNote } from '@/components/net/LoadNotice'
 import { tariffFromPublic, type PublicRecord } from '@/lib/refdata/types'
 import { EveningWhy } from '@/components/energy/ChargePrice'
 import { periodText } from '@/lib/refdata/chargingPrice'
@@ -27,15 +28,12 @@ const money = (v: number) => `J$${fmt(Math.round(v), 0)}`
 
 export default function EvCostCalculator() {
   // Only pump prices are what drivers pay — a newer ex-refinery notice must not displace them.
-  const { record: fuel } = useActiveRecord('fuel_price', 'pump_average')
-  const { record: tariffRec } = useActiveRecord('tariff', 'residential')
-  const [chargingPrices, setChargingPrices] = useState<PublicRecord<'charging_price'>[]>([])
-  useEffect(() => {
-    fetch('/api/refdata?kind=charging_price&all=1')
-      .then((r) => (r.ok ? r.json() : { records: [] }))
-      .then((d) => setChargingPrices(d.records ?? []))
-      .catch(() => setChargingPrices([]))
-  }, [])
+  const fuelState = useActiveRecord('fuel_price', 'pump_average')
+  const tariffState = useActiveRecord('tariff', 'residential')
+  const fuel = fuelState.record
+  const tariffRec = tariffState.record
+  const priceState = useRecords('charging_price')
+  const chargingPrices: PublicRecord<'charging_price'>[] = priceState.records
 
   const pumpGrades = fuel && fuel.data.basis === 'pump_average' ? fuel.data.grades : []
   const [kmPerWeek, setKmPerWeek] = useState('300')
@@ -169,6 +167,13 @@ export default function EvCostCalculator() {
 
   const inputs = (
     <>
+      <PartialNotice
+        sources={[
+          { what: 'Average pump prices', status: fuelState.status, failure: fuelState.failure, leavesOut: 'type the price you pay at the pump instead', retry: fuelState.retry },
+          { what: 'Today’s JPS tariff', status: tariffState.status, failure: tariffState.failure, leavesOut: 'enter your home price per kWh instead', retry: tariffState.retry },
+          { what: 'Public charging prices', status: priceState.status, failure: priceState.failure, leavesOut: 'type a public charging price instead', retry: priceState.retry },
+        ]}
+      />
       <VehicleChip vehicles={vehicles} vehicle={vehicle} onPick={setPick} returnTo="/ev-costs" emptyText="Add your EV or hybrid in My Garage and its figures fill in here." />
       {vehicle?.powertrain === 'hev' && <p style={{ ...muted, margin: 0 }}>Your hybrid’s petrol use is filled in on the petrol side, so this compares it with going fully electric.</p>}
       <CalcInputs title="Your driving" id="drive-title">
@@ -187,6 +192,7 @@ export default function EvCostCalculator() {
           )}
           <input aria-label="Your own pump price, J$ per litre" style={input} inputMode="decimal" placeholder={pumpGrades.length ? 'Or type the price you pay' : 'Price you pay at the pump'} value={ownPetrol} onChange={(e) => setOwnPetrol(e.target.value.replace(/[^\d.,]/g, ''))} />
           {fuel && pumpGrades.length > 0 && <small style={{ ...muted, fontSize: 12 }}>{fuel.name} — {fuel.source.title}, read {fuel.source.retrievedAt}.</small>}
+          {!ownPetrol.trim() && <StaleNote freshness={fuelState.freshness} what="The pump price" />}
         </div>
       </CalcInputs>
 

@@ -1,5 +1,7 @@
 'use client'
 
+import { LoadNotice } from '@/components/net/LoadNotice'
+import { classifyFailure, fetchJson, serverMessage, type FailureKind } from '@/lib/net/loadState'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
@@ -51,10 +53,17 @@ export default function NotificationsClient() {
   const [filter, setFilter] = useState<NotificationCategory | 'ALL'>('ALL')
   const [query, setQuery] = useState('')
 
+  const [loadFailure, setLoadFailure] = useState<{ kind: FailureKind; msg: string | null } | null>(null)
   const load = useCallback(async () => {
     setLoading(true)
-    const res = await fetch(`/api/notifications${showArchived ? '?archived=1' : ''}`)
-    if (res.ok) setNotes((await res.json()).notifications)
+    try {
+      const d = await fetchJson<{ notifications: Note[] }>(`/api/notifications${showArchived ? '?archived=1' : ''}`)
+      setNotes(d.notifications)
+      setLoadFailure(null)
+    } catch (e) {
+      // Not "You're all caught up" when we simply couldn't load them (audit §24.3).
+      setLoadFailure({ kind: classifyFailure(e, navigator.onLine !== false), msg: serverMessage(e) })
+    }
     setLoading(false)
   }, [showArchived])
 
@@ -135,6 +144,8 @@ export default function NotificationsClient() {
             </div>
           ))}
         </div>
+      ) : loadFailure ? (
+        <LoadNotice status={loadFailure.kind === 'offline' ? 'offline' : 'failed'} failure={loadFailure.kind} message={loadFailure.msg} what="your notifications" onRetry={() => load()} semantic testId="notifications-state" />
       ) : filtered.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '48px 24px', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 16 }}>
           <Bell size={26} style={{ color: 'var(--color-primary)', margin: '0 auto 12px' }} />

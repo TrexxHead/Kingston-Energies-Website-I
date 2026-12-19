@@ -7,6 +7,7 @@ import { tariffFromPublic } from '@/lib/refdata/types'
 import { marginalSaving } from '@/lib/energy/engine/tariff'
 import { loadSavedEstimates } from '@/lib/solar/report'
 import { CalcWorkings } from '@/components/calc/CalcKit'
+import { LoadNotice } from '@/components/net/LoadNotice'
 import { buildWorkings } from '@/lib/energy/workings'
 import type { SourcedInput } from '@/lib/energy/reliability'
 
@@ -21,7 +22,8 @@ const digits = (v: string) => v.replace(/[^\d.,]/g, '')
  * for the last kWh. Never an approval or a quote.
  */
 export default function ExportCredit() {
-  const { record } = useActiveRecord('tariff', 'residential')
+  const tariffState = useActiveRecord('tariff', 'residential')
+  const record = tariffState.record
   const [solar, setSolar] = useState('')
   const [solarFrom, setSolarFrom] = useState<string | null>(null)
   const [share, setShare] = useState('')
@@ -111,13 +113,16 @@ export default function ExportCredit() {
           </div>
         )}
       </div>
+      {tariffState.failed && <LoadNotice status={tariffState.status} failure={tariffState.failure} what="the published JPS tariff and export credit" then="Those columns stay blank until they load." onRetry={tariffState.retry} compact testId="nb-tariff-state" />}
       <p className="ke-nb-muted" data-testid="nb-credit-basis">
         {approvedCredit != null
           ? `Export credit J$${fmt(approvedCredit, 2)}/kWh from the approved tariff record “${record!.name}” (source: ${record!.source.title}, read ${record!.source.retrievedAt}).`
           : creditBasis === 'yours'
             ? 'Export credit: your figure, as you entered it — we haven’t verified it.'
-            : 'We don’t have a verified export credit rate on record, so the export side is left blank. It’s in your JPS agreement — enter it above to see it.'}
-        {record === null && ' No approved electricity tariff is on record yet, so the home-use saving can’t be priced.'}
+            : tariffState.failed
+              ? 'The export side is left blank until the published rate loads — or enter the rate in your JPS agreement above.'
+              : 'We don’t have a verified export credit rate on record, so the export side is left blank. It’s in your JPS agreement — enter it above to see it.'}
+        {tariffState.status === 'empty' && ' No approved electricity tariff is on record yet, so the home-use saving can’t be priced.'}
       </p>
       {r && (
         <table className="ke-nb-table" data-testid="nb-credit-table">

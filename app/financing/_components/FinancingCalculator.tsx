@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { CalcWorkings } from '@/components/calc/CalcKit'
+import { useRecords } from '@/lib/refdata/useRefData'
+import { recordFreshness } from '@/lib/refdata/freshness'
+import { LoadNotice, StaleNote } from '@/components/net/LoadNotice'
 import { buildWorkings } from '@/lib/energy/workings'
 import type { SourcedInput } from '@/lib/energy/reliability'
 import SolarWorth from './SolarWorth'
@@ -65,17 +68,14 @@ interface Saved {
 }
 
 export default function FinancingCalculator() {
-  const [offers, setOffers] = useState<PublicRecord<'lender_offer'>[] | null>(null)
+  const offerLoad = useRecords('lender_offer')
+  const offers: PublicRecord<'lender_offer'>[] | null = offerLoad.status === 'loading' ? null : offerLoad.records
   const [f, setF] = useState<Form>(EMPTY)
   const [loaded, setLoaded] = useState(false)
   const [compare, setCompare] = useState<Saved[]>([])
   const [open, setOpen] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
-    fetch('/api/refdata?kind=lender_offer&all=1')
-      .then((r) => (r.ok ? r.json() : { records: [] }))
-      .then((d) => setOffers(d.records ?? []))
-      .catch(() => setOffers([]))
     let next = EMPTY
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null')
@@ -272,6 +272,10 @@ export default function FinancingCalculator() {
           <div className="ke-fx-step">
             <span className="ke-fx-num">3</span>
             <div style={{ display: 'grid', gap: 10 }}>
+              {(offerLoad.status === 'failed' || offerLoad.status === 'offline') && (
+                <LoadNotice status={offerLoad.status} failure={offerLoad.failure} what="lenders’ advertised rates" then="You can still type the rate you were offered." onRetry={offerLoad.retry} compact testId="fx-offer-state" />
+              )}
+              {offer && <StaleNote freshness={recordFreshness('lender_offer', offer.source.retrievedAt)} what={`${offer.data.lender}’s advertised rate`} />}
               {offers && offers.length > 0 && (
                 <div>
                   <label htmlFor="fx-offer" style={label}>Choose a lender (advertised rates)</label>

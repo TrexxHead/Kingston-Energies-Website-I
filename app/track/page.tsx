@@ -5,6 +5,8 @@ export const dynamic = 'force-dynamic'
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Truck } from 'lucide-react'
+import { LoadNotice } from '@/components/net/LoadNotice'
+import { classifyFailure, fetchJson, type FailureKind } from '@/lib/net/loadState'
 import CommerceShell from '@/components/shop/CommerceShell'
 import { Button, FeatureIcon } from '@/components/shop/ui'
 import { useToast } from '@/components/cart/ToastContext'
@@ -52,6 +54,7 @@ function TrackInner() {
   const [data, setData] = useState<TrackDto | null>(null)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
+  const [failure, setFailure] = useState<FailureKind | null>(null)
   const [rating, setRating] = useState(0)
   const [feedbackDone, setFeedbackDone] = useState(false)
 
@@ -67,12 +70,16 @@ function TrackInner() {
       }
     }
     const qs = no ? `?no=${encodeURIComponent(no)}${token ? `&t=${encodeURIComponent(token)}` : ''}` : ''
-    const res = await fetch(`/api/orders/track${qs}`)
-    if (res.ok) {
-      setData(await res.json())
+    // Only a 404 means "not found"; a dropped connection or a server error is said as that (audit §24.3).
+    setLoading(true)
+    setFailure(null)
+    try {
+      setData(await fetchJson(`/api/orders/track${qs}`))
       setNotFound(false)
-    } else {
-      setNotFound(true)
+    } catch (e) {
+      const kind = classifyFailure(e, navigator.onLine !== false)
+      if (kind === 'not_found' || kind === 'bad_request') setNotFound(true)
+      else setFailure(kind)
     }
     setLoading(false)
   }, [params])
@@ -98,6 +105,16 @@ function TrackInner() {
       <CommerceShell>
         <section style={{ maxWidth: 680, margin: '0 auto', padding: '80px 32px', textAlign: 'center', color: 'var(--color-text-muted)' }}>
           Loading your order…
+        </section>
+      </CommerceShell>
+    )
+  }
+
+  if (failure && !data) {
+    return (
+      <CommerceShell>
+        <section style={{ maxWidth: 680, margin: '0 auto', padding: '80px 32px' }}>
+          <LoadNotice status={failure === 'offline' ? 'offline' : 'failed'} failure={failure} what="your order" onRetry={() => load()} semantic testId="track-state" />
         </section>
       </CommerceShell>
     )

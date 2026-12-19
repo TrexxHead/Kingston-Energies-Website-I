@@ -8,7 +8,10 @@ import { wizardCard } from '../energy-checkup/_components/shared'
 import StormPrepSubNav from './_components/SubNav'
 import OfflineCard from './_components/OfflineCard'
 import { CATEGORY_LABEL, loadChecked, loadCachedContent, syncContent, type ChecklistCategory, type StormPrepContent } from './_lib/checklist'
-import { computeReserve, fetchDevices, type DeviceSignal } from './_lib/reserve'
+import { computeReserve } from './_lib/reserve'
+import { useHubDevices } from './_lib/useHubDevices'
+import { LoadNotice } from '@/components/net/LoadNotice'
+import { classifyFailure, fetchJson, type FailureKind } from '@/lib/net/loadState'
 import { buildNextActions } from './_lib/accountability'
 import { PHASE_META, PHASE_ORDER, inferPhase, type StormPhase } from './_lib/phase'
 import { loadProfile, isProfileComplete, type StormProfile, EMPTY_PROFILE } from './_lib/profile'
@@ -51,8 +54,8 @@ export default function StormPrepDashboard() {
   const [loaded, setLoaded] = useState(false)
   const [checkup, setCheckup] = useState<CheckupSignal | null>(null)
   const [checkupLoaded, setCheckupLoaded] = useState(false)
-  const [devices, setDevices] = useState<DeviceSignal[]>([])
-  const [devicesLoaded, setDevicesLoaded] = useState(false)
+  const [checkupFailure, setCheckupFailure] = useState<FailureKind | null>(null)
+  const { devices, devicesLoaded, failure: devicesFailure, retry: retryDevices } = useHubDevices()
   const [familyPlanSaved, setFamilyPlanSaved] = useState(false)
   const [resourcesTracked, setResourcesTracked] = useState(false)
   const [outageActive, setOutageActive] = useState(false)
@@ -78,15 +81,14 @@ export default function StormPrepDashboard() {
   }, [])
 
   useEffect(() => {
-    fetch('/api/hub/energy-checkup')
-      .then((r) => (r.ok ? r.json() : { checkup: null }))
+    fetchJson<{ checkup: CheckupSignal | null }>('/api/hub/energy-checkup')
       .then((d) => setCheckup(d.checkup ?? null))
-      .catch(() => setCheckup(null))
+      .catch((e) => {
+        setCheckup(null)
+        setCheckupFailure(classifyFailure(e, navigator.onLine !== false))
+      })
       .finally(() => setCheckupLoaded(true))
 
-    fetchDevices()
-      .then(setDevices)
-      .finally(() => setDevicesLoaded(true))
   }, [])
 
   // Counted against the current admin-edited checklist, not the raw
@@ -111,14 +113,16 @@ export default function StormPrepDashboard() {
   const hasBackupDevice = devices.some((d) => d.hasBattery)
   const checkupScore = checkup ? 100 : 0
   const backupScore = hasBackupDevice ? 100 : 0
-  const readinessScore = signalsLoaded ? Math.round((pct + checkupScore + backupScore) / 3) : null
+  // A part that didn't load is left out of the score rather than counted as 0 (audit §24.3).
+  const scoreParts = [pct, ...(checkupFailure ? [] : [checkupScore]), ...(devicesFailure ? [] : [backupScore])]
+  const readinessScore = signalsLoaded ? Math.round(scoreParts.reduce((a, b) => a + b, 0) / scoreParts.length) : null
 
   const { reserveDevices, totalReserveWh, unmeasuredBackupDevices } = computeReserve(devices)
 
   const nextActions = signalsLoaded
     ? buildNextActions({
-        checkupDone: Boolean(checkup),
-        hasBackupDevice: hasBackupDevice,
+        checkupDone: Boolean(checkup) || !!checkupFailure,
+        hasBackupDevice: hasBackupDevice || !!devicesFailure,
         checklistPct: pct,
         familyPlanSaved,
         resourcesTracked,
@@ -285,7 +289,7 @@ export default function StormPrepDashboard() {
                   {readinessScore === null ? '—' : `${readinessScore}%`}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
-                  {readinessScore === null ? 'Loading…' : 'Checklist + checkup + backup power'}
+                  {readinessScore === null ? 'Loading…' : checkupFailure || devicesFailure ? `Checklist${checkupFailure ? '' : ' + checkup'}${devicesFailure ? '' : ' + backup power'} — the rest didn’t load` : 'Checklist + checkup + backup power'}
                 </div>
               </div>
 
@@ -307,6 +311,8 @@ export default function StormPrepDashboard() {
                 </div>
                 {!checkupLoaded ? (
                   <div style={{ fontSize: 13, color: 'var(--color-text-subtle)', marginTop: 10 }}>Loading…</div>
+                ) : checkupFailure ? (
+                  <div style={{ fontSize: 13, color: 'var(--color-text-muted)', marginTop: 10 }} role="alert" data-testid="storm-checkup-state">Couldn’t load just now.</div>
                 ) : checkup ? (
                   <>
                     <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 22, margin: '6px 0 2px', color: 'var(--color-primary)' }}>Done</div>
@@ -327,6 +333,8 @@ export default function StormPrepDashboard() {
                 </div>
                 {!devicesLoaded ? (
                   <div style={{ fontSize: 13, color: 'var(--color-text-subtle)', marginTop: 10 }}>Loading…</div>
+                ) : devicesFailure ? (
+                  <div style={{ fontSize: 13, color: 'var(--color-text-muted)', marginTop: 10 }} role="alert">Couldn’t load just now. <button type="button" onClick={retryDevices} style={{ background: 'none', border: 0, padding: 0, color: 'var(--color-primary-strong)', fontWeight: 600, cursor: 'pointer', font: 'inherit', textDecoration: 'underline' }}>Try again</button></div>
                 ) : hasBackupDevice ? (
                   <>
                     <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 22, margin: '6px 0 2px', color: 'var(--color-primary)' }}>Registered</div>

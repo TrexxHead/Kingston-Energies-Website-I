@@ -10,6 +10,7 @@ import { buildWorkings } from '@/lib/energy/workings'
 import { generatorFuel, type GeneratorResult } from '@/lib/energy/engine/farm'
 import { generatorAnnual, type CostLine } from '@/lib/energy/engine/generatorAnnual'
 import { useActiveRecord } from '@/lib/refdata/useRefData'
+import { LoadNotice, StaleNote } from '@/components/net/LoadNotice'
 
 const num = (v: string) => (v.trim() === '' ? undefined : Number(v.replace(/,/g, '')))
 const digits = (v: string) => v.replace(/[^\d.,]/g, '')
@@ -38,7 +39,8 @@ export function methodText(g: GeneratorResult): string {
  * battery or a generator + battery hybrid would compare.
  */
 export default function GeneratorCalc() {
-  const { record: fuel } = useActiveRecord('fuel_price', 'pump_average')
+  const fuelState = useActiveRecord('fuel_price', 'pump_average')
+  const fuel = fuelState.record
   const grades = fuel && fuel.data.basis === 'pump_average' ? fuel.data.grades : []
   const [rated, setRated] = useState('')
   const [load, setLoad] = useState('')
@@ -167,6 +169,12 @@ export default function GeneratorCalc() {
               </select>
             )}
             <input aria-label="Your own fuel price, J$ per litre" style={input} inputMode="decimal" placeholder={grades.length ? 'Or type your price' : 'Price you pay (optional)'} value={ownPrice} onChange={(e) => setOwnPrice(digits(e.target.value))} />
+            {!ownPrice.trim() && (
+              <>
+                <LoadNotice status={fuelState.status} failure={fuelState.failure} what="average pump prices" onRetry={fuelState.retry} quietLoading compact empty="No approved pump prices are on record yet — type the price you pay." testId="gen-fuel-state" />
+                {grade && <StaleNote freshness={fuelState.freshness} what="The pump price" />}
+              </>
+            )}
           </div>
         </div>
         <div data-testid="gen-year">

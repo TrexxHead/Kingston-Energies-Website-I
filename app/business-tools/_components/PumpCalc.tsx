@@ -7,6 +7,8 @@ import { CalcLayout, CalcInputs, CalcAdvanced, CalcResult, CalcMeaning, CalcReli
 import { reliability, type SourcedInput } from '@/lib/energy/reliability'
 import { buildWorkings } from '@/lib/energy/workings'
 import { solarPumpSize } from '@/lib/energy/engine/farm'
+import { LoadNotice } from '@/components/net/LoadNotice'
+import { classifyFailure, fetchJson, serverMessage, type FailureKind } from '@/lib/net/loadState'
 import { PARISHES } from '@/lib/map/parishes'
 
 const num = (v: string) => (v.trim() === '' ? undefined : Number(v.replace(/,/g, '')))
@@ -25,21 +27,20 @@ export default function PumpCalc() {
   const [hours, setHours] = useState('')
   const [panelW, setPanelW] = useState('')
   const [store, setStore] = useState('')
-  const [solar, setSolar] = useState<{ monthly: number[]; sd?: number[]; attribution: string } | { error: string } | null>(null)
+  const [solar, setSolar] = useState<{ monthly: number[]; sd?: number[]; attribution: string } | { error: string | null; kind: FailureKind } | null>(null)
+  const [solarAttempt, setSolarAttempt] = useState(0)
 
   useEffect(() => {
     const c = PARISHES.find((p) => p.id === parish)?.center
     if (!c) return
     setSolar(null)
     // 1 kWp facing south at 15° — a typical ground or roof mount for a pump array.
-    fetch(`/api/solar/yield?lat=${c.lat}&lng=${c.lng}&tilt=15&aspect=0`)
-      .then(async (r) => {
-        const d = await r.json().catch(() => ({}))
-        if (!r.ok) throw new Error(d.error ?? 'Solar data is unavailable right now.')
-        setSolar({ monthly: d.yield.monthly, sd: d.yield.monthlySd, attribution: d.attribution })
-      })
-      .catch((e: Error) => setSolar({ error: e.message }))
-  }, [parish])
+    const ctrl = new AbortController()
+    fetchJson<{ yield: { monthly: number[]; monthlySd?: number[] }; attribution: string }>(`/api/solar/yield?lat=${c.lat}&lng=${c.lng}&tilt=15&aspect=0`, { signal: ctrl.signal, timeoutMs: 25_000 })
+      .then((d) => setSolar({ monthly: d.yield.monthly, sd: d.yield.monthlySd, attribution: d.attribution }))
+      .catch((e) => !ctrl.signal.aborted && setSolar({ error: serverMessage(e), kind: classifyFailure(e, navigator.onLine !== false) }))
+    return () => ctrl.abort()
+  }, [parish, solarAttempt])
 
   const r = useMemo(() => {
     if (!solar || 'error' in solar) return null
@@ -128,9 +129,9 @@ export default function PumpCalc() {
     <>
       <CalcResult title="Pump array">
         {!solar ? (
-          <p style={{ ...muted, margin: 0 }}>Getting solar data for the parish…</p>
+          <p role="status" style={{ ...muted, margin: 0 }}>Getting solar data for the parish…</p>
         ) : 'error' in solar ? (
-          <p style={{ ...muted, margin: 0 }}>{solar.error} We can’t size the array without it.</p>
+          <LoadNotice status={solar.kind === 'offline' ? 'offline' : 'failed'} failure={solar.kind} what="solar data for the parish" then="The array can’t be sized without it." message={solar.error} onRetry={() => setSolarAttempt((a) => a + 1)} testId="pump-solar-state" />
         ) : r && !r.ok ? (
           <p style={{ ...muted, margin: 0 }}>{r.message}</p>
         ) : ok ? (

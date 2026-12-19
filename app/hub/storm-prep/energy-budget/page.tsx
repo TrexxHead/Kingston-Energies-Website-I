@@ -7,17 +7,17 @@ import { wizardCard } from '../../energy-checkup/_components/shared'
 import { Field, inputStyle } from '@/components/shop/ui'
 import StormPrepSubNav from '../_components/SubNav'
 import CalcExplainer from '../_components/CalcExplainer'
-import { computeReserve, fetchDevices, type DeviceSignal } from '../_lib/reserve'
+import { computeReserve } from '../_lib/reserve'
+import { useHubDevices } from '../_lib/useHubDevices'
+import { LoadNotice } from '@/components/net/LoadNotice'
 import { buildEnergyBudget } from '@/lib/energyCheckup/energyBudget'
 
 export default function EnergyBudgetPage() {
-  const [devices, setDevices] = useState<DeviceSignal[]>([])
-  const [devicesLoaded, setDevicesLoaded] = useState(false)
+  const { devices, devicesLoaded, failure: devicesFailure, retry: retryDevices } = useHubDevices()
   const [reserveInput, setReserveInput] = useState('')
   const [hours, setHours] = useState('10')
 
   useEffect(() => {
-    fetchDevices().then(setDevices).finally(() => setDevicesLoaded(true))
   }, [])
 
   const { totalReserveWh } = computeReserve(devices)
@@ -40,6 +40,7 @@ export default function EnergyBudgetPage() {
       <div className="ke-screen" style={{ padding: 32 }}>
         <div style={{ maxWidth: 900, margin: '0 auto' }}>
           <StormPrepSubNav />
+          {devicesFailure && <div style={{ marginBottom: 14 }}><LoadNotice status={devicesFailure === 'offline' ? 'offline' : 'failed'} failure={devicesFailure} what="your registered devices" then="Backup power isn’t counted here until they load." onRetry={retryDevices} semantic testId="storm-devices-state" /></div>}
 
           <div style={{ ...wizardCard, marginBottom: 18 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>

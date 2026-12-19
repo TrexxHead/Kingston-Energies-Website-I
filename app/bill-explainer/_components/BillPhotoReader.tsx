@@ -1,5 +1,6 @@
 'use client'
 
+import { errorText } from '@/lib/net/loadState'
 import { useRef, useState } from 'react'
 import { Camera, FileText, Loader2 } from 'lucide-react'
 import { muted } from '@/app/my-energy/_components/ui'
@@ -33,7 +34,7 @@ export default function BillPhotoReader({ onRead }: { onRead: (r: BillReading, c
       setState('idle')
     } catch (e) {
       setState('error')
-      setMsg((e as Error).message)
+      setMsg(errorText(e, 'the bill reader'))
     }
   }
 

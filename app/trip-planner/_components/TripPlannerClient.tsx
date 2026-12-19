@@ -1,5 +1,6 @@
 'use client'
 
+import { errorText } from '@/lib/net/loadState'
 import { useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
@@ -65,12 +66,16 @@ export default function TripPlannerClient() {
     if (!from || !to) return
     setBusy(true)
     setError(null)
-    const res = await fetch('/api/trip/route', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from: { lat: from.lat, lng: from.lng }, to: { lat: to.lat, lng: to.lng } }) }).catch(() => null)
+    let netErr: unknown = null
+    const res = await fetch('/api/trip/route', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ from: { lat: from.lat, lng: from.lng }, to: { lat: to.lat, lng: to.lng } }) }).catch((e) => {
+      netErr = e
+      return null
+    })
     const d = await res?.json().catch(() => ({}))
     setBusy(false)
     if (!res?.ok) {
       setRoute(null)
-      setError(d?.error ?? 'Route planning is unavailable right now.')
+      setError(netErr ? errorText(netErr, 'the road route') : (d?.error ?? 'Route planning is unavailable right now.'))
     } else setRoute(d)
   }
 

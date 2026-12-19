@@ -111,7 +111,10 @@ export default function Camille() {
         const next = [...prev]
         next[next.length - 1] = {
           role: 'assistant',
-          content: 'Sorry, I had trouble responding. You can reach the team at /contact or on 876-338-9958.',
+          content:
+            typeof navigator !== 'undefined' && navigator.onLine === false
+              ? 'You’re offline, so I can’t answer right now. Your message is still here — send it again once you’re connected, or call the team on 876-338-9958.'
+              : 'Sorry, I had trouble responding. You can reach the team at /contact or on 876-338-9958.',
         }
         return next
       })

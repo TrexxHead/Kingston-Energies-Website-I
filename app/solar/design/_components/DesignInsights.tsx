@@ -1,5 +1,7 @@
 'use client'
 
+import { LoadNotice } from '@/components/net/LoadNotice'
+import { classifyFailure, fetchJson, serverMessage, type FailureKind } from '@/lib/net/loadState'
 import { useEffect, useMemo, useState } from 'react'
 import { card, label, input, muted, h2, fmt } from '@/app/my-energy/_components/ui'
 import { PARISHES } from '@/lib/map/parishes'
@@ -38,6 +40,8 @@ export default function DesignInsights({
   const [parish, setParish] = useState('')
   const [monthly, setMonthly] = useState<number[] | null>(null)
   const [sunState, setSunState] = useState<'idle' | 'loading' | 'error'>('idle')
+  const [sunKind, setSunKind] = useState<FailureKind | null>(null)
+  const [sunAttempt, setSunAttempt] = useState(0)
   const [attribution, setAttribution] = useState<string | null>(null)
   useEffect(() => {
     try { setParish(localStorage.getItem(KEY) ?? '') } catch { /* storage unavailable */ }
@@ -48,11 +52,10 @@ export default function DesignInsights({
     try { localStorage.setItem(KEY, parish) } catch { /* storage unavailable */ }
     setSunState('loading')
     // A typical roof: 15° tilt facing south, PVGIS's standard 14% system loss.
-    fetch(`/api/solar/yield?lat=${p.center.lat}&lng=${p.center.lng}&tilt=15&aspect=0&loss=14`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
+    fetchJson<{ yield: { monthly: number[] }; attribution: string }>(`/api/solar/yield?lat=${p.center.lat}&lng=${p.center.lng}&tilt=15&aspect=0&loss=14`, { timeoutMs: 25_000 })
       .then((j) => { setMonthly(j.yield.monthly); setAttribution(j.attribution); setSunState('idle') })
-      .catch(() => { setMonthly(null); setSunState('error') })
-  }, [parish])
+      .catch((e) => { setMonthly(null); setSunKind(classifyFailure(e, navigator.onLine !== false)); setSunState('error') })
+  }, [parish, sunAttempt])
 
   const nightWh = base.nightWh ?? base.dailyWh * 0.5
   const storageWh = base.storageWh ?? nightWh
@@ -84,8 +87,8 @@ export default function DesignInsights({
             </select>
           </div>
         </div>
-        {sunState === 'loading' && <p style={{ ...muted, fontSize: 13 }}>Fetching sun data…</p>}
-        {sunState === 'error' && <p role="alert" style={{ ...muted, fontSize: 13, color: 'var(--ke-amber-text)' }}>Sun data (PVGIS) is unavailable right now — the month rows need it. The rest uses design sun hours.</p>}
+        {sunState === 'loading' && <p role="status" style={{ ...muted, fontSize: 13 }}>Fetching sun data…</p>}
+        {sunState === 'error' && <LoadNotice status={sunKind === 'offline' ? 'offline' : 'failed'} failure={sunKind} what="month-by-month sun data (PVGIS)" then="The month rows need it; the rest uses design sun hours." onRetry={() => setSunAttempt((a) => a + 1)} compact testId="di-sun-state" />}
         <table className="ke-di-table" data-testid="design-scenarios">
           <thead><tr><th scope="col">Day</th><th scope="col">Panels make</th><th scope="col">You use</th><th scope="col">From the sun</th><th scope="col">From JPS</th></tr></thead>
           <tbody>

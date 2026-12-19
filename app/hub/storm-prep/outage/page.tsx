@@ -7,7 +7,9 @@ import Topbar from '../../_components/Topbar'
 import { wizardCard } from '../../energy-checkup/_components/shared'
 import { Button } from '@/components/shop/ui'
 import StormPrepSubNav from '../_components/SubNav'
-import { computeReserve, fetchDevices, type DeviceSignal } from '../_lib/reserve'
+import { computeReserve } from '../_lib/reserve'
+import { useHubDevices } from '../_lib/useHubDevices'
+import { LoadNotice } from '@/components/net/LoadNotice'
 
 const STORAGE_KEY = 'ke-storm-outage'
 
@@ -40,12 +42,10 @@ function formatDuration(ms: number): string {
 export default function OutagePage() {
   const [outage, setOutage] = useState<OutageState>({ startedAt: null })
   const [now, setNow] = useState(() => Date.now())
-  const [devices, setDevices] = useState<DeviceSignal[]>([])
-  const [devicesLoaded, setDevicesLoaded] = useState(false)
+  const { devices, devicesLoaded, failure: devicesFailure, retry: retryDevices } = useHubDevices()
 
   useEffect(() => {
     setOutage(loadOutage())
-    fetchDevices().then(setDevices).finally(() => setDevicesLoaded(true))
   }, [])
 
   useEffect(() => {
@@ -74,6 +74,7 @@ export default function OutagePage() {
       <div className="ke-screen" style={{ padding: 32 }}>
         <div style={{ maxWidth: 900, margin: '0 auto' }}>
           <StormPrepSubNav />
+          {devicesFailure && <div style={{ marginBottom: 14 }}><LoadNotice status={devicesFailure === 'offline' ? 'offline' : 'failed'} failure={devicesFailure} what="your registered devices" then="Backup power isn’t counted here until they load." onRetry={retryDevices} semantic testId="storm-devices-state" /></div>}
 
           {!outage.startedAt ? (
             <div style={{ ...wizardCard, textAlign: 'center', padding: 40 }}>

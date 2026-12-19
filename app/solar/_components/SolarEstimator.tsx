@@ -33,6 +33,8 @@ import { encodeSnapshot, saveEstimate, simplifyRing, type SolarSnapshot } from '
 import { plugsIn, vehicleName } from '@/lib/vehicles/vehicle'
 import { useActiveRecord } from '@/lib/refdata/useRefData'
 import { CalcWorkings } from '@/components/calc/CalcKit'
+import { LoadNotice, StaleNote } from '@/components/net/LoadNotice'
+import { classifyFailure, fetchJson, failureText, serverMessage, type FailureKind } from '@/lib/net/loadState'
 import { buildWorkings } from '@/lib/energy/workings'
 import type { SourcedInput } from '@/lib/energy/reliability'
 import { tariffFromPublic } from '@/lib/refdata/types'
@@ -104,7 +106,8 @@ export default function SolarEstimator() {
   const [lossPct, setLossPct] = useState(String(SOLAR_DEFAULTS.systemLossPct))
 
   // Solar resource.
-  const [yieldState, setYieldState] = useState<{ status: 'idle' | 'loading' | 'ok' | 'error'; data?: SpecificYield; attribution?: string; error?: string }>({ status: 'idle' })
+  const [yieldState, setYieldState] = useState<{ status: 'idle' | 'loading' | 'ok' | 'error'; data?: SpecificYield; attribution?: string; error?: string; kind?: FailureKind }>({ status: 'idle' })
+  const [yieldAttempt, setYieldAttempt] = useState(0)
 
   // Savings.
   const [usage, setUsage] = useState('')
@@ -115,8 +118,10 @@ export default function SolarEstimator() {
   const evEnergy = ev?.kmPerWeek && ev.specs.kwhPer100km ? drivingEnergy({ kmPerYear: weeklyToYearly(ev.kmPerWeek), evKwhPer100km: ev.specs.kwhPer100km.value, homeShare: 1 }) : null
   const evMonthlyKwh = evEnergy?.ok ? Math.round(evEnergy.value.homeWall.perMonth) : null
   const [daytimePct, setDaytimePct] = useState('40')
-  const { record: tariffRecord } = useActiveRecord('tariff', 'residential')
-  const { record: priceRecord } = useActiveRecord('install_price')
+  const tariffState = useActiveRecord('tariff', 'residential')
+  const priceState = useActiveRecord('install_price')
+  const tariffRecord = tariffState.record
+  const priceRecord = priceState.record
   const [batteryKwh, setBatteryKwh] = useState('')
 
   // Audit §11: pin / my location, measured sections, what's on the roof, suitability questions.
@@ -460,11 +465,7 @@ export default function SolarEstimator() {
     setYieldState({ status: 'loading' })
     const list: { tilt: number; aspect: number; weight: number }[] = JSON.parse(facesKey)
     const one = (f: { tilt: number; aspect: number }) =>
-      fetch(`/api/solar/yield?${new URLSearchParams({ lat: String(roof.center.lat), lng: String(roof.center.lng), tilt: String(f.tilt), aspect: String(f.aspect), loss: String(loss) })}`, { signal: ctrl.signal }).then(async (r) => {
-        const d = await r.json()
-        if (!r.ok) throw new Error(d.error ?? 'Solar data unavailable.')
-        return d as { yield: SpecificYield; attribution: string }
-      })
+      fetchJson<{ yield: SpecificYield; attribution: string }>(`/api/solar/yield?${new URLSearchParams({ lat: String(roof.center.lat), lng: String(roof.center.lng), tilt: String(f.tilt), aspect: String(f.aspect), loss: String(loss) })}`, { signal: ctrl.signal, timeoutMs: 25_000 })
     const keys = [...new Set(list.map((f) => `${f.tilt}/${f.aspect}`))]
     Promise.all(keys.map((k) => one({ tilt: Number(k.split('/')[0]), aspect: Number(k.split('/')[1]) })))
       .then((res) => {
@@ -473,9 +474,13 @@ export default function SolarEstimator() {
         if (!data) throw new Error('Solar data unavailable.')
         setYieldState({ status: 'ok', data, attribution: res[0].attribution })
       })
-      .catch((e) => e.name !== 'AbortError' && setYieldState({ status: 'error', error: e.message }))
+      .catch((e) => {
+        if (ctrl.signal.aborted) return
+        const kind = classifyFailure(e, navigator.onLine !== false)
+        setYieldState({ status: 'error', kind, error: failureText(kind, 'solar data for this spot', serverMessage(e)) })
+      })
     return () => ctrl.abort()
-  }, [roof, facesKey, loss])
+  }, [roof, facesKey, loss, yieldAttempt])
 
   // ── Engine ─────────────────────────────────────────────────────────────
   // Audit §11.3: whole panels laid out inside the outline, with a breakdown. The "usable %" override keeps the simple area method.
@@ -909,7 +914,7 @@ export default function SolarEstimator() {
               </>
             )}
             {yieldState.status === 'loading' && <p role="status" style={muted}>Getting solar data for this spot…</p>}
-            {yieldState.status === 'error' && <p role="alert" style={muted}>{yieldState.error}</p>}
+            {yieldState.status === 'error' && <LoadNotice status={yieldState.kind === 'offline' ? 'offline' : 'failed'} failure={yieldState.kind} what="solar data for this spot" message={yieldState.kind === 'offline' ? null : yieldState.error} onRetry={() => setYieldAttempt((a) => a + 1)} testId="solar-yield-state" />}
             {production?.ok && (
               <>
                 <p style={{ ...muted, margin: 0 }}>
@@ -966,8 +971,10 @@ export default function SolarEstimator() {
                 </span>
               </label>
             )}
-            {tariffRecord === undefined ? (
-              <p style={muted}>Checking the current JPS tariff…</p>
+            {tariffState.status === 'loading' ? (
+              <p role="status" style={muted}>Checking the current JPS tariff…</p>
+            ) : tariffState.failed ? (
+              <LoadNotice status={tariffState.status} failure={tariffState.failure} what="today’s JPS tariff" then="Bill savings are left out until it loads." onRetry={tariffState.retry} testId="solar-tariff-state" />
             ) : !tariff ? (
               <p style={{ ...muted, margin: 0 }}>
                 Bill savings will appear here once the current JPS residential tariff has been entered and approved by our team. Until then we show output only — we don’t guess prices.
@@ -991,8 +998,10 @@ export default function SolarEstimator() {
             ) : null}
 
             <h2 id="cost-title" style={{ ...h2, marginTop: 8 }}>What it could cost</h2>
-            {priceRecord === undefined ? (
-              <p style={muted}>Checking our price list…</p>
+            {priceState.status === 'loading' ? (
+              <p role="status" style={muted}>Checking our price list…</p>
+            ) : priceState.failed ? (
+              <LoadNotice status={priceState.status} failure={priceState.failure} what="our installed price list" onRetry={priceState.retry} testId="solar-price-state" />
             ) : !priceRecord ? (
               <p style={{ ...muted, margin: 0 }}>A likely price range will appear here once our team has entered and approved current installed prices. We don’t guess prices — ask for a free quote below.</p>
             ) : !system ? (
@@ -1001,6 +1010,7 @@ export default function SolarEstimator() {
               <p role="alert" style={muted}>{cost.message}</p>
             ) : cost?.ok ? (
               <div data-testid="solar-cost" style={{ display: 'grid', gap: 8 }}>
+                <StaleNote freshness={priceState.freshness} what="Our installed price list" />
                 <p style={{ ...muted, margin: 0 }}>
                   About <strong style={{ color: 'var(--ke-ink-strong)' }}>J${fmt(cost.value.total.low, 0)}–{fmt(cost.value.total.high, 0)}</strong> fitted for {fmt(system.kwp, 1)} kWp.
                   {cost.value.paybackYears && (

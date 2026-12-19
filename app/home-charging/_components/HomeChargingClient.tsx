@@ -12,6 +12,7 @@ import { useMyVehicle, VehicleChip } from '@/components/garage/useMyVehicle'
 import { plugsIn, vehicleName } from '@/lib/vehicles/vehicle'
 import { PARISHES } from '@/lib/map/parishes'
 import { CalcWorkings } from '@/components/calc/CalcKit'
+import { LoadNotice } from '@/components/net/LoadNotice'
 import { buildWorkings } from '@/lib/energy/workings'
 import type { SourcedInput } from '@/lib/energy/reliability'
 
@@ -21,7 +22,8 @@ const hrs = (h: number) => (h < 1 ? `${Math.max(5, Math.round((h * 60) / 5) * 5)
 
 export default function HomeChargingClient() {
   const { vehicles, vehicle, setPick } = useMyVehicle((v) => plugsIn(v.powertrain))
-  const { record: tariffRec } = useActiveRecord('tariff', 'residential')
+  const tariffState = useActiveRecord('tariff', 'residential')
+  const tariffRec = tariffState.record
   const tariff = tariffRec ? tariffFromPublic(tariffRec) : null
   const [f, setF] = useState({ km: '', kwh100: '', battery: '', acKw: '', window: '10', household: '', price: '', eff: String(Math.round(EV_DEFAULTS.homeChargingEfficiency * 100)), otherKw: '' })
   useEffect(() => {
@@ -121,12 +123,13 @@ export default function HomeChargingClient() {
           ) : (
             <Field id="hc-price" l="Your price (J$ per kWh)" v={f.price} on={set('price')} hint="Bill total ÷ kWh" />
           )}
+          {tariffState.failed && <LoadNotice status={tariffState.status} failure={tariffState.failure} what="today’s JPS tariff" onRetry={tariffState.retry} compact testId="hc-tariff-state" />}
           {extra ? (
             <p style={{ ...muted, margin: 0 }} data-testid="hc-extra">
               Charging at home adds about <strong style={{ color: 'var(--ke-ink-strong)' }}>J${fmt(Math.round(extra.cost), 0)} a month</strong> (J${fmt(Math.round(extra.perYear), 0)} a year) {extra.how}. The <Link href="/ev-costs" style={{ color: 'var(--ke-accent-text)' }}>EV vs petrol calculator</Link> uses the same method, so the two agree.
             </p>
           ) : (
-            <p style={{ ...muted, margin: 0 }}>{tariff ? 'Enter your monthly kWh to see what charging adds.' : 'Enter your price per kWh to see what charging adds — we don’t guess tariffs.'}</p>
+            <p style={{ ...muted, margin: 0 }}>{tariff ? 'Enter your monthly kWh to see what charging adds.' : tariffState.status === 'loading' ? 'Loading today’s JPS tariff…' : tariffState.failed ? 'Enter your price per kWh to see what charging adds.' : 'Enter your price per kWh to see what charging adds — we don’t guess tariffs.'}</p>
           )}
           <p style={{ ...muted, margin: 0, fontSize: 12.5 }}>
             <Sun size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> Charging at midday from your own panels can cut what you buy from JPS — but only from power your panels make beyond what the house is using, the panels themselves aren’t free, and power you’d otherwise export may have earned a credit. <Link href="/solar" style={{ color: 'var(--ke-accent-text)' }}>Size solar with your car included</Link>. Or price a <Link href="/ev-costs" style={{ color: 'var(--ke-accent-text)' }}>solar-surplus charging scenario</Link>.

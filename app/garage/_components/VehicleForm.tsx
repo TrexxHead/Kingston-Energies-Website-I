@@ -1,5 +1,6 @@
 'use client'
 
+import { errorText } from '@/lib/net/loadState'
 import { useEffect, useState } from 'react'
 import { Search, ScanLine, PenLine, Zap, Fuel, Leaf } from 'lucide-react'
 import { newClientId } from '@/lib/energy/profileSchema'
@@ -346,7 +347,7 @@ function Finder({ powertrain, onFound, onManual, onBack }: { powertrain: Powertr
       if (!res.ok) throw new Error(j.error)
       return j.items
     } catch (e) {
-      setMsg((e as Error).message || 'The EPA list isn’t available right now.')
+      setMsg(errorText(e, 'the EPA vehicle list'))
       return []
     } finally {
       setBusy(false)
@@ -370,7 +371,7 @@ function Finder({ powertrain, onFound, onManual, onBack }: { powertrain: Powertr
       }
       onFound(ev, { kind: 'epa', ref: ev.id, retrievedAt: new Date().toISOString().slice(0, 10) })
     } catch (e) {
-      setMsg((e as Error).message)
+      setMsg(errorText(e, 'the EPA vehicle details'))
     } finally {
       setBusy(false)
     }
@@ -386,7 +387,7 @@ function Finder({ powertrain, onFound, onManual, onBack }: { powertrain: Powertr
       const d: VinDecode = j.vehicle
       onFound(d, { kind: 'vin', retrievedAt: new Date().toISOString().slice(0, 10) })
     } catch (e) {
-      setMsg((e as Error).message)
+      setMsg(errorText(e, 'the VIN decoder'))
     } finally {
       setBusy(false)
     }

@@ -10,6 +10,8 @@ import { systemHealth, type DailyReading, type HealthVerdict } from '@/lib/energ
 import { splitCsv, readProduction, parseDate, type CsvTable } from '@/lib/solar/productionCsv'
 import { toReadings, type ProductionReading } from '@/lib/solar/productionReading'
 import type { SpecificYield } from '@/lib/energy/engine/solar'
+import { LoadNotice } from '@/components/net/LoadNotice'
+import { classifyFailure, fetchJson, serverMessage, type FailureKind } from '@/lib/net/loadState'
 import { aspectText } from '@/lib/energy/engine/solar'
 import { CalcWorkings } from '@/components/calc/CalcKit'
 import { buildWorkings } from '@/lib/energy/workings'
@@ -70,7 +72,8 @@ export default function ProductionHealth() {
   const [typed, setTyped] = useState('')
   const [typedStart, setTypedStart] = useState('')
   const [excluded, setExcluded] = useState<string[]>([])
-  const [typical, setTypical] = useState<{ state: 'idle' | 'loading' | 'ok' | 'error'; y?: SpecificYield; attribution?: string }>({ state: 'idle' })
+  const [typical, setTypical] = useState<{ state: 'idle' | 'loading' | 'ok' | 'error'; y?: SpecificYield; attribution?: string; kind?: FailureKind; msg?: string | null }>({ state: 'idle' })
+  const [typicalAttempt, setTypicalAttempt] = useState(0)
 
   // Remember the system (not the readings) on this device.
   useEffect(() => {
@@ -96,12 +99,11 @@ export default function ProductionHealth() {
     const t = Math.min(60, Math.max(0, Number(tilt) || 15))
     const ctrl = new AbortController()
     setTypical({ state: 'loading' })
-    fetch(`/api/solar/yield?lat=${p.center.lat}&lng=${p.center.lng}&tilt=${t}&aspect=${aspect}&loss=14`, { signal: ctrl.signal })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error())))
+    fetchJson<{ yield: SpecificYield; attribution: string }>(`/api/solar/yield?lat=${p.center.lat}&lng=${p.center.lng}&tilt=${t}&aspect=${aspect}&loss=14`, { signal: ctrl.signal, timeoutMs: 25_000 })
       .then((j) => setTypical({ state: 'ok', y: j.yield, attribution: j.attribution }))
-      .catch((e) => e.name !== 'AbortError' && setTypical({ state: 'error' }))
+      .catch((e) => !ctrl.signal.aborted && setTypical({ state: 'error', kind: classifyFailure(e, navigator.onLine !== false), msg: serverMessage(e) }))
     return () => ctrl.abort()
-  }, [parish, tilt, aspect])
+  }, [parish, tilt, aspect, typicalAttempt])
 
   const csv = useMemo(() => (table ? readProduction(table, { ...cols, cumulative }) : null), [table, cols, cumulative])
   const fromShot = useMemo(() => (shot.reading ? toReadings(shot.reading, /^\d{4}-\d{2}$/.test(shotMonth) ? shotMonth : null) : null), [shot.reading, shotMonth])
@@ -207,7 +209,11 @@ export default function ProductionHealth() {
         <label className="ke-hc-check">
           <input type="checkbox" checked={batteryFull} onChange={(e) => setBatteryFull(e.target.checked)} /> The battery is often full by early afternoon
         </label>
-        {typical.state === 'error' && <p role="alert" style={{ ...muted, margin: '10px 0 0' }}>Typical sun data (PVGIS) isn’t available right now, so we can’t compare yet.</p>}
+        {typical.state === 'error' && (
+          <div style={{ marginTop: 10 }}>
+            <LoadNotice status={typical.kind === 'offline' ? 'offline' : 'failed'} failure={typical.kind} message={typical.msg} what="typical sun data (PVGIS) for your parish" then="Your readings can’t be compared until it loads." onRetry={() => setTypicalAttempt((a) => a + 1)} testId="ph-typical-state" />
+          </div>
+        )}
       </section>
 
       <section style={card} aria-labelledby="ph-data">

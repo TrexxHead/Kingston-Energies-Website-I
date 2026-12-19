@@ -9,6 +9,9 @@ import { tariffFromPublic, type PublicRecord } from '@/lib/refdata/types'
 import type { BillReading } from '@/lib/bills/billReading'
 import BillPhotoReader, { type BillPreview } from './BillPhotoReader'
 import { interpretBill } from '@/lib/bills/interpret'
+import { CalcWorkings } from '@/components/calc/CalcKit'
+import { buildWorkings } from '@/lib/energy/workings'
+import type { SourcedInput } from '@/lib/energy/reliability'
 import BillHistory, { type HistoryBill } from './BillHistory'
 
 /**
@@ -200,6 +203,37 @@ export default function BillExplainer() {
       ]
     : []
   const maxEffect = Math.max(1, ...effects.map((e) => Math.abs(e.value)))
+
+  // "How this was worked out" (audit §24.2). Every bill figure is the visitor's (typed, or read from their bill and checked).
+  const billRows = (f: BillForm, which: string): SourcedInput[] =>
+    (
+      [
+        ['Period', f.periodStart && f.periodEnd ? `${f.periodStart} to ${f.periodEnd}` : ''],
+        ['kWh used', f.kwh ? `${f.kwh} kWh` : ''],
+        ['Meter reading', f.readingType === 'actual' ? 'actual' : f.readingType === 'estimated' ? 'estimated' : 'not sure'],
+        ['Current charges', f.currentCharges ? `J$${f.currentCharges}` : ''],
+        ['Customer charge', f.fixedCharges ? `J$${f.fixedCharges}` : ''],
+        ['Balance brought forward', f.arrears ? `J$${f.arrears}` : ''],
+        ['Payments / credits', f.credits ? `J$${f.credits}` : ''],
+      ] as [string, string][]
+    )
+      .filter(([, v]) => v)
+      .map(([l, v]) => ({ label: `${which}: ${l.toLowerCase()}`, value: v, source: 'entered' as const }))
+  const workings = summary?.ok
+    ? buildWorkings({
+        method: [
+          'Days = period end − period start. kWh a day = kWh used ÷ days.',
+          `Average price per kWh = ${summary.value.fixedKnown ? '(current charges − customer charge)' : 'current charges'} ÷ kWh used.`,
+          'Amount due = current charges + any balance brought forward − payments and credits.',
+          comparison?.ok ? 'The change between bills is split into four parts that add up exactly: more or fewer days (at the old daily use and price), a change in kWh a day (at the old price), a change in price per kWh, and a change in fixed charges.' : '',
+          lastKwh?.ok ? 'Each kWh you cut = the bill at your use minus the bill with 50 kWh less (or all of it, if under 50), on the approved tariff, divided by the kWh cut — the top block plus fuel and other per-kWh charges.' : '',
+          interp?.save ? 'What you could save = the kWh you cut × the price per kWh shown, for a month and for a year.' : '',
+        ],
+        inputs: [...billRows(current, 'This bill'), ...(comparison?.ok ? billRows(previous, 'Previous bill') : []), ...(tariffRecord && priced?.ok ? [{ label: 'JPS tariff', value: tariffRecord.name, source: 'reference' as const }] : [])],
+        sources: [tariffRecord && (priced?.ok || lastKwh?.ok) ? { name: tariffRecord.name, publisher: tariffRecord.source.title, date: tariffRecord.effectiveFrom, dateLabel: 'in force from' as const, url: tariffRecord.source.url ?? undefined } : null],
+        assumptions: [...(summary.assumptions ?? []), ...(comparison?.ok ? comparison.assumptions : []), ...(priced?.ok ? priced.assumptions : [])].map((a) => a.description),
+      })
+    : null
 
   return (
     <div style={{ display: 'grid', gap: 20 }}>
@@ -393,6 +427,8 @@ export default function BillExplainer() {
           </div>
         </section>
       )}
+
+      {workings && <CalcWorkings w={workings} testId="bill-workings" />}
 
       <BillHistory
         candidate={summary?.ok ? { periodStart: current.periodStart, periodEnd: current.periodEnd, kwh: summary.value.kwh, days: summary.value.days, currentCharges: n(current.currentCharges) ?? 0, readingType: current.readingType } : null}

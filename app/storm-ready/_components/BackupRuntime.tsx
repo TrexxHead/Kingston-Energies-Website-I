@@ -12,6 +12,9 @@ import { scenarioDevices, type EnergyProfile } from '@/lib/energy/profileSchema'
 import { backupEstimate, quickDevices, type QuickLoad } from '@/lib/storm/backup'
 import { PACK_KEYS, type BackupSummary } from '@/lib/storm/pack'
 import type { CapacityBasis, ScenarioDevice } from '@/lib/energy/engine'
+import { CalcWorkings } from '@/components/calc/CalcKit'
+import { buildWorkings } from '@/lib/energy/workings'
+import type { SourcedInput } from '@/lib/energy/reliability'
 import { OUTAGE_SCENARIOS, PRIORITIES, PRIORITY_LABEL, PRIORITY_HINT, looksMedical, outageChecks, priorityPlan, suggestPriority, type Priority } from '@/lib/energy/engine/outage'
 
 /**
@@ -187,6 +190,39 @@ export default function BackupRuntime() {
     }, 400)
     return () => clearTimeout(t)
   }, [result, checks, plan, outageName, cap, basis, cont, surge, reserve, rows, source])
+
+  // "How this was worked out" (audit §24.2).
+  const fromScenario = source !== 'quick' ? scenarios.find((x) => x.key === source) : undefined
+  const BASIS_TEXT: Record<CapacityBasis, string> = { nominal: 'printed capacity', usable_dc: 'maker’s usable capacity', delivered_ac_measured: 'measured at the outlet' }
+  const workingsInputs: SourcedInput[] = [
+    ...(fromScenario
+      ? [{ label: 'Devices', value: `from “${fromScenario.label}” in My Energy (${devices.length})`, source: 'entered' as const }]
+      : rows
+          .filter((r) => r.name.trim())
+          .map((r) => ({ label: r.name.trim(), value: `${r.quantity > 1 ? `${r.quantity} × ` : ''}${r.w ? `${r.w} W` : 'watts not given'}${r.h ? `, ${r.h} h a day` : ''}${r.motor ? ', motor' : ''}`, source: 'entered' as const }))),
+    ...(num(cap) ? [{ label: 'Battery capacity', value: `${cap} Wh (${BASIS_TEXT[basis]})`, source: 'entered' as const }] : []),
+    { label: 'Output', value: path === 'ac' ? 'AC sockets (through the inverter)' : 'DC / USB', source: 'entered' as const },
+    ...(num(cont) ? [{ label: 'Continuous output', value: `${cont} W`, source: 'entered' as const }] : []),
+    ...(num(surge) ? [{ label: 'Surge output', value: `${surge} W`, source: 'entered' as const }] : []),
+    { label: 'Reserve kept back', value: `${num(reserve) ?? 0}%`, source: reserve === '10' ? ('assumed' as const) : ('entered' as const) },
+    ...(outageHours > 0 ? [{ label: 'Outage length', value: hoursText(outageHours), source: 'entered' as const }] : []),
+  ]
+  const workings = buildWorkings({
+    method: [
+      'Energy needed = each device’s watts × hours a day × quantity, added up. Devices without watts and hours are listed but not counted.',
+      basis === 'nominal'
+        ? 'Usable energy = printed capacity × the share the battery lets you draw' + (path === 'ac' ? ' × inverter efficiency (DC to household AC).' : '.')
+        : basis === 'usable_dc'
+          ? 'Usable energy = the maker’s usable capacity' + (path === 'ac' ? ' × inverter efficiency (DC to household AC).' : '.')
+          : 'Usable energy = the capacity measured at the outlet (losses already included).',
+      'Energy you can use = usable energy minus the reserve you keep back.',
+      'Runtime = energy you can use ÷ the average power drawn, given as a low–high range from the assumed efficiencies.',
+      'Energy and power are checked separately: the continuous output must carry everything on at once, and the surge output must start motors.',
+      outageHours > 0 ? 'The priority plan adds devices tier by tier — Critical, then High, Moderate and Optional — and shows where the stored energy runs out.' : '',
+    ],
+    inputs: workingsInputs,
+    assumptions: result.ok ? result.assumptions.map((a) => `${a.description}${a.value != null ? ` (${a.value})` : ''}`) : [],
+  })
 
   // My Garage: a car with vehicle-to-load can run these devices too.
   const car = primaryVehicle((profile?.vehicles ?? []).filter((v) => v.specs.v2lKw && v.specs.batteryKwh))
@@ -411,20 +447,14 @@ export default function BackupRuntime() {
             {result.value.totals.unresolved.length > 0 && (
               <p className="ke-sr-note">Not counted yet (needs watts and hours): {result.value.totals.unresolved.map((u) => u.name).join(', ')}.</p>
             )}
-            <details>
-              <summary className="ke-sr-link" style={{ cursor: 'pointer' }}>Assumptions and notes</summary>
-              <ul style={{ ...muted, fontSize: 12.5, margin: '8px 0 0', paddingLeft: 18 }}>
-                {result.assumptions.map((a) => (
-                  <li key={a.id}>
-                    {a.description}
-                    {a.value != null && <> ({a.value})</>}
-                  </li>
-                ))}
+            {result.warnings.length > 0 && (
+              <ul style={{ ...muted, fontSize: 12.5, margin: 0, paddingLeft: 18 }} aria-label="Notes">
                 {result.warnings.map((w) => (
                   <li key={w}>{w}</li>
                 ))}
               </ul>
-            </details>
+            )}
+            <CalcWorkings w={workings} />
           </>
         )}
       </div>

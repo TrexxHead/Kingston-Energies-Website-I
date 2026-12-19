@@ -4,8 +4,9 @@ import { useMemo, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import { label, input, muted, fmt } from '@/app/my-energy/_components/ui'
-import { CalcLayout, CalcInputs, CalcAdvanced, CalcResult, CalcMeaning, CalcReliability, CalcWarnings, CalcAssumptions, CalcNextSteps, CalcActions } from '@/components/calc/CalcKit'
+import { CalcLayout, CalcInputs, CalcAdvanced, CalcResult, CalcMeaning, CalcReliability, CalcWarnings, CalcAssumptions, CalcWorkings, CalcNextSteps, CalcActions } from '@/components/calc/CalcKit'
 import { reliability, type SourcedInput } from '@/lib/energy/reliability'
+import { buildWorkings } from '@/lib/energy/workings'
 import { generatorFuel, type GeneratorResult } from '@/lib/energy/engine/farm'
 import { generatorAnnual, type CostLine } from '@/lib/energy/engine/generatorAnnual'
 import { useActiveRecord } from '@/lib/refdata/useRefData'
@@ -106,14 +107,40 @@ export default function GeneratorCalc() {
 
   // Where each input came from (audit §23.4). Nothing here is filled in by default.
   const sourced: SourcedInput[] = [
-    ...(rated.trim() ? [{ label: 'Rated output', source: 'entered' as const }] : []),
-    ...(!varies && load.trim() ? [{ label: 'Average load', source: 'entered' as const }] : []),
-    ...(points.length ? [{ label: 'Manual fuel figures', source: 'entered' as const }] : []),
-    ...(ownPrice.trim() ? [{ label: 'Fuel price', source: 'entered' as const }] : gradePrice != null ? [{ label: 'Fuel price', source: 'reference' as const }] : []),
-    ...(yearAsked && (hours.trim() || varies) ? [{ label: 'Running hours', source: 'entered' as const }] : []),
+    ...(rated.trim() ? [{ label: 'Rated output', value: `${rated} kW`, source: 'entered' as const }] : []),
+    ...(!varies && load.trim() ? [{ label: 'Average load', value: `${load} kW`, source: 'entered' as const }] : []),
+    ...(num(half) ? [{ label: 'Manual fuel use at half load', value: `${half} L an hour`, source: 'entered' as const }] : []),
+    ...(num(full) ? [{ label: 'Manual fuel use at full load', value: `${full} L an hour`, source: 'entered' as const }] : []),
+    ...(num(tank) ? [{ label: 'Tank size', value: `${tank} L`, source: 'entered' as const }] : []),
+    ...(ownPrice.trim()
+      ? [{ label: 'Fuel price', value: `J$${ownPrice} a litre`, source: 'entered' as const }]
+      : gradePrice != null
+        ? [{ label: 'Fuel price', value: `J$${fmt(gradePrice, 2)} a litre (${grade})`, source: 'reference' as const }]
+        : []),
+    ...(yearAsked && hours.trim() && !varies ? [{ label: 'Hours per run', value: `${hours} h`, source: 'entered' as const }] : []),
+    ...(yearAsked && varies ? steps.filter((x) => num(x.kw) && num(x.h)).map((x, k) => ({ label: `Load step ${k + 1}`, value: `${x.kw} kW for ${x.h} h`, source: 'entered' as const })) : []),
+    ...(yearAsked ? [{ label: 'Runs a year', value: useMode === 'daily' ? 'every day (365)' : `${outages || 0} outages a month × 12`, source: 'entered' as const }] : []),
+    ...(num(svcHours) && num(svcCost) ? [{ label: 'Servicing', value: `J$${svcCost} every ${svcHours} h`, source: 'entered' as const }] : []),
+    ...(num(maint) ? [{ label: 'Other maintenance', value: `J$${maint} a year`, source: 'entered' as const }] : []),
+    ...(num(buy) && num(life) ? [{ label: 'Purchase price and life', value: `J$${buy} over ${life} running hours`, source: 'entered' as const }] : []),
+    ...(num(grid) ? [{ label: 'Grid price', value: `J$${grid} per kWh`, source: 'entered' as const }] : []),
+    ...(num(batt) && num(battLife) ? [{ label: 'Battery quote', value: `J$${batt} over ${battLife} years`, source: 'entered' as const }] : []),
   ]
   const warnings = [...(r.ok && !varies ? r.warnings : []), ...(yearAsked && a.ok ? a.warnings : [])]
   const rel = reliability(sourced, warnings.length)
+  const workings = buildWorkings({
+    method: [
+      'Load share = average load ÷ rated output.',
+      r.ok && !varies ? `Fuel an hour: ${methodText(r.value)}` : 'Fuel an hour is read from the manual’s own litres-per-hour figures at that load share (a straight line between them).',
+      'Runtime per tank = tank litres ÷ litres an hour. Cost an hour = litres an hour × fuel price.',
+      'Cost per kWh = cost an hour ÷ the kW the load draws.',
+      yearAsked ? 'A year = hours per run × runs a year. Servicing, maintenance and wear (purchase price ÷ life hours) are added only where you entered them.' : '',
+      yearAsked ? 'Battery: the same kWh recharged from the grid after each outage, with round-trip losses; its own cost only from a quote you enter. Hybrid: the battery runs the load and the generator only recharges it at its most fuel-efficient manual figure.' : '',
+    ],
+    inputs: sourced,
+    sources: [!ownPrice.trim() && gradePrice != null && fuel && { name: fuel.name, publisher: fuel.source.title, date: fuel.source.retrievedAt, url: fuel.source.url ?? undefined }],
+    assumptions: [...(r.ok && !varies ? r.assumptions.map((x) => x.description) : []), ...(yearAsked && a.ok ? a.assumptions.map((x) => x.description) : [])],
+  })
   const gridPrice = num(grid)
   const perKwh = yearAsked && a.ok ? a.value.costPerKwh : r.ok ? r.value.costPerKwh : null
 
@@ -256,6 +283,7 @@ export default function GeneratorCalc() {
           ]}
         />
       )}
+      {((r.ok && !varies) || (yearAsked && a.ok)) && <CalcWorkings w={workings} />}
     </>
   )
 

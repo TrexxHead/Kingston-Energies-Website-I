@@ -3,7 +3,9 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { businessOutageCost, BUSINESS_PRESETS } from '@/lib/energy/engine/business'
-import { CALC_ENGINE_VERSION } from '@/lib/energy/engine/version'
+import { CalcWorkings } from '@/components/calc/CalcKit'
+import { buildWorkings } from '@/lib/energy/workings'
+import type { SourcedInput } from '@/lib/energy/reliability'
 import { formatJmd } from '@/lib/energy/engine/units'
 
 const num = (v: string) => (v.trim() === '' ? undefined : Number(v.replace(/,/g, '')))
@@ -16,7 +18,12 @@ const pct = (v: string) => { const n = num(v); return n == null ? undefined : n 
 export default function OutageCostCalculator() {
   const [preset, setPreset] = useState('')
   const [f, setF] = useState({ revenue: '', hours: '4', disrupted: '100', recovery: '', margin: '', recoverable: '', labour: '', spoilage: '', restart: '', backup: '', perMonth: '' })
-  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value.replace(/[^\d.,]/g, '') })
+  // Outage length and share stopped start pre-filled; until changed they are shown as assumed.
+  const [touched, setTouched] = useState<Set<string>>(() => new Set())
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => {
+    setF({ ...f, [k]: e.target.value.replace(/[^\d.,]/g, '') })
+    if (!touched.has(k)) setTouched(new Set(touched).add(k))
+  }
   const tips = BUSINESS_PRESETS.find((p) => p.id === preset)
 
   const r = useMemo(
@@ -38,13 +45,43 @@ export default function OutageCostCalculator() {
   )
   const started = (num(f.revenue) ?? 0) > 0
 
+  const LABELS: [keyof typeof f, string, (v: string) => string][] = [
+    ['revenue', 'Sales per trading hour', (v) => `J$${v}`],
+    ['hours', 'Outage length', (v) => `${v} h`],
+    ['disrupted', 'Share of trade that stops', (v) => `${v}%`],
+    ['recovery', 'Hours to get back to normal', (v) => `${v} h`],
+    ['margin', 'Gross margin', (v) => `${v}%`],
+    ['recoverable', 'Sales made up later', (v) => `${v}%`],
+    ['labour', 'Idle wages', (v) => `J$${v} an hour`],
+    ['spoilage', 'Stock thrown away', (v) => `J$${v}`],
+    ['restart', 'Restart costs', (v) => `J$${v}`],
+    ['backup', 'Trade backup keeps going', (v) => `${v}%`],
+    ['perMonth', 'Outages a month', (v) => v],
+  ]
+  const PREFILLED = new Set<string>(['hours', 'disrupted'])
+  const sourced: SourcedInput[] = LABELS.filter(([k]) => f[k].trim() !== '').map(([k, l, show]) => ({
+    label: l,
+    value: show(f[k]),
+    source: PREFILLED.has(k) && !touched.has(k) ? 'assumed' : 'entered',
+  }))
+  const workings = buildWorkings({
+    method: [
+      'Revenue at risk = sales per hour × share that stops × (1 − backup cover) × (outage + recovery hours).',
+      'A lost sale only costs its gross margin, and sales customers make up later aren’t lost.',
+      'Direct costs = idle wages × outage hours + stock thrown away + restart costs.',
+      'A year = one outage × outages a month × 12.',
+    ],
+    inputs: sourced,
+    assumptions: r.ok ? r.assumptions.map((a) => a.description) : [],
+  })
+
   return (
     <section id="outage-calculator" className="ke-oc" aria-labelledby="oc-title">
       <style>{CSS}</style>
       <div className="ke-oc-in">
         <div>
           <h2 id="oc-title">What does one outage cost you?</h2>
-          <p className="ke-oc-muted">No sign-in. Use your own figures — nothing here is a typical value we’ve assumed for you.</p>
+          <p className="ke-oc-muted">No sign-in. Use your own figures. Only the outage length and share of trade start filled in — change them to match yours.</p>
           <label className="ke-oc-f">Type of business (optional)
             <select value={preset} onChange={(e) => setPreset(e.target.value)}>
               <option value="">Choose…</option>
@@ -118,15 +155,7 @@ export default function OutageCostCalculator() {
                 </p>
               )}
               {r.warnings.map((w) => <p key={w} className="ke-oc-warn">{w}</p>)}
-              <details>
-                <summary>How this was worked out</summary>
-                <ul>
-                  <li>Revenue at risk = sales per hour × share that stops × (1 − backup cover) × (outage + recovery hours).</li>
-                  <li>A lost sale only costs its gross margin, and sales customers make up later aren’t lost.</li>
-                  {r.assumptions.map((a) => <li key={a.id}>{a.description}</li>)}
-                  <li>All figures are yours (customer supplied). Calculation version {CALC_ENGINE_VERSION}.</li>
-                </ul>
-              </details>
+              <CalcWorkings w={workings} />
               <div className="ke-oc-actions">
                 <Link href="/contact?for=business" className="ke-oc-btn">Talk to us about backup</Link>
                 <Link href="/hub/energy-checkup" className="ke-oc-ghost">Full business checkup (sign in to save)</Link>

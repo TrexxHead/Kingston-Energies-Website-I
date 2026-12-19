@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { label, input, muted, fmt } from '@/app/my-energy/_components/ui'
-import { CalcLayout, CalcInputs, CalcAdvanced, CalcResult, CalcMeaning, CalcReliability, CalcWarnings, CalcAssumptions, CalcNextSteps, CalcActions } from '@/components/calc/CalcKit'
+import { CalcLayout, CalcInputs, CalcAdvanced, CalcResult, CalcMeaning, CalcReliability, CalcWarnings, CalcAssumptions, CalcWorkings, CalcNextSteps, CalcActions } from '@/components/calc/CalcKit'
 import { reliability, type SourcedInput } from '@/lib/energy/reliability'
+import { buildWorkings } from '@/lib/energy/workings'
 import { solarPumpSize } from '@/lib/energy/engine/farm'
 import { PARISHES } from '@/lib/map/parishes'
 
@@ -63,15 +64,34 @@ export default function PumpCalc() {
     </div>
   )
 
+  const parishName = PARISHES.find((p) => p.id === parish)?.name ?? parish
   const sourced: SourcedInput[] = [
-    ...(water.trim() ? [{ label: 'Water a day', source: 'entered' as const }] : []),
-    ...(lift.trim() ? [{ label: 'Lift', source: 'entered' as const }] : []),
-    ...(friction.trim() ? [{ label: 'Pipe friction', source: 'entered' as const }] : []),
-    { label: 'Parish sunshine (EU PVGIS)', source: 'reference' as const },
-    { label: 'Pump efficiency', source: eff.trim() ? ('entered' as const) : ('assumed' as const) },
+    { label: 'Parish', value: parishName, source: 'entered' as const },
+    ...(water.trim() ? [{ label: 'Water a day', value: `${water} L`, source: 'entered' as const }] : []),
+    ...(lift.trim() ? [{ label: 'Lift', value: `${lift} m`, source: 'entered' as const }] : []),
+    ...(friction.trim() ? [{ label: 'Pipe friction', value: `${friction} m`, source: 'entered' as const }] : []),
+    ...(drop.trim() ? [{ label: 'Dry-season drop', value: `${drop} m`, source: 'entered' as const }] : []),
+    { label: 'Parish sunshine (EU PVGIS)', value: 'monthly kWh per kW of panels, 15° tilt facing south', source: 'reference' as const },
+    { label: 'Pump efficiency', value: eff.trim() ? `${eff}%` : '30% / 40% / 50% (typical small solar pumps)', source: eff.trim() ? ('entered' as const) : ('assumed' as const) },
+    ...(ctrl.trim() ? [{ label: 'Controller efficiency', value: `${ctrl}%`, source: 'entered' as const }] : []),
+    ...(hours.trim() ? [{ label: 'Pumping hours', value: `${hours} h a day`, source: 'entered' as const }] : []),
+    ...(panelW.trim() ? [{ label: 'Panel size', value: `${panelW} W`, source: 'entered' as const }] : []),
+    ...(store.trim() ? [{ label: 'Days of storage', value: store, source: 'entered' as const }] : []),
   ]
   const ok = r?.ok ? r : null
   const rel = reliability(sourced, ok ? ok.warnings.length : 0)
+  const workings = buildWorkings({
+    method: [
+      'Total head = lift + pipe friction + dry-season drop (metres).',
+      'Energy to lift the water each day = 1000 kg/m³ × 9.81 m/s² × cubic metres × head, converted to kWh.',
+      'Electricity needed = that energy ÷ (pump efficiency × controller efficiency).',
+      'Panels = electricity a day ÷ what 1 kW of panels makes on an average day in the parish’s least sunny month (EU PVGIS).',
+      'Where PVGIS gives the year-to-year spread, the higher figure sizes for that month in a duller-than-usual year.',
+    ],
+    inputs: sourced,
+    sources: [solar && !('error' in solar) ? { name: `Solar data for ${parishName} (parish centre)`, publisher: solar.attribution } : null],
+    assumptions: ok ? ok.assumptions.map((x) => x.description) : [],
+  })
   const arrayText = ok ? (ok.value.hasRange ? `${Math.round(ok.value.pvKwp.low * 1000)}–${Math.round(ok.value.pvKwp.high * 1000)} W` : `about ${Math.round(ok.value.pvKwp.base * 1000)} W`) : ''
 
   const inputs = (
@@ -145,6 +165,7 @@ export default function PumpCalc() {
           <CalcReliability r={rel} />
           <CalcWarnings items={ok.warnings} />
           <CalcAssumptions items={[...ok.assumptions.map((a) => <>{a.description}{a.value != null && <> ({a.value})</>}</>), solar && !('error' in solar) ? solar.attribution : '']} />
+          <CalcWorkings w={workings} />
         </>
       )}
     </>

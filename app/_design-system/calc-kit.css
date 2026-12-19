@@ -94,3 +94,17 @@
 .ke-calc-panel a:not([class]):hover { color: var(--ke-ink-strong) }
 /* Keep a focused field clear of the pinned live summary on phones (WCAG 2.4.11). */
 @media (max-width: 999px) { html:has(.ke-calc-summary) { scroll-padding-bottom: calc(var(--ke-bb-h, 0px) + 120px) } }
+
+/* "How this was worked out" (audit §24.2) */
+.ke-calc-workings { gap: 0; font-size: 13.5px; line-height: 1.55; color: var(--ke-dark-text-muted) }
+.ke-calc-workings > summary { cursor: pointer; font-weight: 700; color: var(--ke-ink-strong); min-height: 24px; list-style-position: inside }
+.ke-calc-workings__body { display: grid; gap: 12px; margin-top: 12px }
+.ke-calc-workings h3 { font-family: var(--font-mono); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; color: var(--ke-calc-explain); margin: 0 0 4px }
+.ke-calc-workings ol, .ke-calc-workings ul { margin: 0; padding-left: 18px; display: grid; gap: 3px }
+.ke-calc-workings__group + .ke-calc-workings__group { margin-top: 6px }
+.ke-calc-workings__group > p { margin: 0 0 2px; font-weight: 600; color: var(--ke-dark-text) }
+.ke-calc-workings strong { color: var(--ke-dark-text); font-variant-numeric: tabular-nums }
+.ke-calc-workings__foot { margin: 0; font-size: 12.5px }
+.ke-calc-workings__copy { justify-self: start; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--ke-dark-hairline); background: transparent; color: var(--ke-dark-text); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer }
+.ke-calc-workings__copy:hover { border-color: var(--ke-calc-explain) }
+.ke-calc-workings__status:empty { display: none }

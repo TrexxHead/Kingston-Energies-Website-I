@@ -6,6 +6,9 @@ import { useActiveRecord } from '@/lib/refdata/useRefData'
 import { tariffFromPublic } from '@/lib/refdata/types'
 import { marginalSaving } from '@/lib/energy/engine/tariff'
 import { loadSavedEstimates } from '@/lib/solar/report'
+import { CalcWorkings } from '@/components/calc/CalcKit'
+import { buildWorkings } from '@/lib/energy/workings'
+import type { SourcedInput } from '@/lib/energy/reliability'
 
 const num = (v: string) => (v.trim() === '' ? undefined : Number(v.replace(/,/g, '')))
 const digits = (v: string) => v.replace(/[^\d.,]/g, '')
@@ -59,6 +62,27 @@ export default function ExportCredit() {
     const home = t && u && self > 0 ? marginalSaving(t, u, self, today) : null
     return { self, exported, capped, home: home?.ok ? home.value : null, homeMsg: home && !home.ok ? home.message : null, exportValue: credit != null ? exported * credit : null }
   }, [solar, share, use, credit, record, today])
+
+  // "How this was worked out" (audit §24.2).
+  const ecInputs: SourcedInput[] = [
+    ...(solar.trim() ? [{ label: 'Solar a month', value: `${solar} kWh${solarFrom ? ` (from ${solarFrom})` : ''}`, source: 'entered' as const }] : []),
+    ...(share.trim() ? [{ label: 'Share used at home', value: `${share}%`, source: 'entered' as const }] : []),
+    ...(use.trim() ? [{ label: 'Monthly use', value: `${use} kWh`, source: 'entered' as const }] : []),
+    ...(credit != null ? [{ label: 'Export credit', value: `J$${fmt(credit, 2)} per kWh`, source: creditBasis === 'approved' ? ('reference' as const) : ('entered' as const) }] : []),
+    ...(record && r?.home ? [{ label: 'JPS tariff', value: record.name, source: 'reference' as const }] : []),
+  ]
+  const ecWorkings = buildWorkings({
+    method: [
+      'Used at home = solar a month × the share you use at home, but never more than your home uses in the month.',
+      'Sent to JPS = solar a month − what is used at home.',
+      'Worth at home = the JPS bill at your use minus the bill with that many fewer kWh, on the approved tariff — the top block plus fuel and other per-kWh charges.',
+      'Worth exported = kWh sent to JPS × the export credit.',
+    ],
+    inputs: ecInputs,
+    sources: [
+      record && (r?.home || creditBasis === 'approved') ? { name: record.name, publisher: record.source.title, date: record.source.retrievedAt, url: record.source.url ?? undefined } : null,
+    ],
+  })
 
   return (
     <section style={{ ...card, display: 'grid', gap: 14 }} aria-labelledby="nb-credit" data-testid="nb-credit">
@@ -126,6 +150,7 @@ export default function ExportCredit() {
       {r?.home && credit != null && credit < r.home.perKwh && (
         <p style={{ margin: 0, fontSize: 14 }}>Each kWh you use yourself is worth about {fmt(r.home.perKwh / credit, 1)}× a kWh you export — which is why using or storing your own solar usually pays better than sending it out.</p>
       )}
+      {r && <CalcWorkings w={ecWorkings} testId="nb-workings" />}
     </section>
   )
 }

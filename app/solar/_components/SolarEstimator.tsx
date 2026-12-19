@@ -32,6 +32,9 @@ import { useMyVehicle } from '@/components/garage/useMyVehicle'
 import { encodeSnapshot, saveEstimate, simplifyRing, type SolarSnapshot } from '@/lib/solar/report'
 import { plugsIn, vehicleName } from '@/lib/vehicles/vehicle'
 import { useActiveRecord } from '@/lib/refdata/useRefData'
+import { CalcWorkings } from '@/components/calc/CalcKit'
+import { buildWorkings } from '@/lib/energy/workings'
+import type { SourcedInput } from '@/lib/energy/reliability'
 import { tariffFromPublic } from '@/lib/refdata/types'
 import { drivingEnergy } from '@/lib/energy/engine/ev'
 import { weeklyToYearly } from '@/lib/energy/engine/units'
@@ -554,6 +557,58 @@ export default function SolarEstimator() {
     [hasBatteryPrice, battery, batterySavings, system?.kwp, priceRecord], // eslint-disable-line react-hooks/exhaustive-deps
   )
 
+  // "How this was worked out" (audit §24.2).
+  const workings = (() => {
+    if (!roof || !system) return null
+    const inputs: SourcedInput[] = [
+      {
+        label: 'Roof outline',
+        value: `about ${fmt(roof.areaM2, 0)} m² — ${roof.source === 'map_footprint' ? 'building outline from the map' : roof.source === 'measured' ? 'measured by you' : 'drawn by you'}`,
+        source: roof.source === 'map_footprint' ? 'reference' : 'entered',
+      },
+      { label: 'Roof type', value: ROOF_LABEL[roofType], source: 'entered' },
+      ...faces.map((f, k) => ({
+        label: faces.length > 1 ? `Roof section ${k + 1}` : 'Panel angle',
+        value: `${f.tilt}° facing ${aspectText(f.aspect)}${roofType === 'flat' ? ' (flat-roof racking)' : ''}`,
+        source: roofType === 'flat' || (roof.source !== 'measured' && pitch === String(SOLAR_DEFAULTS.pitchedTiltDeg)) ? ('assumed' as const) : ('entered' as const),
+      })),
+      ...(usablePct.trim() ? [{ label: 'Usable share of the roof', value: `${usablePct}%`, source: 'entered' as const }] : []),
+      { label: 'Panel size', value: `${moduleW} W, ${moduleM2} m²`, source: moduleW === String(SOLAR_DEFAULTS.moduleWatts) && moduleM2 === String(SOLAR_DEFAULTS.moduleAreaM2) ? 'assumed' : 'entered' },
+      { label: 'System losses', value: `${loss}%`, source: lossPct === String(SOLAR_DEFAULTS.systemLossPct) ? 'assumed' : 'entered' },
+      ...(usage.trim() ? [{ label: 'Your use', value: `${usage} kWh a month`, source: 'entered' as const }] : []),
+      ...(addEv && evMonthlyKwh ? [{ label: 'Home EV charging', value: `${evMonthlyKwh} kWh a month (My Garage)`, source: 'entered' as const }] : []),
+      ...(usage.trim() ? [{ label: 'Used in daytime', value: `${daytimePct}%`, source: daytimePct === '40' ? ('assumed' as const) : ('entered' as const) }] : []),
+      ...(tariff && savings?.ok ? [{ label: 'JPS tariff', value: tariff.name, source: 'reference' as const }] : []),
+      ...(cost?.ok && priceRecord ? [{ label: 'Installed price', value: `J$${fmt(priceRecord.data.perKwpLow, 0)}–${fmt(priceRecord.data.perKwpHigh, 0)} per kWp`, source: 'reference' as const }] : []),
+      ...(battery?.ok && battery.value.batteryKwh > 0 ? [{ label: 'Battery', value: `${fmt(battery.value.batteryKwh, 1)} kWh`, source: Number(batteryKwh) > 0 ? ('entered' as const) : ('assumed' as const) }] : []),
+    ]
+    return buildWorkings({
+      method: [
+        utilisation?.ok
+          ? 'Panels = whole panels laid out inside the roof outline, after edge setbacks and anything you marked on the roof.'
+          : 'Panels = roof area × usable share ÷ panel area, rounded down.',
+        recommendation?.ok ? 'With your use entered, the system is sized so a year’s output roughly matches a year’s use — never more than fits on the roof.' : 'Without your use, this is what the roof can hold.',
+        'System size (kWp) = panels × panel watts ÷ 1000.',
+        `Output = system size × what 1 kWp makes a year at this spot and angle (EU PVGIS), after ${loss}% losses${faces.length > 1 ? ', weighted by each section’s area' : ''}. The range is the year-to-year weather spread.`,
+        savings?.ok ? 'Savings = the JPS bill without solar minus the bill with it, at the tariff’s top (marginal) rate. The low figure counts only what you use while the sun is up; the high one counts every solar kWh. Export credits are not counted.' : '',
+        cost?.ok ? 'Price = system size × our approved installed price per kWp (low–high). Payback = price ÷ yearly saving, before loan interest.' : '',
+      ],
+      inputs,
+      sources: [
+        yieldState.attribution ? { name: `Solar data for ${roof.parish ?? 'this location'}`, publisher: yieldState.attribution } : null,
+        roof.source === 'map_footprint' ? { name: 'Roof outline', publisher: '© OpenStreetMap contributors / Overture Maps Foundation' } : null,
+        tariff && savings?.ok && tariffRecord ? { name: tariffRecord.name, publisher: tariffRecord.source.title, date: tariffRecord.effectiveFrom, dateLabel: 'in force from' as const, url: tariffRecord.source.url ?? undefined } : null,
+        cost?.ok && priceRecord ? { name: priceRecord.name, publisher: priceRecord.data.basis, date: priceRecord.source.retrievedAt, dateLabel: 'approved' as const } : null,
+      ],
+      assumptions: [
+        ...(sizing?.ok ? sizing.assumptions : []),
+        ...(production?.ok ? production.assumptions : []),
+        ...(savings?.ok ? savings.assumptions : []),
+        ...(cost?.ok ? cost.assumptions : []),
+      ].map((a) => a.description),
+    })
+  })()
+
   // A portable snapshot of this estimate, for the printable report and “save to My Energy”.
   const snapshot = (): SolarSnapshot | null =>
     roof && system
@@ -988,6 +1043,7 @@ export default function SolarEstimator() {
             )}
           </section>
 
+          {workings && production?.ok && <CalcWorkings w={workings} testId="solar-workings" />}
           <section style={{ ...card, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }} aria-label="Keep this estimate">
             <Btn
               variant="ghost"

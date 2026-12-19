@@ -9,9 +9,10 @@
  */
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Calculator, ChevronUp, CircleCheck, CircleHelp, Info, Lightbulb, ListChecks, SlidersHorizontal, TriangleAlert } from 'lucide-react'
+import { Calculator, ChevronUp, CircleCheck, CircleHelp, ClipboardCopy, Info, Lightbulb, ListChecks, SlidersHorizontal, TriangleAlert } from 'lucide-react'
 import Link from 'next/link'
-import { RELIABILITY_LABEL, type Reliability } from '@/lib/energy/reliability'
+import { RELIABILITY_LABEL, type Reliability, type SourcedInput } from '@/lib/energy/reliability'
+import { readableDate, sourceLine, workingsText, type Workings } from '@/lib/energy/workings'
 
 export function CalcLayout({
   intro,
@@ -197,6 +198,92 @@ export function CalcReliability({ r }: { r: Reliability }) {
           ))}
       </dl>
     </section>
+  )
+}
+
+/**
+ * "How this was worked out" (audit §24.2): method, every figure used and where it came
+ * from, the published sources with their dates, the calculator version and the date.
+ * Collapsed by default so it never crowds the answer.
+ */
+export function CalcWorkings({ w, testId = 'calc-workings' }: { w: Workings; testId?: string }) {
+  const [copied, setCopied] = useState<'' | 'ok' | 'fail'>('')
+  const groups: [string, SourcedInput[]][] = [
+    ['You entered', w.entered],
+    ['From published records', w.reference],
+    ['Assumed (change these to firm it up)', w.assumed],
+  ]
+  const copy = () => {
+    const text = workingsText(w)
+    const done = (ok: boolean) => {
+      setCopied(ok ? 'ok' : 'fail')
+      window.setTimeout(() => setCopied(''), 2500)
+    }
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(() => done(true), () => done(false))
+    else done(false)
+  }
+  return (
+    <details className="ke-calc-panel ke-calc-workings" data-testid={testId}>
+      <summary>How this was worked out</summary>
+      <div className="ke-calc-workings__body">
+        {w.method.length > 0 && (
+          <section aria-label="Method">
+            <h3>Method</h3>
+            <ol>{w.method.map((m, i) => <li key={i}>{m}</li>)}</ol>
+          </section>
+        )}
+        {groups.some(([, v]) => v.length) && (
+          <section aria-label="Figures used">
+            <h3>Figures used</h3>
+            {groups
+              .filter(([, v]) => v.length)
+              .map(([k, v]) => (
+                <div key={k} className="ke-calc-workings__group">
+                  <p>{k}</p>
+                  <ul>
+                    {v.map((i) => (
+                      <li key={i.label}>
+                        {i.label}
+                        {i.value && <>: <strong>{i.value}</strong></>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+          </section>
+        )}
+        {w.sources.length > 0 && (
+          <section aria-label="Sources">
+            <h3>Sources</h3>
+            <ul>
+              {w.sources.map((s) => (
+                <li key={sourceLine(s)}>
+                  {s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a> : s.name}
+                  {s.publisher && <> — {s.publisher}</>}
+                  {s.date && <> — {s.dateLabel ?? 'read'} {readableDate(s.date)}</>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {w.assumptions.length > 0 && (
+          <section aria-label="Assumptions">
+            <h3>Assumptions</h3>
+            <ul>{w.assumptions.map((a) => <li key={a}>{a}</li>)}</ul>
+          </section>
+        )}
+        <p className="ke-calc-workings__foot">
+          Calculator version {w.version}, worked out <time dateTime={w.workedOutOn} suppressHydrationWarning>{readableDate(w.workedOutOn)}</time>.
+          A later version or newer published prices can change the answer.
+        </p>
+        <button type="button" className="ke-calc-workings__copy" onClick={copy}>
+          <ClipboardCopy size={14} aria-hidden /> Copy these workings
+        </button>
+        <span role="status" className="ke-calc-workings__status">
+          {copied === 'ok' ? 'Copied.' : copied === 'fail' ? 'Couldn’t copy — select the text instead.' : ''}
+        </span>
+      </div>
+    </details>
   )
 }
 

@@ -11,6 +11,9 @@ import { DESIGN_DEFAULTS, LOSS_CHAIN, BATTERY_PATH_FACTOR, designSystem, type Sy
 import { estimateSavings } from '@/lib/energy/engine/solar'
 import { installPriceRange } from '@/lib/energy/engine/installPrice'
 import { CALC_ENGINE_VERSION } from '@/lib/energy/engine/version'
+import { CalcWorkings } from '@/components/calc/CalcKit'
+import { buildWorkings } from '@/lib/energy/workings'
+import type { SourcedInput } from '@/lib/energy/reliability'
 import { useActiveRecord } from '@/lib/refdata/useRefData'
 import { tariffFromPublic } from '@/lib/refdata/types'
 import SystemVisual from './SystemVisual'
@@ -171,6 +174,45 @@ export default function SystemDesigner() {
       : null
   useEffect(() => setQuoteOpen(false), [snapshot?.kwp, snapshot?.batteryKwh, snapshot?.inverterKw])
 
+  // "How this was worked out" (audit §24.2). The step-by-step sums are in "How we sized it".
+  const BACKUP_WORD: Record<Backup, string> = { none: 'no battery', essentials: 'essentials overnight', night: 'the whole night', day: 'a full day' }
+  const designInputs: SourcedInput[] = [
+    source === 'equipment' && equipment
+      ? { label: 'Daily use', value: `${fmt(dailyWh / 1000, 1)} kWh a day from “${equipment.name} — ${equipment.scenario}” in My Energy`, source: 'entered' }
+      : { label: 'Monthly use', value: `${billKwh || 0} kWh${billNote ? ` (${billNote.toLowerCase()})` : ''}`, source: 'entered' },
+    { label: 'Used at night', value: `${nightPct}%`, source: nightPct === 50 ? 'assumed' : 'entered' },
+    ...(source === 'equipment' && equipment
+      ? [{ label: 'Running together', value: `${fmt(peakW, 0)} W from your equipment list`, source: 'entered' as const }]
+      : [
+          { label: 'Evening base load', value: `${BASE_EVENING_W} W (lights, fans, TV, Wi-Fi, chargers)`, source: 'assumed' as const },
+          ...PEAK_ITEMS.filter((it) => (counts[it.id] ?? 0) > 0).map((it) => ({ label: it.label, value: `${counts[it.id]} × ${it.watts} W`, source: 'entered' as const })),
+        ]),
+    ...(backup === 'essentials' && !(source === 'equipment' && equipment) ? [{ label: 'Essentials overnight', value: `${fmt(ESSENTIALS_NIGHT_WH, 0)} Wh (fridge, LED lights, fans, Wi-Fi, TV)`, source: 'assumed' as const }] : []),
+    { label: 'Backup wanted', value: offGrid ? 'off-grid' : BACKUP_WORD[backup], source: 'entered' },
+    { label: 'Panel size', value: `${moduleW} W`, source: moduleW === DESIGN_DEFAULTS.moduleWatts ? 'assumed' : 'entered' },
+    { label: 'Peak sun hours', value: `${psh} a day`, source: psh === DESIGN_DEFAULTS.peakSunHours ? 'assumed' : 'entered' },
+    ...(tariff && savings?.ok ? [{ label: 'JPS tariff', value: tariff.name, source: 'reference' as const }] : []),
+    ...(price?.ok && priceRecord ? [{ label: 'Installed price', value: `J$${fmt(priceRecord.data.perKwpLow, 0)}–${fmt(priceRecord.data.perKwpHigh, 0)} per kWp`, source: 'reference' as const }] : []),
+  ]
+  const designWorkings = buildWorkings({
+    method: [
+      'Array, battery, inverter, charge controller and wiring are sized step by step — open “How we sized it” for every sum with your numbers in it.',
+      'The array covers a day’s use after the loss chain (wiring, heat, inverter and, for stored energy, battery round trip).',
+      'Battery = the energy you want stored ÷ the usable depth of discharge. Inverter = what runs together, with headroom, and must start the biggest motor.',
+      savings?.ok ? 'Savings = the JPS bill without solar minus the bill with it, on the approved tariff, counting only the share of your use the system covers. Export credits are not counted.' : '',
+      price?.ok ? 'Price = system size × our approved installed price per kWp (plus the battery per kWh), low–high. A site survey sets the real price.' : '',
+    ],
+    inputs: designInputs,
+    sources: [
+      tariff && savings?.ok && tariffRecord ? { name: tariffRecord.name, publisher: tariffRecord.source.title, date: tariffRecord.effectiveFrom, dateLabel: 'in force from' as const, url: tariffRecord.source.url ?? undefined } : null,
+      price?.ok && priceRecord ? { name: priceRecord.name, publisher: priceRecord.data.basis, date: priceRecord.source.retrievedAt, dateLabel: 'approved' as const } : null,
+    ],
+    assumptions: [
+      ...(design?.ok ? design.assumptions.map((a) => `${a.description}${a.value != null ? `: ${a.value}${a.unit ? ` ${a.unit}` : ''}` : ''}`) : []),
+      ...(savings?.ok ? savings.assumptions.map((a) => a.description) : []),
+      ...(price?.ok ? price.assumptions.map((a) => a.description) : []),
+    ],
+  })
   const priceMid = price?.ok ? Math.round((price.value.total.low + price.value.total.high) / 2) : null
   const financeHref = priceMid ? `/financing?price=${priceMid}${savings?.ok ? `&saving=${Math.round(savings.value.annualDaytime / 12)}` : ''}` : '/financing'
 
@@ -424,24 +466,14 @@ export default function SystemDesigner() {
                     ))}
                   </ul>
                 )}
-                <details>
-                  <summary style={{ ...muted, cursor: 'pointer' }}>Assumptions ({design.assumptions.length})</summary>
-                  <ul style={{ ...muted, fontSize: 13, margin: '6px 0 0', paddingLeft: 18 }}>
-                    {design.assumptions.map((a) => (
-                      <li key={a.id}>
-                        {a.description}
-                        {a.value != null ? `: ${a.value}${a.unit ? ` ${a.unit}` : ''}` : ''}
-                      </li>
-                    ))}
-                  </ul>
-                </details>
                 <p style={{ ...muted, fontSize: 12, margin: 0 }}>
-                  A first design, not a quote: the site survey checks your roof, wiring and main panel, and the chosen equipment’s datasheets set the final string plan and protection. Calculator version {CALC_ENGINE_VERSION}.
+                  A first design, not a quote: the site survey checks your roof, wiring and main panel, and the chosen equipment’s datasheets set the final string plan and protection.
                 </p>
               </div>
             )}
           </section>
         )}
+        {d && design?.ok && <CalcWorkings w={designWorkings} testId="sd-workings" />}
       </div>
     </div>
     {d && <DesignInsights d={d} input={designInput} essentialsNightWh={essentialsWh} peakW={peakW} tariff={tariff} priceRates={priceRecord ? priceRecord.data : null} />}

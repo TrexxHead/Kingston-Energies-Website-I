@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react'
 import { card, label, input, muted, h2, fmt } from '@/app/my-energy/_components/ui'
 import { evCostComparison, type EvCostInput, type EvCostResult } from '@/lib/energy/engine/ev'
 import { ownershipComparison, type OwnedVehicle } from '@/lib/energy/engine/ownership'
+import { CalcWorkings } from '@/components/calc/CalcKit'
+import { buildWorkings } from '@/lib/energy/workings'
 
 /**
  * Distance sensitivity and multi-year ownership (audit §14.6–14.9).
@@ -46,6 +48,23 @@ export default function EvOwnership({ base, result }: { base: EvCostInput; resul
     n(years) ?? 0,
     vehicles.map((v) => ({ id: v.id, label: v.label, energyPerYear: v.energy, ...Object.fromEntries(FIELDS.map(([k]) => [k, n(own[v.id][k] ?? '')])) })),
   )
+
+  const workings = buildWorkings({
+    method: [
+      'Energy over the years = each car’s energy cost a year (from the comparison above) × the number of years. Prices are held at today’s — no inflation is added.',
+      'Running costs = servicing + insurance + tyres a year × years, counting only the items you entered.',
+      'Total = price to buy + energy + running costs − what it is worth when sold.',
+      'The ownership saving compares only the items entered for both cars; the energy saving is shown on its own so the two are never mixed.',
+      'The distance table re-runs the same calculation at half, three quarters, one and a half and twice your distance.',
+    ],
+    inputs: [
+      { label: 'Years', value: years || '0', source: 'entered' },
+      ...vehicles.flatMap((v) =>
+        FIELDS.filter(([k]) => n(own[v.id][k] ?? '') != null).map(([k, l]) => ({ label: `${v.label}: ${l.replace(' (J$)', '').toLowerCase()}`, value: `J$${fmt(n(own[v.id][k] ?? '') ?? 0, 0)}`, source: 'entered' as const })),
+      ),
+    ],
+    assumptions: owned.ok ? owned.assumptions.map((a) => a.description) : [],
+  })
 
   return (
     <>
@@ -164,6 +183,7 @@ export default function EvOwnership({ base, result }: { base: EvCostInput; resul
         ) : (
           <p role="alert" style={muted}>{owned.message}</p>
         )}
+        {owned.ok && <CalcWorkings w={workings} testId="ev-own-workings" />}
       </section>
     </>
   )

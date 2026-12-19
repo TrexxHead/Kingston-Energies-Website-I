@@ -1,6 +1,9 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { CalcWorkings } from '@/components/calc/CalcKit'
+import { buildWorkings } from '@/lib/energy/workings'
+import type { SourcedInput } from '@/lib/energy/reliability'
 import SolarWorth from './SolarWorth'
 import Link from 'next/link'
 import { Plus, Trash2, Download, ChevronDown, Info, Scale } from 'lucide-react'
@@ -150,6 +153,35 @@ export default function FinancingCalculator() {
     if (offer.data.maxTermMonths && termMonths > offer.data.maxTermMonths) flags.push(`${offer.data.lender} advertises terms up to ${Math.round(offer.data.maxTermMonths / 12)} years.`)
     if (offer.data.maxLoan != null && v.borrowed > offer.data.maxLoan) flags.push(`${offer.data.lender} advertises loans up to ${money(offer.data.maxLoan)}.`)
   }
+
+  // "How this was worked out" (audit §24.2).
+  const rateFromOffer = !!offer && num(f.rate) === offer.data.annualRatePct
+  const workingsInputs: SourcedInput[] = [
+    ...(price ? [{ label: 'Price', value: money(price), source: 'entered' as const }] : []),
+    ...(f.deposit.trim() ? [{ label: 'Deposit', value: f.depositMode === 'pct' ? `${f.deposit}% (${money(depositJmd)})` : money(depositJmd), source: 'entered' as const }] : []),
+    ...(f.rate.trim() ? [{ label: 'Interest rate', value: `${f.rate}% a year${rateFromOffer ? ` (${offer!.data.lender}, as advertised)` : ''}`, source: rateFromOffer ? ('reference' as const) : ('entered' as const) }] : []),
+    { label: 'Term', value: `${f.years} years`, source: f.years === '5' ? ('assumed' as const) : ('entered' as const) },
+    ...f.fees.filter((x) => num(x.value)).map((x) => ({ label: x.label, value: `${x.basis === 'percent' ? `${x.value}% of the loan` : `J$${x.value}`} (${x.when})`, source: x.id.startsWith('lender-') ? ('reference' as const) : ('entered' as const) })),
+    ...(num(f.life) ? [{ label: 'Life insurance', value: `${f.life}% a year of the balance`, source: offer?.data.lifeInsurancePctPerYear != null && num(f.life) === offer.data.lifeInsurancePctPerYear ? ('reference' as const) : ('entered' as const) }] : []),
+    ...(num(f.io) ? [{ label: 'Interest-only months', value: f.io, source: 'entered' as const }] : []),
+    ...(num(f.extra) ? [{ label: 'Extra each month', value: `J$${f.extra}`, source: 'entered' as const }] : []),
+    ...(num(f.rise) ? [{ label: 'Rate rise to test', value: `${f.rise} points`, source: f.rise === '2' ? ('assumed' as const) : ('entered' as const) }] : []),
+    ...(num(f.saving) ? [{ label: 'Monthly bill saving', value: `J$${f.saving}`, source: 'entered' as const }] : []),
+    ...(num(f.income) ? [{ label: 'Monthly income', value: `J$${f.income}`, source: 'entered' as const }] : []),
+  ]
+  const workings = buildWorkings({
+    method: [
+      'Borrowed = price − deposit, plus any fees added to the loan.',
+      'Monthly instalment = the standard repayment formula at the annual rate ÷ 12 over the term (after any interest-only months).',
+      'Each month: interest on the balance, the instalment, monthly fees and life insurance on the balance; yearly fees in months 1, 13, 25…',
+      'Cost of credit = all interest + all fees + insurance. True yearly rate = the monthly rate at which everything you pay equals the cash you actually received, × 12.',
+      num(f.rise) ? 'The rate-rise line re-runs the same loan with the rate higher by the points shown.' : '',
+      num(f.saving) ? 'Net monthly cost = what leaves your account − your monthly bill saving. Break-even = the month your savings add up to everything paid so far, deposit included.' : '',
+    ],
+    inputs: workingsInputs,
+    sources: [offer && { name: `${offer.data.lender} — ${offer.name}`, publisher: offer.source.title, date: offer.source.retrievedAt, url: offer.source.url ?? undefined }],
+    assumptions: result.ok ? result.assumptions.map((a) => a.description) : [],
+  })
 
   function saveOption() {
     if (!v) return
@@ -537,6 +569,7 @@ export default function FinancingCalculator() {
           <li>Kingston Energies isn’t a lender and doesn’t arrange loans; lenders listed here are for comparison only. Your inputs stay in this browser.</li>
         </ul>
       )}
+      {result.ok && <CalcWorkings w={workings} />}
     </div>
   )
 }

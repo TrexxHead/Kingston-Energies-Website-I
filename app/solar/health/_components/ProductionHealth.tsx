@@ -10,6 +10,9 @@ import { systemHealth, type DailyReading, type HealthVerdict } from '@/lib/energ
 import { splitCsv, readProduction, parseDate, type CsvTable } from '@/lib/solar/productionCsv'
 import { toReadings, type ProductionReading } from '@/lib/solar/productionReading'
 import type { SpecificYield } from '@/lib/energy/engine/solar'
+import { aspectText } from '@/lib/energy/engine/solar'
+import { CalcWorkings } from '@/components/calc/CalcKit'
+import { buildWorkings } from '@/lib/energy/workings'
 
 /**
  * Health from daily production (audit §12): import the inverter app's CSV,
@@ -119,6 +122,30 @@ export default function ProductionHealth() {
         : null,
     [readings, typical.y, kwp, age, zeroExport, batteryFull, excluded], // eslint-disable-line react-hooks/exhaustive-deps
   )
+
+  // "How this was worked out" (audit §24.2).
+  const usedDays = readings.filter((r) => !excluded.includes(r.date)).length
+  const healthWorkings = buildWorkings({
+    method: [
+      'Expected each day = system size × the typical kWh per kWp for that month at your parish and angle (EU PVGIS) ÷ days in the month, less panel ageing.',
+      'Each 7, 30 and 90-day window gets an expected range from PVGIS’s year-to-year spread, wider for shorter windows because one week’s weather varies more than a season’s.',
+      'Days with almost no output are set aside as downtime (outage, inverter off, missing data), not counted as low output.',
+      'Performance ratio = kWh made ÷ (kWp × sunlight on the panels); about 0.75–0.85 is normal.',
+      zeroExport && batteryFull ? 'With zero export and a battery that is often full, the inverter holds the panels back — that is treated as curtailment, not a fault.' : '',
+      'Fewer than 7 usable days never produce a diagnosis.',
+    ],
+    inputs: [
+      ...(kwp.trim() ? [{ label: 'System size', value: `${kwp} kWp`, source: 'entered' as const }] : []),
+      ...(parish ? [{ label: 'Parish', value: PARISHES.find((p) => p.id === parish)?.name ?? parish, source: 'entered' as const }] : []),
+      { label: 'Panel angle', value: `${tilt}° facing ${aspectText(aspect)}`, source: tilt === '15' && aspect === 0 ? ('assumed' as const) : ('entered' as const) },
+      ...(age.trim() ? [{ label: 'System age', value: `${age} years`, source: 'entered' as const }] : []),
+      { label: 'Daily readings', value: `${usedDays} day${usedDays === 1 ? '' : 's'} (${source === 'csv' ? 'from your export file' : source === 'shot' ? 'read from your screenshot, checked by you' : 'typed by you'})${excluded.length ? `, ${excluded.length} left out by you` : ''}`, source: 'entered' as const },
+      ...(zeroExport ? [{ label: 'Zero export', value: 'yes', source: 'entered' as const }] : []),
+      ...(batteryFull ? [{ label: 'Battery often full', value: 'yes', source: 'entered' as const }] : []),
+    ],
+    sources: [typical.attribution ? { name: 'Typical output for your parish', publisher: typical.attribution } : null],
+    assumptions: result?.ok ? result.assumptions.map((a) => a.description) : [],
+  })
 
   async function readShot(f: File) {
     if (f.size > 3_000_000) return setShot({ state: 'error', msg: 'That image is over 3 MB — crop it to the chart.' })
@@ -381,14 +408,7 @@ export default function ProductionHealth() {
                 </Link>
               )}
             </p>
-            <details>
-              <summary style={{ cursor: 'pointer', fontSize: 13 }}>How this is worked out</summary>
-              <ul style={{ margin: '6px 0 0', paddingLeft: 18, fontSize: 12.5, display: 'grid', gap: 3 }}>
-                {result!.ok && result!.assumptions.map((a) => <li key={a.id}>{a.description}</li>)}
-                <li>Performance ratio = kWh made ÷ (kWp × sunlight on the panels); about 0.75–0.85 is normal.</li>
-                {typical.attribution && <li>Sun data: {typical.attribution}.</li>}
-              </ul>
-            </details>
+            <CalcWorkings w={healthWorkings} testId="ph-workings" />
           </div>
         </section>
       ) : null}

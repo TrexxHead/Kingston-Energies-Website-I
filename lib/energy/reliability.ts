@@ -14,6 +14,8 @@ export type InputSource = 'entered' | 'reference' | 'assumed'
 export interface SourcedInput {
   label: string
   source: InputSource
+  /** The figure as shown to the visitor, e.g. "300 km" — used by "How this was worked out". */
+  value?: string
 }
 
 export type ReliabilityLevel = 'solid' | 'estimate' | 'rough'

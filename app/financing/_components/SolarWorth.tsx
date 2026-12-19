@@ -4,6 +4,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { Download, Printer } from 'lucide-react'
 import { label, input, muted, fmt } from '@/app/my-energy/_components/ui'
 import { solarInvestment, INVESTMENT_DEFAULTS, type InvestmentMetrics } from '@/lib/energy/engine/finance'
+import { CalcWorkings } from '@/components/calc/CalcKit'
+import { buildWorkings } from '@/lib/energy/workings'
+import type { SourcedInput } from '@/lib/energy/reliability'
 
 /**
  * Is solar worth it — cash or financed? (audit §13.1, §13.2b–f)
@@ -63,6 +66,30 @@ export default function SolarWorth({ price, saving, loan }: { price: number; sav
   const sens = useMemo(() => SENSITIVITY.map((pc) => ({ pc, r: solarInvestment({ ...base, priceChangePctPerYear: pc }) })), [JSON.stringify(base)]) // eslint-disable-line react-hooks/exhaustive-deps
   const billNow = n(w.billNow)
   const billAfter = billNow != null && saving != null ? Math.max(0, billNow - saving) : null
+
+  const worthInputs: SourcedInput[] = [
+    { label: 'System price', value: money(price), source: 'entered' },
+    ...(saving != null ? [{ label: 'Bill saving a month', value: money(saving), source: 'entered' as const }] : []),
+    { label: 'Years', value: w.years || String(INVESTMENT_DEFAULTS.years), source: (w.years || String(INVESTMENT_DEFAULTS.years)) === String(INVESTMENT_DEFAULTS.years) ? 'assumed' : 'entered' },
+    { label: 'Electricity price change', value: `${w.priceChange || 0}% a year`, source: (w.priceChange || '0') === '0' ? 'assumed' : 'entered' },
+    { label: 'Panel output loss', value: `${INVESTMENT_DEFAULTS.degradationPctPerYear}% a year`, source: 'assumed' },
+    ...(n(w.discount) != null ? [{ label: 'Discount rate', value: `${w.discount}% a year`, source: 'entered' as const }] : []),
+    ...(n(w.maintenance) ? [{ label: 'Maintenance', value: `J$${w.maintenance} a year`, source: 'entered' as const }] : []),
+    ...(base.batteryReplacement ? [{ label: 'Battery replacement', value: `J$${w.batteryCost} in year ${w.batteryYear}`, source: 'entered' as const }] : []),
+    ...(loan ? [{ label: 'Loan', value: `from the loan above (${money(loan.instalmentMonthly)} a month)`, source: 'entered' as const }] : []),
+  ]
+  const workings = buildWorkings({
+    method: [
+      'Each year’s bill saving = monthly saving × 12, grown by the electricity price change and reduced by the panels’ yearly output loss.',
+      'Costs: cash = the price on day one; finance = the loan’s upfront cash and monthly payments. Maintenance and a battery replacement only as you entered them.',
+      'Better off by = all bill savings − all costs. Pays for itself = the first year savings add up to the costs so far.',
+      'In today’s money: each year’s figure is divided by (1 + discount rate) for every year in the future (net present value and discounted payback).',
+      'Rate of return (IRR) = the yearly rate at which savings and costs balance out.',
+      'The price-change table re-runs the same comparison at −2%, 0%, +3% and +6% a year.',
+    ],
+    inputs: worthInputs,
+    assumptions: r.ok ? r.assumptions.map((a) => a.description) : [],
+  })
 
   const field = (id: string, text: string, k: keyof WorthForm, hint?: string) => (
     <div>
@@ -243,6 +270,7 @@ export default function SolarWorth({ price, saving, loan }: { price: number; sav
             ))}
             <li>An estimate to plan with — not a lender’s offer. Only the lender’s written terms are final.</li>
           </ul>
+          <CalcWorkings w={workings} testId="sw-workings" />
         </>
       ) : (
         <p role="alert" style={muted}>{r.message}</p>

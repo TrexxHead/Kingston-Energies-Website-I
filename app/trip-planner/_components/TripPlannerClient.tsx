@@ -6,6 +6,9 @@ import Link from 'next/link'
 import { card, label, input, muted, h2, Btn, fmt } from '@/app/my-energy/_components/ui'
 import MapSearch from '@/app/energy-map/_components/maps/MapSearch'
 import { tripPlan, type RoutePoint } from '@/lib/energy/engine/trip'
+import { CalcWorkings } from '@/components/calc/CalcKit'
+import { buildWorkings } from '@/lib/energy/workings'
+import type { SourcedInput } from '@/lib/energy/reliability'
 import { stationSlug } from '@/lib/map/stationSlug'
 import type { SearchHit } from '@/lib/map/search'
 import { useMyVehicle, VehicleChip } from '@/components/garage/useMyVehicle'
@@ -83,6 +86,27 @@ export default function TripPlannerClient() {
         : null,
     [route, car, points],
   )
+  // "How this was worked out" (audit §24.2).
+  const tripInputs: SourcedInput[] = [
+    ...(from && to ? [{ label: 'Route', value: `${from.name} to ${to.name}${route ? ` — ${Math.round(route.distanceKm)} km by road` : ''}`, source: 'entered' as const }] : []),
+    ...(car.kwh100 ? [{ label: 'Energy use', value: `${car.kwh100} kWh per 100 km`, source: 'entered' as const }] : []),
+    ...(car.battery ? [{ label: 'Battery', value: `${car.battery} kWh`, source: 'entered' as const }] : []),
+    { label: 'Charge at the start', value: `${car.start || 0}%`, source: car.start === '90' ? 'assumed' : 'entered' },
+    { label: 'Reserve to keep', value: `${car.reserve || 0}%`, source: car.reserve === '15' ? 'assumed' : 'entered' },
+    ...(car.mass ? [{ label: 'Car weight', value: `${car.mass} kg`, source: 'entered' as const }] : []),
+    ...(canFilter && onlyFits ? [{ label: 'Chargers', value: 'only those with a plug that fits your car', source: 'entered' as const }] : []),
+  ]
+  const tripWorkings = buildWorkings({
+    method: [
+      'Energy per km = your kWh per 100 km ÷ 100 (a flat-road figure).',
+      num(car.mass) ? 'Hills: climbing adds weight × gravity × height gained ÷ drivetrain efficiency; going down gives part of it back through regenerative braking.' : 'Hills are left out because the car’s weight wasn’t given.',
+      'Walking the route from your starting charge: where the battery would drop below your reserve, a stop is added at the last charger passed, charging to 80% (100% only if 80% can’t reach the next charger).',
+      'Only chargers close to the route are used. If none can bridge a gap, the plan says where it runs short.',
+    ],
+    inputs: tripInputs,
+    sources: [route ? { name: 'Road route and distance', publisher: 'OpenStreetMap data via an OSRM routing server' } : null, route ? { name: 'Charger locations', publisher: 'Kingston Energies charging map' } : null],
+    assumptions: result?.ok ? result.assumptions.map((a) => a.description) : [],
+  })
   const set = (k: keyof typeof car) => (e: { target: { value: string } }) => setCar({ ...car, [k]: digits(e.target.value) })
   const chargerById = new Map(route?.chargers.map((c) => [c.id, c]) ?? [])
 
@@ -161,6 +185,7 @@ export default function TripPlannerClient() {
                 {result.warnings.map((w) => <li key={w}>{w}</li>)}
                 <li>Check each charger’s status and connector before you rely on it — many have no live status feed.</li>
               </ul>
+              <CalcWorkings w={tripWorkings} />
             </>
           )}
         </section>

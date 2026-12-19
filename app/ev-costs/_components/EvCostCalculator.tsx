@@ -11,8 +11,9 @@ import { EveningWhy } from '@/components/energy/ChargePrice'
 import { periodText } from '@/lib/refdata/chargingPrice'
 import { useMyVehicle, VehicleChip } from '@/components/garage/useMyVehicle'
 import Link from 'next/link'
-import { CalcLayout, CalcInputs, CalcAdvanced, CalcResult, CalcMeaning, CalcReliability, CalcWarnings, CalcAssumptions, CalcNextSteps, CalcActions } from '@/components/calc/CalcKit'
+import { CalcLayout, CalcInputs, CalcAdvanced, CalcResult, CalcMeaning, CalcReliability, CalcWarnings, CalcAssumptions, CalcWorkings, CalcNextSteps, CalcActions } from '@/components/calc/CalcKit'
 import { reliability, type SourcedInput } from '@/lib/energy/reliability'
+import { buildWorkings } from '@/lib/energy/workings'
 
 /**
  * EV vs petrol energy-cost calculator (roadmap P3). Prices come from
@@ -114,21 +115,57 @@ export default function EvCostCalculator() {
   // Where each input came from, for "How reliable is this?" (audit §23.4).
   const fromGarage = !!vehicle
   const sourced: SourcedInput[] = [
-    { label: 'Kilometres a week', source: kmPerWeek === '300' && !(fromGarage && vehicle?.kmPerWeek) ? 'assumed' : 'entered' },
-    ...(lPer100.trim() ? [{ label: 'Petrol car fuel use', source: 'entered' as const }] : []),
-    ...(ownPetrol.trim() ? [{ label: 'Petrol price', source: 'entered' as const }] : selectedGrade ? [{ label: 'Petrol price', source: 'reference' as const }] : []),
-    ...(kwhPer100.trim() ? [{ label: 'EV energy use', source: 'entered' as const }] : []),
-    { label: 'Share charged at home', source: homePct === '80' && !(fromGarage && vehicle?.homeCharging === 'none') ? 'assumed' : 'entered' },
+    { label: 'Kilometres a week', value: `${fmt(num(kmPerWeek) ?? 0, 0)} km`, source: kmPerWeek === '300' && !(fromGarage && vehicle?.kmPerWeek) ? 'assumed' : 'entered' },
+    ...(lPer100.trim() ? [{ label: 'Petrol car fuel use', value: `${lPer100} L per 100 km`, source: 'entered' as const }] : []),
+    ...(ownPetrol.trim()
+      ? [{ label: 'Petrol price', value: `J$${ownPetrol} a litre`, source: 'entered' as const }]
+      : selectedGrade
+        ? [{ label: 'Petrol price', value: `J$${fmt(selectedGrade.pricePerLitre, 2)} a litre (${selectedGrade.grade})`, source: 'reference' as const }]
+        : []),
+    ...(kwhPer100.trim() ? [{ label: 'EV energy use', value: `${kwhPer100} kWh per 100 km`, source: 'entered' as const }] : []),
+    { label: 'Share charged at home', value: `${fmt(homeShare, 0)}%`, source: homePct === '80' && !(fromGarage && vehicle?.homeCharging === 'none') ? 'assumed' : 'entered' },
     ...(homeShare > 0
       ? household.trim() && tariff
-        ? [{ label: 'Home use', source: 'entered' as const }, { label: 'JPS tariff', source: 'reference' as const }]
+        ? [
+            { label: 'Home use', value: `${household} kWh a month`, source: 'entered' as const },
+            { label: 'JPS tariff', value: tariff.name, source: 'reference' as const },
+          ]
         : homePrice.trim()
-          ? [{ label: 'Home price per kWh', source: 'entered' as const }]
+          ? [{ label: 'Home price per kWh', value: `J$${homePrice}`, source: 'entered' as const }]
           : []
       : []),
-    ...(homeShare < 100 ? (ownPublic.trim() ? [{ label: 'Public charging price', source: 'entered' as const }] : timeChoice ? [{ label: 'Public charging price', source: 'reference' as const }] : []) : []),
+    ...(homeShare < 100
+      ? ownPublic.trim()
+        ? [{ label: 'Public charging price', value: `J$${ownPublic} per kWh`, source: 'entered' as const }]
+        : timeChoice && op
+          ? [{ label: 'Public charging price', value: `J$${fmt(timeChoice.price, 2)} per kWh (${op.data.operator}, ${timeChoice.label.toLowerCase()})`, source: 'reference' as const }]
+          : []
+      : []),
+    ...(num(solarPct) ? [{ label: 'Home charging from solar surplus', value: `${solarPct}%`, source: 'entered' as const }] : []),
   ]
   const rel = reliability(sourced, result.ok ? result.warnings.length : 0)
+  const workings = buildWorkings({
+    method: [
+      'Yearly distance = kilometres a week × 52.18 (a year is 365.25 days).',
+      'Petrol a year = yearly km ÷ 100 × litres per 100 km × the petrol price.',
+      'EV energy = yearly km ÷ 100 × kWh per 100 km, split between home and public charging, plus the energy lost while charging.',
+      homeShare > 0
+        ? household.trim() && tariff
+          ? 'Home charging = what the JPS bill would be with the car’s charging added, minus the bill without it, using the tariff in force today.'
+          : 'Home charging = home kWh × your price per kWh.'
+        : '',
+      num(solarPct) ? 'The share charged from midday solar surplus is valued at what that surplus would otherwise earn, not the grid price.' : '',
+      homeShare < 100 ? 'Public charging = public kWh × the public price per kWh. Session and idle fees are listed separately, not added.' : '',
+      'Yearly saving = petrol a year − EV energy a year.',
+    ],
+    inputs: sourced,
+    sources: [
+      !ownPetrol.trim() && selectedGrade && fuel && { name: fuel.name, publisher: fuel.source.title, date: fuel.source.retrievedAt, url: fuel.source.url ?? undefined },
+      homeShare > 0 && !!household.trim() && tariffRec && { name: tariffRec.name, publisher: tariffRec.source.title, date: tariffRec.effectiveFrom, dateLabel: 'in force from' as const, url: tariffRec.source.url ?? undefined },
+      homeShare < 100 && !ownPublic.trim() && op && { name: `${op.data.operator} charging prices`, publisher: op.source.title, date: op.source.retrievedAt, url: op.source.url ?? undefined },
+    ],
+    assumptions: result.ok ? result.assumptions.map((a) => a.description) : [],
+  })
 
   const inputs = (
     <>
@@ -269,6 +306,7 @@ export default function EvCostCalculator() {
         ]}
       />
       <CalcAssumptions items={result.assumptions.map((a) => a.description)} />
+      <CalcWorkings w={workings} />
     </>
   )
 

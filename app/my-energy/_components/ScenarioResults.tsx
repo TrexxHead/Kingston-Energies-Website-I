@@ -2,10 +2,11 @@
 
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
-import { ChevronDown } from 'lucide-react'
 import { evaluateScenario, type Range, type ScenarioTotals } from '@/lib/energy/engine'
 import { scenarioDevices, type ProfileProperty, type ProfileScenario } from '@/lib/energy/profileSchema'
 import { card, muted, h2, Btn, BasisChip, StatusTag, fmt, type StatusWord } from './ui'
+import { CalcWorkings } from '@/components/calc/CalcKit'
+import { buildWorkings } from '@/lib/energy/workings'
 
 interface MatchCheck {
   rule: string
@@ -65,6 +66,25 @@ export default function ScenarioResults({ property, scenario, signedIn }: { prop
   // Energy the target needs at the outlet — before reserve and inverter losses.
   const target = scenario.targetHours
   const neededKwh = target && t.averageWatts.base > 0 ? { low: (t.averageWatts.low * target) / 1000, base: (t.averageWatts.base * target) / 1000, high: (t.averageWatts.high * target) / 1000 } : null
+
+  // "How this was worked out" (audit §24.2). Evidence words match the chips on each device.
+  const BASIS_WORD: Record<string, string> = { measured: 'measured', manufacturer: 'from the label or manual', customer_entered: 'your estimate', assumed: 'assumed' }
+  const workings = buildWorkings({
+    method: [
+      'Steady loads: watts × hours a day ÷ 1,000. Cycling loads (fridges, freezers): running watts × 24 h × share of time running. Air conditioners use electrical input watts, never BTU/h.',
+      'Each figure is a range that widens with weaker evidence: measured ±5%, label or manual ±15%, your estimate ±25%, assumed ±40%.',
+      'Daily energy = the devices added up. Average power = daily energy ÷ 24 h.',
+      'Running together = the watts of everything you marked as on at the same time. Start-up peak = that plus the largest motor start-up surge.',
+      target ? `Energy for ${target} hours = average power × ${target} h, at the outlet — before any reserve or inverter losses.` : '',
+    ],
+    inputs: t.devices.map((d) => ({
+      label: d.name,
+      value: `${d.kwhPerDay ? `${r(d.kwhPerDay, 2)} kWh a day` : 'not counted yet'}${d.basis ? ` (${BASIS_WORD[d.basis] ?? d.basis})` : ''}`,
+      source: d.basis === 'assumed' ? ('assumed' as const) : ('entered' as const),
+    })),
+    assumptions: result.assumptions.map((a) => `${a.description}${a.value != null ? ` (${a.value})` : ''}`),
+    version: server?.engineVersion,
+  })
 
   async function checkProducts(save: boolean) {
     setBusy(true)
@@ -147,21 +167,7 @@ export default function ScenarioResults({ property, scenario, signedIn }: { prop
             </ul>
           )}
 
-          <details>
-            <summary style={{ cursor: 'pointer', color: 'var(--ke-accent-text)', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              How was this calculated? <ChevronDown size={14} aria-hidden />
-            </summary>
-            <ul style={{ ...muted, marginTop: 10, paddingLeft: 18 }}>
-              <li>Steady loads: watts × hours ÷ 1,000. Cycling loads: running watts × 24 h × share of time running. Air conditioners use electrical input, never BTU/h.</li>
-              {result.assumptions.map((a) => (
-                <li key={a.id}>
-                  {a.description}
-                  {a.value != null ? ` (${a.value})` : ''}
-                </li>
-              ))}
-              <li>Ranges widen with weaker evidence: measured ±5%, label/manual ±15%, your estimate ±25%, assumed ±40%.</li>
-            </ul>
-          </details>
+          {hasDevices && <CalcWorkings w={workings} testId="scenario-workings" />}
 
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
             <Btn onClick={() => checkProducts(false)} disabled={busy || !target}>

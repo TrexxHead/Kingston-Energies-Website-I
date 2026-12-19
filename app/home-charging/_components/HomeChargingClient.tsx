@@ -11,6 +11,9 @@ import { tariffFromPublic } from '@/lib/refdata/types'
 import { useMyVehicle, VehicleChip } from '@/components/garage/useMyVehicle'
 import { plugsIn, vehicleName } from '@/lib/vehicles/vehicle'
 import { PARISHES } from '@/lib/map/parishes'
+import { CalcWorkings } from '@/components/calc/CalcKit'
+import { buildWorkings } from '@/lib/energy/workings'
+import type { SourcedInput } from '@/lib/energy/reliability'
 
 const num = (v: string) => (v.trim() === '' ? undefined : Number(v.replace(/,/g, '')))
 const digits = (v: string) => v.replace(/[^\d.,]/g, '')
@@ -57,6 +60,35 @@ export default function HomeChargingClient() {
   const [chosen, setChosen] = useState<string | null>(null)
   const rec = result.ok ? result.value.recommended : null
   const picked = result.ok ? (result.value.options.find((o) => o.id === (chosen ?? rec)) ?? null) : null
+
+  const effDefault = String(Math.round(EV_DEFAULTS.homeChargingEfficiency * 100))
+  const shown: [keyof typeof f, string, string, boolean?][] = [
+    ['km', 'Kilometres a week', `${f.km} km`],
+    ['kwh100', 'Energy use', `${f.kwh100} kWh per 100 km`],
+    ['battery', 'Battery size', `${f.battery} kWh`],
+    ['acKw', 'Car’s AC charging limit', `${f.acKw} kW`],
+    ['window', 'Hours parked at home', `${f.window} h`, f.window === '10'],
+    ['eff', 'Charging efficiency', `${f.eff}%`, f.eff === effDefault],
+    ['household', 'Home use now', `${f.household} kWh a month`],
+    ['price', 'Your price per kWh', `J$${f.price}`],
+    ['otherKw', 'Other appliances while charging', `${f.otherKw} kW`],
+  ]
+  const sourced: SourcedInput[] = [
+    ...shown.filter(([k]) => f[k].trim() !== '' && (k !== 'household' || tariff) && (k !== 'price' || !tariff)).map(([, l, v, pre]) => ({ label: l, value: v, source: pre ? ('assumed' as const) : ('entered' as const) })),
+    ...(tariff && f.household.trim() ? [{ label: 'JPS tariff', value: tariff.name, source: 'reference' as const }] : []),
+  ]
+  const workings = buildWorkings({
+    method: [
+      'Car energy a day = kilometres a week × 52.18 ÷ 365.25 ÷ 100 × kWh per 100 km.',
+      'Energy from the wall = car energy ÷ charging efficiency — that is what the meter counts.',
+      'Hours a night for each option = wall kWh a day ÷ the charging rate, where the rate is the lower of the charger’s and your car’s AC limit.',
+      '“Enough for you” = the hours fit inside the time the car is parked at home.',
+      tariff ? 'What it adds = the JPS bill with the charging added minus the bill without it, on the tariff in force today.' : 'What it adds = wall kWh × your price per kWh.',
+    ],
+    inputs: sourced,
+    sources: [tariff && f.household.trim() && tariffRec ? { name: tariffRec.name, publisher: tariffRec.source.title, date: tariffRec.effectiveFrom, dateLabel: 'in force from' as const, url: tariffRec.source.url ?? undefined } : null],
+    assumptions: [...(energy.ok ? energy.assumptions.map((a) => a.description) : []), ...(result.ok ? result.assumptions.map((a) => a.description) : [])],
+  })
 
   return (
     <div style={{ display: 'grid', gap: 20 }}>
@@ -147,6 +179,7 @@ export default function HomeChargingClient() {
                 ))}
                 <li>{result.warnings[0]}</li>
               </ul>
+              <CalcWorkings w={workings} />
             </>
           )}
         </section>

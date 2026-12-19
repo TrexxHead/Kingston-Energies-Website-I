@@ -108,12 +108,12 @@ export default async function HubPage() {
           <div style={hubCard}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: need ? 6 : 16 }}>
               <h3 style={{ ...hubH3, margin: 0 }}>Recommended for you</h3>
-              <span style={{ ...hubEyebrow, color: 'var(--ke-green-700)' }}>{need ? customerNeedLabel(need) : 'Smart picks'}</span>
+              <span style={{ ...hubEyebrow, color: 'var(--color-primary-strong)' }}>{need ? customerNeedLabel(need) : 'Smart picks'}</span>
             </div>
             {need && (
               <p style={{ fontSize: 12.5, color: 'var(--color-text-muted)', margin: '0 0 14px' }}>
                 {NEED_PITCH[need]}{' '}
-                <Link href="/hub/profile" style={{ color: 'var(--ke-green-700)', textDecoration: 'underline' }}>
+                <Link href="/hub/profile" style={{ color: 'var(--color-primary-strong)', textDecoration: 'underline' }}>
                   Change
                 </Link>
               </p>
@@ -145,7 +145,7 @@ export default async function HubPage() {
                       padding: '7px 16px',
                       borderRadius: 999,
                       border: '1.5px solid var(--ke-green-500)',
-                      color: 'var(--ke-green-700)',
+                      color: 'var(--color-primary-strong)',
                       textDecoration: 'none',
                       whiteSpace: 'nowrap',
                     }}
@@ -170,7 +170,7 @@ export default async function HubPage() {
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.1em' }}>{active.orderNo}</span>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--ke-green-700)' }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--color-primary-strong)' }}>
                     <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--ke-green-500)' }} />
                     {activeMeta.label.toUpperCase()}
                   </span>
@@ -193,7 +193,7 @@ export default async function HubPage() {
                     height: 44,
                     borderRadius: 999,
                     background: 'var(--color-primary)',
-                    color: '#fff',
+                    color: 'var(--color-primary-contrast)',
                     fontFamily: 'var(--font-display)',
                     fontWeight: 600,
                     fontSize: 14,
@@ -209,7 +209,7 @@ export default async function HubPage() {
                 <p style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: '0 0 16px' }}>
                   Your next order&apos;s delivery progress will show here.
                 </p>
-                <Link href="/shop" style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.14em', color: 'var(--ke-green-700)' }}>
+                <Link href="/shop" style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.14em', color: 'var(--color-primary-strong)' }}>
                   BROWSE SHOP →
                 </Link>
               </div>

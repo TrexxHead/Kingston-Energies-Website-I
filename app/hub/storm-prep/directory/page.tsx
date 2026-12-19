@@ -45,11 +45,11 @@ export default function DirectoryPage() {
                     </p>
                     <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
                       {entry.phone && (
-                        <a href={`tel:${entry.phone}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: 'var(--ke-green-700)', textDecoration: 'none' }}>
+                        <a href={`tel:${entry.phone}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: 'var(--color-primary-strong)', textDecoration: 'none' }}>
                           <Phone size={13} /> {entry.phone}
                         </a>
                       )}
-                      <a href={entry.url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--ke-green-600)', textDecoration: 'none' }}>
+                      <a href={entry.url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--color-primary)', textDecoration: 'none' }}>
                         Visit site <ExternalLink size={12} />
                       </a>
                     </div>

@@ -15,7 +15,7 @@ export default function Story() {
         style={{
           position: 'absolute',
           inset: 0,
-          background: 'linear-gradient(90deg,rgba(13,23,20,.92) 8%,rgba(13,23,20,.45) 55%,rgba(13,23,20,.25) 100%)',
+          background: 'linear-gradient(90deg,rgb(var(--ke-bg-rgb) / .92) 8%,rgb(var(--ke-bg-rgb) / .45) 55%,rgb(var(--ke-bg-rgb) / .25) 100%)',
         }}
       />
       <div
@@ -30,7 +30,7 @@ export default function Story() {
         }}
       >
         <Reveal style={{ maxWidth: 560 }}>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-green-400)' }}>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-accent-text)' }}>
             EST. KINGSTON&nbsp;·&nbsp;JAMAICA
           </div>
           <h2
@@ -40,7 +40,7 @@ export default function Story() {
               fontSize: 'clamp(32px,5.5vw,56px)',
               lineHeight: 1.04,
               letterSpacing: '-.02em',
-              color: '#fff',
+              color: 'var(--ke-ink-strong)',
               margin: '20px 0 0',
             }}
           >
@@ -48,7 +48,7 @@ export default function Story() {
             <br />
             Built for everywhere.
           </h2>
-          <p style={{ fontSize: 17, lineHeight: 1.65, color: 'rgba(234,242,236,.78)', margin: '22px 0 0' }}>
+          <p style={{ fontSize: 17, lineHeight: 1.65, color: 'rgb(var(--ke-text-rgb) / .78)', margin: '22px 0 0' }}>
             We started hand to hand, at markets and pop-ups, keeping real people charged. Every product we make
             still answers to that standard.
           </p>

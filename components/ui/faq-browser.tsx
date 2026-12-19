@@ -62,7 +62,7 @@ function ViewButton({ active, onClick, icon, children }: { active: boolean; onCl
         borderRadius: 999,
         border: `1.5px solid ${active ? 'var(--ke-green-400)' : 'var(--ke-dark-hairline)'}`,
         background: active ? 'rgba(147,201,63,.14)' : 'transparent',
-        color: active ? 'var(--ke-green-400)' : 'rgba(234,242,236,.55)',
+        color: active ? 'var(--ke-accent-text)' : 'rgb(var(--ke-text-rgb) / max(.55, var(--ke-text-min-a)))',
         fontFamily: 'var(--font-display)',
         fontWeight: 600,
         fontSize: 12.5,

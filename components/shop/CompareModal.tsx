@@ -9,15 +9,9 @@ import { useToast } from '@/components/cart/ToastContext'
 import { analytics } from '@/lib/analytics'
 import { Button } from './ui'
 import ProductBenchmarkDetail from './ProductBenchmarkDetail'
+import { COMPARE_ROWS, compareSummary } from '@/lib/shop/compare'
 
-const ROWS: { label: string; render: (p: Product) => string }[] = [
-  { label: 'Price', render: (p) => fmt(p.price) },
-  { label: 'Capacity', render: (p) => p.cap ?? 'N/A' },
-  { label: 'Ports', render: (p) => p.ports ?? 'N/A' },
-  { label: 'Speed', render: (p) => p.speed ?? 'N/A' },
-  { label: 'Best for', render: (p) => p.best ?? 'N/A' },
-  { label: 'Warranty', render: (p) => p.warranty ?? 'N/A' },
-]
+const ROWS = COMPARE_ROWS
 
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
@@ -201,7 +195,7 @@ export default function CompareModal({ onClose }: { onClose: () => void }) {
                     <button
                       type="button"
                       onClick={() => { setFocusedId(p.id); setView('detail') }}
-                      style={{ display: 'block', marginTop: 4, background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 11, fontWeight: 600, color: 'var(--ke-green-700,#15803d)' }}
+                      style={{ display: 'block', marginTop: 4, background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 11, fontWeight: 600, color: 'var(--color-primary-strong)' }}
                     >
                       View benchmark
                     </button>
@@ -212,7 +206,7 @@ export default function CompareModal({ onClose }: { onClose: () => void }) {
             <tbody>
               {ROWS.map((row) => (
                 <tr key={row.label}>
-                  <th scope="row" style={labelCell}>{row.label}</th>
+                  <th scope="row" style={labelCell} title={row.note}>{row.label}{row.note ? ' *' : ''}</th>
                   {powerbanks.map((p) => (
                     <td key={p.id} style={valueCell}>{row.render(p)}</td>
                   ))}
@@ -239,6 +233,16 @@ export default function CompareModal({ onClose }: { onClose: () => void }) {
               </tr>
             </tbody>
           </table>
+          <div data-testid="compare-summary" style={{ marginTop: 18, padding: '14px 16px', borderRadius: 14, background: 'var(--color-primary-soft)', fontSize: 14, lineHeight: 1.55 }}>
+            <strong style={{ fontFamily: 'var(--font-display)' }}>In plain terms</strong>
+            <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
+              {compareSummary(powerbanks).map((l) => <li key={l}>{l}</li>)}
+            </ul>
+            <p style={{ margin: '8px 0 0', fontSize: 12.5, color: 'var(--color-text-muted)' }}>
+              * {ROWS.filter((r) => r.note).map((r) => r.note).join(' ')} Real results vary with the phone, cable and temperature.{' '}
+              Not sure which suits you? <Link href="/find-my-power" onClick={onClose} style={{ color: 'var(--color-primary-strong)', textDecoration: 'underline' }}>Answer a few questions</Link>.
+            </p>
+          </div>
         </div>
         )}
       </div>

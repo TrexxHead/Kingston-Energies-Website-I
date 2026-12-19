@@ -1,5 +1,6 @@
 'use client'
 
+import { categoryMismatch } from '@/lib/productKind'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Plus, Search, Trash2, Pencil, Archive, ArchiveRestore, Eye, Image as ImageIcon, PackagePlus } from 'lucide-react'
 import { CATALOG } from '@/lib/catalog'
@@ -432,7 +433,13 @@ export default function InventorySection() {
           const status = statusFor(p.stock, p.threshold)
           return (
             <div key={p.id} style={{ display: 'grid', gridTemplateColumns: GRID_COLS, gap: 10, padding: '11px 18px', borderTop: '1px solid var(--color-border)', alignItems: 'center' }}>
-              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 13 }}>{p.name}</span>
+              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 13 }}>
+                {p.name}
+                {(() => {
+                  const warn = categoryMismatch({ name: p.name, cat: (p.category ?? catalogCategoryFor(p.name, p.catalogId) ?? '').toLowerCase() })
+                  return warn ? <span style={{ display: 'block', fontWeight: 500, fontSize: 11.5, color: 'var(--ke-sun-500)' }} title="Fix the category so shop filters and homepage prices are right">⚠ {warn}</span> : null
+                })()}
+              </span>
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--color-text-muted)' }}>{p.sku ?? 'N/A'}</span>
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--color-text-subtle)' }}>{p.barcode ?? 'N/A'}</span>
               <span style={{ fontSize: 13 }}>{fmt(p.price)}</span>
@@ -543,7 +550,7 @@ export default function InventorySection() {
             const m = marginPct(eff, form.cost ? Number(form.cost) : null)
             return m != null ? (
               <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
-                Profit margin: <strong style={{ color: m >= 0 ? 'var(--ke-green-700)' : 'var(--color-danger)' }}>{m}%</strong>
+                Profit margin: <strong style={{ color: m >= 0 ? 'var(--color-primary-strong)' : 'var(--color-danger)' }}>{m}%</strong>
                 {' '}({fmt(Math.round(eff - Number(form.cost)))} per unit)
               </div>
             ) : null
@@ -563,7 +570,7 @@ export default function InventorySection() {
               display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4,
               padding: '18px 12px', marginBottom: 8, borderRadius: 12, cursor: 'pointer', textAlign: 'center',
               border: `1.5px dashed ${dragOver ? 'var(--ke-green-500)' : 'var(--color-border)'}`,
-              background: dragOver ? 'var(--ke-green-50,#eef7ee)' : 'var(--ke-gray-50,#fafafa)',
+              background: dragOver ? 'var(--color-primary-soft)' : 'var(--ke-gray-50,#fafafa)',
               transition: 'background .15s ease, border-color .15s ease',
             }}
           >
@@ -665,7 +672,7 @@ export default function InventorySection() {
                   display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px',
                   border: `1.5px solid ${adjustType === opt.id ? 'var(--color-primary)' : 'var(--color-border)'}`,
                   borderRadius: 10, cursor: 'pointer',
-                  background: adjustType === opt.id ? 'var(--color-primary-soft)' : '#fff',
+                  background: adjustType === opt.id ? 'var(--color-primary-soft)' : 'var(--color-surface)',
                 }}
               >
                 <input type="radio" name="adjustType" checked={adjustType === opt.id} onChange={() => setAdjustType(opt.id)} />

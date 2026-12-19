@@ -52,7 +52,7 @@ export default function SignupPage() {
         footer={
           <>
             Already confirmed?{' '}
-            <Link href="/login" style={{ color: 'var(--ke-green-400)' }}>
+            <Link href="/login" style={{ color: 'var(--ke-accent-text)' }}>
               Sign in
             </Link>
           </>
@@ -74,7 +74,7 @@ export default function SignupPage() {
       footer={
         <>
           Already have an account?{' '}
-          <Link href="/login" style={{ color: 'var(--ke-green-400)' }}>
+          <Link href="/login" style={{ color: 'var(--ke-accent-text)' }}>
             Sign in
           </Link>
         </>

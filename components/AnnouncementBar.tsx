@@ -108,7 +108,7 @@ export default function AnnouncementBar() {
         type="button"
         onClick={dismiss}
         aria-label="Dismiss announcement"
-        style={{ position: 'absolute', right: 8, top: 0, bottom: 0, background: 'none', border: 'none', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', opacity: 0.85 }}
+        style={{ position: 'absolute', right: 8, top: 0, bottom: 0, background: 'none', border: 'none', color: 'var(--ke-ink-strong)', cursor: 'pointer', display: 'flex', alignItems: 'center', opacity: 0.85 }}
       >
         <X size={15} />
       </button>

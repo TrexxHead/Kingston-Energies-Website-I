@@ -118,9 +118,9 @@ export default function ProfileNavigationMenu({
   }, [shortcutKey])
 
   const panelTransition = reduceMotion ? { duration: 0.15 } : SPRING
-  const triggerBorder = tone === 'light' ? 'rgba(13,23,20,.14)' : 'rgba(255,255,255,.14)'
-  const triggerBg = tone === 'light' ? (open ? 'rgba(13,23,20,.08)' : 'rgba(13,23,20,.04)') : open ? 'rgba(255,255,255,.1)' : 'rgba(255,255,255,.05)'
-  const triggerText = tone === 'light' ? 'var(--color-text, #0d1714)' : '#fff'
+  const triggerBorder = tone === 'light' ? 'rgb(var(--ke-bg-rgb) / .14)' : 'rgb(var(--ke-fg-rgb) / .14)'
+  const triggerBg = tone === 'light' ? (open ? 'rgb(var(--ke-bg-rgb) / .08)' : 'rgb(var(--ke-bg-rgb) / .04)') : open ? 'rgb(var(--ke-fg-rgb) / .1)' : 'rgb(var(--ke-fg-rgb) / .05)'
+  const triggerText = tone === 'light' ? 'var(--color-text, var(--ke-dark-bg))' : '#fff'
 
   return (
     <div ref={rootRef} className={className} style={{ position: 'relative', display: 'inline-flex' }}>
@@ -186,7 +186,7 @@ export default function ProfileNavigationMenu({
               background: 'rgba(20,31,27,.92)',
               backdropFilter: 'blur(18px)',
               WebkitBackdropFilter: 'blur(18px)',
-              border: '1px solid rgba(255,255,255,.1)',
+              border: '1px solid rgb(var(--ke-fg-rgb) / .1)',
               borderRadius: 18,
               boxShadow: '0 24px 56px rgba(0,0,0,.45)',
               overflow: 'hidden',
@@ -206,7 +206,7 @@ export default function ProfileNavigationMenu({
                     fontFamily: 'var(--font-display)',
                     fontWeight: 700,
                     fontSize: 13.5,
-                    color: '#fff',
+                    color: 'var(--ke-ink-strong)',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
@@ -218,7 +218,7 @@ export default function ProfileNavigationMenu({
                   style={{
                     display: 'block',
                     fontSize: 11,
-                    color: 'rgba(255,255,255,.5)',
+                    color: 'rgb(var(--ke-fg-rgb) / max(.5, var(--ke-text-min-a)))',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
@@ -233,8 +233,8 @@ export default function ProfileNavigationMenu({
                     flex: 'none',
                     fontFamily: 'var(--font-mono)',
                     fontSize: 10.5,
-                    color: 'rgba(255,255,255,.4)',
-                    border: '1px solid rgba(255,255,255,.14)',
+                    color: 'rgb(var(--ke-fg-rgb) / max(.4, var(--ke-text-min-a)))',
+                    border: '1px solid rgb(var(--ke-fg-rgb) / .14)',
                     borderRadius: 6,
                     padding: '2px 6px',
                   }}
@@ -244,7 +244,7 @@ export default function ProfileNavigationMenu({
               )}
             </div>
 
-            <div style={{ borderTop: '1px solid rgba(255,255,255,.08)', padding: '6px 8px 8px', maxHeight: 'min(60dvh, 30rem)', overflowY: 'auto', overscrollBehavior: 'contain' }}>
+            <div style={{ borderTop: '1px solid rgb(var(--ke-fg-rgb) / .08)', padding: '6px 8px 8px', maxHeight: 'min(60dvh, 30rem)', overflowY: 'auto', overscrollBehavior: 'contain' }}>
               {sections.map((section, i) => (
                 <nav key={section.label ?? i} aria-label={section.label ?? 'Profile navigation'} style={{ padding: '4px 0' }}>
                   {section.label && (
@@ -254,7 +254,7 @@ export default function ProfileNavigationMenu({
                         fontSize: 10,
                         letterSpacing: '.18em',
                         textTransform: 'uppercase',
-                        color: 'rgba(255,255,255,.35)',
+                        color: 'rgb(var(--ke-fg-rgb) / max(.35, var(--ke-text-min-a)))',
                         padding: '2px 6px 6px',
                       }}
                     >
@@ -282,19 +282,19 @@ export default function ProfileNavigationMenu({
                               fontWeight: 600,
                               fontSize: 13,
                               textDecoration: 'none',
-                              color: active ? '#fff' : 'rgba(255,255,255,.78)',
+                              color: active ? 'var(--ke-ink-strong)' : 'rgb(var(--ke-fg-rgb) / .78)',
                               background: active ? 'rgba(147,201,63,.18)' : 'transparent',
                             }}
                           >
                             {item.icon && (
-                              <span style={{ flex: 'none', display: 'flex', color: active ? 'var(--ke-green-400,#93c93f)' : 'rgba(255,255,255,.5)' }} aria-hidden="true">
+                              <span style={{ flex: 'none', display: 'flex', color: active ? 'var(--ke-accent-text)' : 'rgb(var(--ke-fg-rgb) / max(.5, var(--ke-text-min-a)))' }} aria-hidden="true">
                                 {item.icon}
                               </span>
                             )}
                             <span style={{ flex: 1, minWidth: 0 }}>
                               {item.label}
                               {item.description && (
-                                <span style={{ display: 'block', fontSize: 10.5, fontWeight: 500, color: 'rgba(255,255,255,.4)' }}>{item.description}</span>
+                                <span style={{ display: 'block', fontSize: 10.5, fontWeight: 500, color: 'rgb(var(--ke-fg-rgb) / max(.4, var(--ke-text-min-a)))' }}>{item.description}</span>
                               )}
                             </span>
                           </Link>
@@ -305,7 +305,7 @@ export default function ProfileNavigationMenu({
                 </nav>
               ))}
 
-              {footer && <div style={{ borderTop: '1px solid rgba(255,255,255,.08)', marginTop: 4, paddingTop: 6 }}>{footer}</div>}
+              {footer && <div style={{ borderTop: '1px solid rgb(var(--ke-fg-rgb) / .08)', marginTop: 4, paddingTop: 6 }}>{footer}</div>}
             </div>
           </motion.div>
         )}

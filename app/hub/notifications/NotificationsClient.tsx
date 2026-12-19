@@ -101,14 +101,14 @@ export default function NotificationsClient() {
           type="button"
           onClick={markAllRead}
           disabled={unread === 0}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 14px', borderRadius: 999, border: '1px solid var(--color-border)', background: '#fff', fontSize: 12.5, fontWeight: 600, fontFamily: 'var(--font-display)', cursor: unread === 0 ? 'default' : 'pointer', opacity: unread === 0 ? 0.5 : 1, color: 'var(--color-text)' }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 14px', borderRadius: 999, border: '1px solid var(--color-border)', background: 'var(--color-surface)', fontSize: 12.5, fontWeight: 600, fontFamily: 'var(--font-display)', cursor: unread === 0 ? 'default' : 'pointer', opacity: unread === 0 ? 0.5 : 1, color: 'var(--color-text)' }}
         >
           <CheckCheck size={14} /> Mark all read
         </button>
         <button
           type="button"
           onClick={() => setShowArchived((v) => !v)}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 14px', borderRadius: 999, border: '1px solid var(--color-border)', background: showArchived ? 'var(--ke-green-50,#eef7ee)' : '#fff', fontSize: 12.5, fontWeight: 600, fontFamily: 'var(--font-display)', cursor: 'pointer', color: 'var(--color-text)' }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 14px', borderRadius: 999, border: '1px solid var(--color-border)', background: showArchived ? 'var(--color-primary-soft)' : 'var(--color-surface)', fontSize: 12.5, fontWeight: 600, fontFamily: 'var(--font-display)', cursor: 'pointer', color: 'var(--color-text)' }}
         >
           <Archive size={14} /> {showArchived ? 'Archived' : 'Inbox'}
         </button>
@@ -126,7 +126,7 @@ export default function NotificationsClient() {
       {loading ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {[0, 1, 2].map((i) => (
-            <div key={i} style={{ display: 'flex', gap: 13, padding: 16, borderRadius: 14, background: '#fff', border: '1px solid var(--color-border)' }}>
+            <div key={i} style={{ display: 'flex', gap: 13, padding: 16, borderRadius: 14, background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>
               <Skeleton width={36} height={36} radius={10} />
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
                 <Skeleton width="40%" height={13} />
@@ -136,8 +136,8 @@ export default function NotificationsClient() {
           ))}
         </div>
       ) : filtered.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '48px 24px', background: '#fff', border: '1px solid var(--color-border)', borderRadius: 16 }}>
-          <Bell size={26} style={{ color: 'var(--ke-green-600)', margin: '0 auto 12px' }} />
+        <div style={{ textAlign: 'center', padding: '48px 24px', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 16 }}>
+          <Bell size={26} style={{ color: 'var(--color-primary)', margin: '0 auto 12px' }} />
           <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 16 }}>
             {showArchived ? 'Nothing archived' : query || filter !== 'ALL' ? 'No matching notifications' : 'You’re all caught up'}
           </div>
@@ -155,7 +155,7 @@ export default function NotificationsClient() {
                 key={n.id}
                 style={{
                   display: 'flex', gap: 13, padding: 16, borderRadius: 14,
-                  background: !n.read && !n.archived ? 'var(--ke-green-50,#eef7ee)' : '#fff',
+                  background: !n.read && !n.archived ? 'var(--color-primary-soft)' : 'var(--color-surface)',
                   border: `1px solid ${!n.read && !n.archived ? 'rgba(45,138,90,.3)' : 'var(--color-border)'}`,
                 }}
               >
@@ -171,7 +171,7 @@ export default function NotificationsClient() {
                   {n.body && <p style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: '4px 0 0', lineHeight: 1.45 }}>{n.body}</p>}
                   <div style={{ display: 'flex', gap: 14, marginTop: 10, alignItems: 'center' }}>
                     {n.href && (
-                      <Link href={n.href} onClick={() => !n.read && patch(n.id, { read: true })} style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, color: 'var(--ke-green-700)' }}>
+                      <Link href={n.href} onClick={() => !n.read && patch(n.id, { read: true })} style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, color: 'var(--color-primary-strong)' }}>
                         View →
                       </Link>
                     )}
@@ -208,8 +208,8 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       style={{
         padding: '6px 13px', borderRadius: 999, fontSize: 12.5, fontWeight: 600, fontFamily: 'var(--font-display)', cursor: 'pointer',
         border: `1px solid ${active ? 'var(--color-primary)' : 'var(--color-border)'}`,
-        background: active ? 'var(--color-primary)' : '#fff',
-        color: active ? '#fff' : 'var(--color-text)',
+        background: active ? 'var(--color-primary)' : 'var(--color-surface)',
+        color: active ? 'var(--color-primary-contrast)' : 'var(--color-text)',
       }}
     >
       {children}

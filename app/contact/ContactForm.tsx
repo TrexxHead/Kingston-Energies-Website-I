@@ -1,5 +1,6 @@
 'use client'
 
+import { serviceLabel } from '@/lib/serviceStatus'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowRight, Check, Plus, Minus, ChevronDown, ChevronUp } from 'lucide-react'
@@ -13,7 +14,7 @@ import { CATALOG, CATEGORY_PILLS, fmt } from '@/lib/catalog'
 
 const breadcrumbs = buildBreadcrumbs([{ name: 'Home', path: '/' }, { name: 'Contact' }])
 
-const SHOPPING_FOR = ['Myself', 'My business', 'A bulk order', 'Solar (early access)']
+const SHOPPING_FOR = ['Myself', 'My business', 'A bulk order', `Solar (${serviceLabel('solar_install').toLowerCase()})`]
 const INTERESTS = ['Power banks', 'Chargers & cables', 'Accessories', 'Solar: join the waitlist']
 const TIMEFRAMES = ['This week', 'This month', 'Just browsing']
 const STEP_LABELS = ['Step 1 of 3: What you need', 'Step 2 of 3: Where & when', 'Step 3 of 3: Your details']
@@ -98,13 +99,13 @@ export default function ContactForm() {
       <main style={{ paddingTop: 64 }} className="ke-screen">
         <section style={{ maxWidth: 640, margin: '0 auto', padding: '64px 32px 100px' }}>
           <div style={{ textAlign: 'center' }}>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-green-400)' }}>GET&nbsp;IN&nbsp;TOUCH</div>
-            <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(34px,5vw,48px)', letterSpacing: '-.025em', color: '#fff', margin: '16px 0 0' }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-accent-text)' }}>GET&nbsp;IN&nbsp;TOUCH</div>
+            <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(34px,5vw,48px)', letterSpacing: '-.025em', color: 'var(--ke-ink-strong)', margin: '16px 0 0' }}>
               {done ? "You're all set." : "Let's power you up."}
             </h1>
           </div>
 
-          <div style={{ background: '#fff', border: '1px solid var(--color-border)', borderRadius: 24, boxShadow: 'var(--shadow-xl)', padding: 32, marginTop: 32, color: 'var(--color-text)' }}>
+          <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 24, boxShadow: 'var(--shadow-xl)', padding: 32, marginTop: 32, color: 'var(--color-text)' }}>
             {!done && (
               <div style={{ marginBottom: 26 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, color: 'var(--color-text-muted)', marginBottom: 8 }}>
@@ -139,14 +140,14 @@ export default function ContactForm() {
                     onClick={() => setShowProducts((v) => !v)}
                     style={{
                       width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '12px 14px',
-                      background: showProducts ? 'var(--ke-gray-100)' : '#fff', border: 'none', cursor: 'pointer', textAlign: 'left',
+                      background: showProducts ? 'var(--color-surface-sunk)' : 'var(--color-surface)', border: 'none', cursor: 'pointer', textAlign: 'left',
                     }}
                   >
                     <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 13, flex: 1, color: 'var(--color-text)' }}>
                       Add specific products to your quote (optional)
                     </span>
                     {quoteItems.length > 0 && (
-                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--ke-green-700)' }}>
+                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--color-primary-strong)' }}>
                         {quoteItems.reduce((s, i) => s + i.qty, 0)} item{quoteItems.reduce((s, i) => s + i.qty, 0) === 1 ? '' : 's'} · {fmt(quoteTotal)}
                       </span>
                     )}
@@ -167,8 +168,8 @@ export default function ContactForm() {
                             style={{
                               padding: '6px 12px', borderRadius: 999, fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12, cursor: 'pointer',
                               border: productCat === c.id ? '1.5px solid var(--ke-green-500)' : '1.5px solid var(--color-border)',
-                              background: productCat === c.id ? 'var(--ke-green-50)' : '#fff',
-                              color: productCat === c.id ? 'var(--ke-green-700)' : 'var(--color-text-muted)',
+                              background: productCat === c.id ? 'var(--color-primary-soft)' : 'var(--color-surface)',
+                              color: productCat === c.id ? 'var(--color-primary-strong)' : 'var(--color-text-muted)',
                             }}
                           >
                             {c.label}
@@ -226,18 +227,18 @@ export default function ContactForm() {
 
             {done && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 20, alignItems: 'center', textAlign: 'center', padding: '8px 0' }}>
-                <span style={{ width: 64, height: 64, borderRadius: 20, background: 'var(--ke-green-50)', color: 'var(--ke-green-600)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <span style={{ width: 64, height: 64, borderRadius: 20, background: 'var(--color-primary-soft)', color: 'var(--color-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Check size={28} />
                 </span>
-                <div style={{ background: 'var(--color-success-soft)', color: 'var(--ke-green-700)', borderRadius: 12, padding: '14px 16px', width: '100%' }}>
+                <div style={{ background: 'var(--color-success-soft)', color: 'var(--color-primary-strong)', borderRadius: 12, padding: '14px 16px', width: '100%' }}>
                   <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15 }}>Request received</div>
                   <div style={{ fontSize: 13.5, marginTop: 4 }}>A real person from Kingston will reach out within one working day.</div>
                 </div>
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.18em', color: 'var(--color-text-muted)' }}>
-                  OR&nbsp;CALL&nbsp;NOW:&nbsp;<a href="tel:+18763389958" style={{ color: 'var(--ke-green-600)' }}>876-338-9958</a>
+                  OR&nbsp;CALL&nbsp;NOW:&nbsp;<a href="tel:+18763389958" style={{ color: 'var(--color-primary)' }}>876-338-9958</a>
                 </div>
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.18em', color: 'var(--color-text-muted)' }}>
-                  OR&nbsp;EMAIL:&nbsp;<a href="mailto:kingstonenergygroup@outlook.com" style={{ color: 'var(--ke-green-600)' }}>kingstonenergygroup@outlook.com</a>
+                  OR&nbsp;EMAIL:&nbsp;<a href="mailto:kingstonenergygroup@outlook.com" style={{ color: 'var(--color-primary)' }}>kingstonenergygroup@outlook.com</a>
                 </div>
               </div>
             )}
@@ -273,7 +274,7 @@ const qtyBtn: import('react').CSSProperties = {
   height: 22,
   borderRadius: '50%',
   border: '1px solid var(--color-border)',
-  background: '#fff',
+  background: 'var(--color-surface)',
   cursor: 'pointer',
   display: 'flex',
   alignItems: 'center',

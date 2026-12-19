@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
@@ -69,7 +70,7 @@ export default function ProductCard({
   return (
     <div
       style={{
-        background: '#fff',
+        background: 'var(--color-surface)',
         border: '1px solid var(--color-border)',
         borderRadius: 20,
         overflow: 'hidden',
@@ -93,7 +94,9 @@ export default function ProductCard({
         e.currentTarget.style.boxShadow = 'var(--shadow-sm)'
       }}
     >
-      <div role="button" tabIndex={0} onClick={viewDetails} onKeyDown={(e) => { if (e.key === 'Enter') viewDetails() }} aria-label={`View ${product.name}`} style={{ position: 'relative', width: '100%', aspectRatio: '1', background: '#eef3ee', cursor: 'pointer' }}>
+      {/* Clicking the photo opens the product for mouse users; keyboard and screen-reader users get the name link and View button,
+          so the photo isn't a second control wrapped around the wishlist button (audit §23.5a, nested-interactive). */}
+      <div onClick={viewDetails} style={{ position: 'relative', width: '100%', aspectRatio: '1', background: '#eef3ee', cursor: 'pointer' }}>
         <ProductImage src={product.image} alt={product.name} cat={product.cat} sizes="(max-width: 900px) 100vw, 33vw" iconSize={44} />
         {/* Wishlist heart */}
         <button
@@ -116,7 +119,7 @@ export default function ProductCard({
             justifyContent: 'center',
             cursor: 'pointer',
             boxShadow: '0 2px 8px rgba(0,0,0,.12)',
-            color: saved ? 'var(--ke-green-700)' : 'var(--color-text-muted)',
+            color: saved ? 'var(--color-primary-strong)' : 'var(--color-text-muted)',
           }}
         >
           <Heart size={16} fill={saved ? 'currentColor' : 'none'} />
@@ -129,7 +132,7 @@ export default function ProductCard({
       </div>
       <div style={{ padding: 20 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-          <div role="button" tabIndex={0} onClick={viewDetails} onKeyDown={(e) => { if (e.key === 'Enter') viewDetails() }} style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 18, color: 'var(--color-text)', cursor: 'pointer' }}>{product.name}</div>
+          <Link href={`/product/${product.id}`} className="ke-pc-name" style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 18, color: 'var(--color-text)', textDecoration: 'none' }}>{product.name}</Link>
           {product.badge && <Badge tone={product.badgeTone}>{product.badge}</Badge>}
         </div>
         <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.16em', color: 'var(--color-text-muted)', marginTop: 8 }}>

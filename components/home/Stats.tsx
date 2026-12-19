@@ -1,15 +1,15 @@
 import Reveal from '../../app/_design-system/Reveal'
 
 const STATS = [
-  { value: '14', suffix: '-day', gradient: 'var(--gradient-brand)', color: 'var(--ke-green-600)', label: 'RETURN WINDOW' },
-  { value: 'J$10K', suffix: '', gradient: 'var(--gradient-brand)', color: 'var(--ke-green-600)', label: 'FREE DELIVERY OVER' },
-  { value: '2', suffix: '×', gradient: 'var(--gradient-sun)', color: '#f7941e', label: 'FASTER CHARGING' },
-  { value: '12', suffix: 'mo', gradient: 'var(--gradient-brand)', color: 'var(--ke-green-600)', label: 'MANUFACTURER WARRANTY' },
+  { value: '14', suffix: '-day', gradient: 'var(--gradient-brand)', color: 'var(--color-primary)', label: 'RETURN WINDOW' },
+  { value: 'J$10K', suffix: '', gradient: 'var(--gradient-brand)', color: 'var(--color-primary)', label: 'FREE DELIVERY OVER' },
+  { value: '2', suffix: '×', gradient: 'var(--gradient-sun)', color: 'var(--ke-tone-orange)', label: 'FASTER CHARGING' },
+  { value: '12', suffix: 'mo', gradient: 'var(--gradient-brand)', color: 'var(--color-primary)', label: 'MANUFACTURER WARRANTY' },
 ]
 
 export default function Stats() {
   return (
-    <section style={{ background: '#fbfdfb', color: 'var(--color-text)', padding: '96px 0' }}>
+    <section style={{ background: 'var(--color-page)', color: 'var(--color-text)', padding: '96px 0' }}>
       <Reveal
         className="kp-4col"
         style={{ maxWidth: 1140, margin: '0 auto', padding: '0 32px', display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 32 }}

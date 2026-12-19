@@ -186,13 +186,13 @@ function ConfirmInner() {
           {deliveryLine}
         </p>
         {pointsEarned !== null && pointsEarned > 0 && (
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--ke-green-50)', borderRadius: 999, padding: '8px 16px', marginTop: 18, fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.18em', color: 'var(--ke-green-700)' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--color-primary-soft)', borderRadius: 999, padding: '8px 16px', marginTop: 18, fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.18em', color: 'var(--color-primary-strong)' }}>
             <Sparkles size={13} />
             +{pointsEarned}&nbsp;POINTS&nbsp;EARNED
           </div>
         )}
         {paidByCard && (
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--ke-green-50)', color: 'var(--ke-green-700)', borderRadius: 999, padding: '8px 16px', marginTop: 14, fontSize: 13, fontWeight: 600 }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--color-primary-soft)', color: 'var(--color-primary-strong)', borderRadius: 999, padding: '8px 16px', marginTop: 14, fontSize: 13, fontWeight: 600 }}>
             <BadgeCheck size={15} /> Card payment received, thank you!
           </div>
         )}

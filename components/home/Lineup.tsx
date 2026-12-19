@@ -63,10 +63,10 @@ export default function Lineup({ minPrices, powerbanksImage, stationsImage }: Li
         <Reveal
           style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap' }}
         >
-          <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(32px,5vw,56px)', letterSpacing: '-.025em', color: '#fff', margin: 0 }}>
+          <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(32px,5vw,56px)', letterSpacing: '-.025em', color: 'var(--ke-ink-strong)', margin: 0 }}>
             The lineup.
           </h2>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.26em', color: 'rgba(234,242,236,.4)' }}>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.26em', color: 'rgb(var(--ke-text-rgb) / max(.4, var(--ke-text-min-a)))' }}>
             EVERYTHING TO KEEP YOU POWERED
           </span>
         </Reveal>
@@ -78,7 +78,7 @@ export default function Lineup({ minPrices, powerbanksImage, stationsImage }: Li
                 href={card.href}
                 style={{
                   display: 'block',
-                  border: '1px solid rgba(255,255,255,.09)',
+                  border: '1px solid rgb(var(--ke-fg-rgb) / .09)',
                   borderRadius: 22,
                   overflow: 'hidden',
                   background: 'var(--ke-dark-card)',
@@ -90,7 +90,7 @@ export default function Lineup({ minPrices, powerbanksImage, stationsImage }: Li
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.transform = 'none'
-                  e.currentTarget.style.borderColor = 'rgba(255,255,255,.09)'
+                  e.currentTarget.style.borderColor = 'rgb(var(--ke-fg-rgb) / .09)'
                 }}
               >
                 <div style={{ position: 'relative', width: '100%', height: 230, background: '#16241f' }}>
@@ -104,20 +104,20 @@ export default function Lineup({ minPrices, powerbanksImage, stationsImage }: Li
                     />
                   ) : (
                     <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                      <Zap size={28} color="rgba(255,255,255,.25)" />
+                      <Zap size={28} color="rgb(var(--ke-fg-rgb) / .25)" />
                     </div>
                   )}
                 </div>
                 <div style={{ padding: 24 }}>
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.3em', color: 'var(--ke-green-400)' }}>
+                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.3em', color: 'var(--ke-accent-text)' }}>
                     {card.n}
                   </div>
-                  <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 22, color: '#fff', marginTop: 10 }}>
+                  <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 22, color: 'var(--ke-ink-strong)', marginTop: 10 }}>
                     {card.title}
                   </div>
-                  <div style={{ fontSize: 14.5, lineHeight: 1.6, color: 'rgba(234,242,236,.6)', marginTop: 8 }}>{card.desc}</div>
+                  <div style={{ fontSize: 14.5, lineHeight: 1.6, color: 'rgb(var(--ke-text-rgb) / max(.6, var(--ke-text-min-a)))', marginTop: 8 }}>{card.desc}</div>
                   {minPrices[card.group] != null && (
-                    <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.18em', color: 'rgba(234,242,236,.5)', marginTop: 16 }}>
+                    <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.18em', color: 'rgb(var(--ke-text-rgb) / max(.5, var(--ke-text-min-a)))', marginTop: 16 }}>
                       FROM {fmt(minPrices[card.group] as number)}
                     </div>
                   )}

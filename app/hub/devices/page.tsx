@@ -112,7 +112,7 @@ export default function DevicesPage() {
                 borderRadius: 12,
                 border: 'none',
                 background: 'var(--color-primary)',
-                color: '#fff',
+                color: 'var(--color-primary-contrast)',
                 fontFamily: 'var(--font-display)',
                 fontWeight: 600,
                 fontSize: 14,
@@ -124,7 +124,7 @@ export default function DevicesPage() {
             </button>
           </form>
           {message && (
-            <p style={{ margin: '12px 0 0', fontSize: 13, fontWeight: 600, color: message.kind === 'ok' ? 'var(--ke-green-700)' : 'var(--ke-sun-500, #b45309)' }}>
+            <p style={{ margin: '12px 0 0', fontSize: 13, fontWeight: 600, color: message.kind === 'ok' ? 'var(--color-primary-strong)' : 'var(--ke-sun-500, #b45309)' }}>
               {message.text}
             </p>
           )}
@@ -158,8 +158,8 @@ export default function DevicesPage() {
                         letterSpacing: '.06em',
                         padding: '3px 9px',
                         borderRadius: 999,
-                        background: 'var(--ke-green-50)',
-                        color: 'var(--ke-green-700)',
+                        background: 'var(--color-primary-soft)',
+                        color: 'var(--color-primary-strong)',
                       }}
                     >
                       <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'currentColor' }} />
@@ -208,7 +208,7 @@ export default function DevicesPage() {
                     height: 42,
                     borderRadius: 999,
                     border: '1.5px solid var(--ke-green-500)',
-                    color: 'var(--ke-green-700)',
+                    color: 'var(--color-primary-strong)',
                     fontFamily: 'var(--font-display)',
                     fontWeight: 600,
                     fontSize: 13.5,

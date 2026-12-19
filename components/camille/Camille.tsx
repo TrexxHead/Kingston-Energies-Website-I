@@ -25,7 +25,7 @@ function renderWithLinks(text: string, onNavigate: () => void): ReactNode[] {
           key={i}
           href={part}
           onClick={onNavigate}
-          style={{ color: 'var(--ke-green-400)', textDecoration: 'underline', fontWeight: 600 }}
+          style={{ color: 'var(--ke-accent-text)', textDecoration: 'underline', fontWeight: 600 }}
         >
           {part}
         </Link>
@@ -46,6 +46,21 @@ export default function Camille() {
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight
   }, [messages, open])
+
+  // On phones, step out of the way while the visitor types into a form on the
+  // page, so the launcher never covers an input or its result (audit KE-020).
+  const [typing, setTyping] = useState(false)
+  useEffect(() => {
+    const isField = (t: EventTarget | null) => t instanceof HTMLElement && t.matches('input, textarea, select, [contenteditable=true]') && !t.closest('[data-jordyn]')
+    const onIn = (e: FocusEvent) => setTyping(isField(e.target) && window.innerWidth < 768)
+    const onOut = () => setTyping(false)
+    document.addEventListener('focusin', onIn)
+    document.addEventListener('focusout', onOut)
+    return () => {
+      document.removeEventListener('focusin', onIn)
+      document.removeEventListener('focusout', onOut)
+    }
+  }, [])
 
   // Camille is a customer-site assistant; keep it out of the admin console and the Hub app.
   if (pathname.startsWith('/admin') || pathname.startsWith('/hub')) return null
@@ -106,25 +121,28 @@ export default function Camille() {
   }
 
   return (
-    <div className="ke-root" style={{ fontFamily: 'var(--font-body)' }}>
+    <div className="ke-root ke-no-print" data-jordyn style={{ fontFamily: 'var(--font-body)' }}>
+      <style>{`@media (max-width:767px){:root{--ke-cb-size:50px;--ke-cb-gap:14px}}`}</style>
       {/* Launcher */}
       <button
+        hidden={typing && !open}
+        data-testid="jordyn-launcher"
         type="button"
         aria-label={open ? 'Close Jordyn assistant' : 'Open Jordyn assistant'}
         onClick={() => setOpen((v) => !v)}
         style={{
           position: 'fixed',
-          bottom: 22,
-          right: 22,
+          bottom: 'calc(var(--ke-bb-h, 0px) + var(--ke-cb-gap, 22px))',
+          right: 'var(--ke-cb-gap, 22px)',
           zIndex: 80,
-          width: 60,
-          height: 60,
+          width: 'var(--ke-cb-size, 60px)',
+          height: 'var(--ke-cb-size, 60px)',
           borderRadius: '50%',
           border: '1px solid var(--ke-dark-hairline)',
           cursor: 'pointer',
           background: open ? 'var(--gradient-deep)' : 'var(--ke-dark-card)',
           color: '#fff',
-          display: 'flex',
+          display: typing && !open ? 'none' : 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           boxShadow: 'var(--shadow-green)',
@@ -138,11 +156,11 @@ export default function Camille() {
         <div
           style={{
             position: 'fixed',
-            bottom: 92,
-            right: 22,
+            bottom: 'calc(var(--ke-bb-h, 0px) + var(--ke-cb-gap, 22px) + var(--ke-cb-size, 60px) + 10px)',
+            right: 'var(--ke-cb-gap, 22px)',
             zIndex: 80,
             width: 'min(380px, calc(100vw - 32px))',
-            height: 'min(560px, calc(100vh - 130px))',
+            height: 'min(560px, calc(100dvh - var(--ke-bb-h, 0px) - 150px))',
             display: 'flex',
             flexDirection: 'column',
             background: 'var(--ke-dark-card)',
@@ -157,8 +175,8 @@ export default function Camille() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '16px 18px', background: 'var(--gradient-deep)' }}>
             <CamilleAvatar size={40} />
             <div>
-              <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15, color: '#fff' }}>Jordyn</div>
-              <div style={{ fontSize: 11.5, color: 'rgba(234,242,236,.7)' }}>Kingston Energies assistant</div>
+              <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15, color: 'var(--ke-ink-strong)' }}>Jordyn</div>
+              <div style={{ fontSize: 11.5, color: 'rgb(var(--ke-text-rgb) / .7)' }}>Kingston Energies assistant</div>
             </div>
           </div>
 
@@ -192,7 +210,7 @@ export default function Camille() {
                 padding: '0 14px',
                 borderRadius: 999,
                 border: '1px solid var(--ke-dark-hairline)',
-                background: 'rgba(255,255,255,.05)',
+                background: 'rgb(var(--ke-fg-rgb) / .05)',
                 color: 'var(--ke-dark-text)',
                 fontSize: 14,
                 outline: 'none',
@@ -209,7 +227,7 @@ export default function Camille() {
                 border: 'none',
                 cursor: busy || !input.trim() ? 'default' : 'pointer',
                 background: 'var(--color-primary)',
-                color: '#fff',
+                color: 'var(--color-primary-contrast)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -237,7 +255,7 @@ function Bubble({ role, children }: { role: 'user' | 'assistant'; children: Reac
         fontSize: 14,
         lineHeight: 1.5,
         whiteSpace: 'pre-wrap',
-        background: isUser ? 'var(--color-primary)' : 'rgba(255,255,255,.06)',
+        background: isUser ? 'var(--color-primary)' : 'rgb(var(--ke-fg-rgb) / .06)',
         color: isUser ? '#fff' : 'var(--ke-dark-text)',
         borderBottomRightRadius: isUser ? 4 : 14,
         borderBottomLeftRadius: isUser ? 14 : 4,

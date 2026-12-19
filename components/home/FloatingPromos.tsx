@@ -234,7 +234,7 @@ export default function FloatingPromos({ promos }: { promos: FloatingPromo[] }) 
             style={{
               width: 'min(420px, 92vw)',
               background: 'linear-gradient(160deg, #14231d, #0f1a16)',
-              border: '1px solid rgba(255,255,255,.12)',
+              border: '1px solid rgb(var(--ke-fg-rgb) / .12)',
               borderRadius: 22,
               padding: 28,
               boxShadow: '0 30px 80px -20px rgba(0,0,0,.7)',
@@ -264,7 +264,7 @@ export default function FloatingPromos({ promos }: { promos: FloatingPromo[] }) 
               <button
                 type="button"
                 onClick={() => setOpen(null)}
-                style={{ padding: '11px 18px', borderRadius: 999, background: 'transparent', border: '1px solid rgba(255,255,255,.18)', color: '#b9c6bd', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14, cursor: 'pointer' }}
+                style={{ padding: '11px 18px', borderRadius: 999, background: 'transparent', border: '1px solid rgb(var(--ke-fg-rgb) / .18)', color: '#b9c6bd', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14, cursor: 'pointer' }}
               >
                 Maybe later
               </button>

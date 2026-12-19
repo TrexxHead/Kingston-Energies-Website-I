@@ -52,8 +52,8 @@ export default function ChangePassword() {
             fontSize: 12.5,
             padding: '9px 12px',
             borderRadius: 9,
-            background: msg.tone === 'ok' ? 'var(--ke-green-50)' : 'var(--color-danger-soft)',
-            color: msg.tone === 'ok' ? 'var(--ke-green-700)' : 'var(--color-danger)',
+            background: msg.tone === 'ok' ? 'var(--color-primary-soft)' : 'var(--color-danger-soft)',
+            color: msg.tone === 'ok' ? 'var(--color-primary-strong)' : 'var(--color-danger)',
           }}
         >
           {msg.text}

@@ -90,7 +90,7 @@ export default function OutagePage() {
               <div style={{ background: 'var(--ke-dark-bg)', borderRadius: 20, padding: 26, color: 'var(--ke-dark-text)', marginBottom: 18 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
                   <div>
-                    <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', color: 'rgba(234,242,236,.55)' }}>
+                    <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', color: 'rgb(var(--ke-text-rgb) / max(.55, var(--ke-text-min-a)))' }}>
                       Outage started
                     </div>
                     <div style={{ fontSize: 13.5, marginTop: 4 }}>
@@ -98,10 +98,10 @@ export default function OutagePage() {
                     </div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', color: 'rgba(234,242,236,.55)' }}>
+                    <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', color: 'rgb(var(--ke-text-rgb) / max(.55, var(--ke-text-min-a)))' }}>
                       Duration
                     </div>
-                    <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 30, color: 'var(--ke-green-400)' }}>
+                    <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 30, color: 'var(--ke-accent-text)' }}>
                       {formatDuration(durationMs)}
                     </div>
                   </div>
@@ -120,16 +120,16 @@ export default function OutagePage() {
                   <p style={{ fontSize: 13, color: 'var(--color-text-subtle)' }}>Loading…</p>
                 ) : totalReserveWh > 0 ? (
                   <>
-                    <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 28, color: 'var(--ke-green-700)', margin: '6px 0 10px' }}>
+                    <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 28, color: 'var(--color-primary-strong)', margin: '6px 0 10px' }}>
                       {totalReserveWh >= 1000 ? `${(totalReserveWh / 1000).toFixed(2)} kWh` : `${Math.round(totalReserveWh)} Wh`} usable
                     </div>
-                    <Link href="/hub/storm-prep/energy-budget" style={{ fontSize: 13, color: 'var(--ke-green-600)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <Link href="/hub/storm-prep/energy-budget" style={{ fontSize: 13, color: 'var(--color-primary)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                       <Calculator size={14} /> Work out how long that needs to last →
                     </Link>
                   </>
                 ) : (
                   <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>
-                    No registered backup power found. <Link href="/hub/storm-prep/resources" style={{ color: 'var(--ke-green-600)' }}>See the storm kit</Link>.
+                    No registered backup power found. <Link href="/hub/storm-prep/resources" style={{ color: 'var(--color-primary)' }}>See the storm kit</Link>.
                   </p>
                 )}
               </div>

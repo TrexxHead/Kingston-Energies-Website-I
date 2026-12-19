@@ -125,9 +125,9 @@ function TrackInner() {
     <CommerceShell>
       <section style={{ maxWidth: 680, margin: '0 auto', padding: '56px 32px 96px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-green-600)' }}>ORDER&nbsp;{data.orderNo}</div>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--color-primary)' }}>ORDER&nbsp;{data.orderNo}</div>
           {live && (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--ke-green-50)', borderRadius: 999, padding: '6px 14px', fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: '.2em', color: 'var(--ke-green-700)' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--color-primary-soft)', borderRadius: 999, padding: '6px 14px', fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: '.2em', color: 'var(--color-primary-strong)' }}>
               <span style={{ width: 7, height: 7, borderRadius: 999, background: 'var(--ke-green-500)', animation: 'kePulse 1.6s var(--ease-standard) infinite' }} />
               LIVE:&nbsp;UPDATES&nbsp;AUTOMATICALLY
             </div>
@@ -146,7 +146,7 @@ function TrackInner() {
             </h1>
             <p style={{ fontSize: 15, color: 'var(--color-text-muted)', margin: '12px 0 0' }}>{current.blurb}</p>
             {data.estimatedDelivery && !delivered && (
-              <p style={{ fontSize: 13, color: 'var(--ke-green-700)', margin: '8px 0 0', fontWeight: 600 }}>
+              <p style={{ fontSize: 13, color: 'var(--color-primary-strong)', margin: '8px 0 0', fontWeight: 600 }}>
                 Estimated delivery: {fmtTime(data.estimatedDelivery)}
               </p>
             )}
@@ -186,7 +186,7 @@ function TrackInner() {
         )}
 
         {!data.cancelled && (
-          <div style={{ background: '#fff', border: '1px solid var(--color-border)', borderRadius: 22, padding: 30, marginTop: 28, boxShadow: 'var(--shadow-md)' }}>
+          <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 22, padding: 30, marginTop: 28, boxShadow: 'var(--shadow-md)' }}>
             {data.stages.map((s, i) => {
               const hasLine = i < data.stages.length - 1
               return (
@@ -198,7 +198,7 @@ function TrackInner() {
                         height: 18,
                         borderRadius: 999,
                         flexShrink: 0,
-                        background: s.done ? 'var(--ke-green-500)' : '#fff',
+                        background: s.done ? 'var(--ke-green-500)' : 'var(--color-surface)',
                         border: s.done ? 'none' : '2px solid var(--color-border-strong)',
                         color: '#fff',
                         fontSize: 11,
@@ -223,7 +223,7 @@ function TrackInner() {
         )}
 
         {data.updates.length > 0 && (
-          <div style={{ background: '#fff', border: '1px solid var(--color-border)', borderRadius: 18, padding: 22, marginTop: 16 }}>
+          <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 18, padding: 22, marginTop: 16 }}>
             <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15, marginBottom: 12 }}>Updates from the team</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {data.updates.map((u, i) => (
@@ -236,7 +236,7 @@ function TrackInner() {
           </div>
         )}
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16, background: '#fff', border: '1px solid var(--color-border)', borderRadius: 18, padding: '18px 22px', marginTop: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 18, padding: '18px 22px', marginTop: 16 }}>
           <FeatureIcon tone="teal">
             <Truck size={20} />
           </FeatureIcon>
@@ -248,10 +248,10 @@ function TrackInner() {
         </div>
 
         {delivered && !data.cancelled && (
-          <div style={{ background: '#fff', border: '1px solid var(--color-border)', borderRadius: 18, padding: 24, marginTop: 16, boxShadow: 'var(--shadow-sm)' }}>
+          <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 18, padding: 24, marginTop: 16, boxShadow: 'var(--shadow-sm)' }}>
             <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 17 }}>How was it?</div>
             {feedbackDone ? (
-              <div style={{ background: 'var(--color-success-soft)', color: 'var(--ke-green-700)', borderRadius: 12, padding: '12px 14px', marginTop: 12, fontSize: 13.5 }}>
+              <div style={{ background: 'var(--color-success-soft)', color: 'var(--color-primary-strong)', borderRadius: 12, padding: '12px 14px', marginTop: 12, fontSize: 13.5 }}>
                 Thanks for the feedback. Your 50 points have been added.
               </div>
             ) : (
@@ -270,7 +270,7 @@ function TrackInner() {
         )}
 
         <div style={{ marginTop: 24 }}>
-          <button type="button" onClick={() => router.push('/hub/orders')} style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.2em', color: 'var(--ke-green-700)' }}>
+          <button type="button" onClick={() => router.push('/hub/orders')} style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.2em', color: 'var(--color-primary-strong)' }}>
             ←&nbsp;ALL&nbsp;MY&nbsp;ORDERS
           </button>
         </div>

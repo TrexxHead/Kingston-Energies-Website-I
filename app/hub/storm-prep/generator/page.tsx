@@ -106,7 +106,7 @@ export default function GeneratorAssistantPage() {
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-text-subtle)' }}>
                   Suggested minimum generator size
                 </div>
-                <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 32, color: 'var(--ke-green-700)', margin: '4px 0 8px' }}>
+                <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 32, color: 'var(--color-primary-strong)', margin: '4px 0 8px' }}>
                   {Math.round(result.recommendedMinWatts)}W
                 </div>
                 <div style={{ fontSize: 12.5, color: 'var(--color-text-muted)', lineHeight: 1.6 }}>

@@ -23,12 +23,12 @@ export default function WarrantyTracker({ items }: { items: WarrantyItem[] }) {
   return (
     <div style={{ ...hubCard, marginTop: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
-        <ShieldCheck size={17} style={{ color: 'var(--ke-green-600)' }} />
+        <ShieldCheck size={17} style={{ color: 'var(--color-primary)' }} />
         <h3 style={{ ...hubH3, margin: 0 }}>Warranty &amp; returns</h3>
       </div>
       <p style={{ fontSize: 12.5, color: 'var(--color-text-muted)', margin: '4px 0 14px' }}>
         Every purchase includes a 14-day return window and the manufacturer&apos;s warranty.{' '}
-        <Link href="/legal/warranty" style={{ color: 'var(--ke-green-700)', textDecoration: 'underline' }}>Read the policy</Link>.
+        <Link href="/legal/warranty" style={{ color: 'var(--color-primary-strong)', textDecoration: 'underline' }}>Read the policy</Link>.
       </p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {items.map((it, i) => {
@@ -46,14 +46,14 @@ export default function WarrantyTracker({ items }: { items: WarrantyItem[] }) {
               <span
                 style={{
                   fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 11.5, padding: '4px 10px', borderRadius: 999,
-                  background: returnActive ? 'var(--ke-green-50,#eef7ee)' : 'var(--ke-gray-100,#eef0ee)',
-                  color: returnActive ? 'var(--ke-green-700)' : 'var(--color-text-muted)',
+                  background: returnActive ? 'var(--color-primary-soft)' : 'var(--ke-gray-100,#eef0ee)',
+                  color: returnActive ? 'var(--color-primary-strong)' : 'var(--color-text-muted)',
                   whiteSpace: 'nowrap',
                 }}
               >
                 {returnActive ? `Returns: ${returnLeft} day${returnLeft === 1 ? '' : 's'} left` : 'Return window closed'}
               </span>
-              <Link href="/hub/support" style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12, color: 'var(--ke-green-700)', textDecoration: 'none', whiteSpace: 'nowrap' }}>
+              <Link href="/hub/support" style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12, color: 'var(--color-primary-strong)', textDecoration: 'none', whiteSpace: 'nowrap' }}>
                 Claim →
               </Link>
             </div>

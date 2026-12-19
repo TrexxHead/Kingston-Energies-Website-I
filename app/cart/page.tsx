@@ -11,6 +11,8 @@ import { useCart } from '@/components/cart/CartContext'
 import { useToast } from '@/components/cart/ToastContext'
 import { analytics } from '@/lib/analytics'
 import { CATALOG, fmt } from '@/lib/catalog'
+import { FREE_DELIVERY_THRESHOLD } from '@/lib/pricing'
+import { PARISHES, deliveryFee, deliveryTimeframe } from '@/lib/delivery'
 
 interface PointsBalance {
   signedIn: boolean
@@ -27,7 +29,7 @@ const RECO_IDS = ['chcab', 'ch20']
 export default function CartPage() {
   const router = useRouter()
   const {
-    items, subtotal, delivery, deliveryOptIn, setDeliveryOptIn, discount, bulkDiscount, bulkRate, firstOrderDiscountAmt, total,
+    items, subtotal, delivery, deliveryOptIn, setDeliveryOptIn, deliveryParish, deliveryMethod, setDeliveryChoice, discount, bulkDiscount, bulkRate, firstOrderDiscountAmt, total,
     promoOn, promoCode, pointsApplied, pointsDiscount,
     inc, dec, remove, addItem, applyPromo, applyPoints, removePoints, setFirstOrderEligible,
   } = useCart()
@@ -82,7 +84,7 @@ export default function CartPage() {
   return (
     <CommerceShell>
       <section style={{ maxWidth: 1140, margin: '0 auto', padding: '56px 32px 96px' }}>
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-green-600)' }}>
+        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--color-primary)' }}>
           YOUR&nbsp;CART:&nbsp;{countLabel}
         </div>
         <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(38px,6vw,52px)', letterSpacing: '-.025em', lineHeight: 1, color: 'var(--color-text)', margin: '16px 0 0' }}>
@@ -102,7 +104,7 @@ export default function CartPage() {
           <div className="kp-2col" style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 24, marginTop: 36, alignItems: 'start' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {items.map((ci) => (
-                <div key={ci.name} style={{ display: 'flex', alignItems: 'center', gap: 16, background: '#fff', border: '1px solid var(--color-border)', borderRadius: 18, padding: '16px 20px' }}>
+                <div key={ci.name} style={{ display: 'flex', alignItems: 'center', gap: 16, background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 18, padding: '16px 20px' }}>
                   <FeatureIcon tone="green" size={40}>
                     <Zap size={18} />
                   </FeatureIcon>
@@ -127,10 +129,10 @@ export default function CartPage() {
                   <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.24em', color: 'var(--color-text-muted)' }}>PAIRS&nbsp;WELL&nbsp;WITH</div>
                   <div className="kp-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 12 }}>
                     {recos.map((rc) => (
-                      <div key={rc.id} style={{ display: 'flex', alignItems: 'center', gap: 12, background: '#fff', border: '1px dashed var(--ke-green-500)', borderRadius: 16, padding: '14px 16px' }}>
+                      <div key={rc.id} style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--color-surface)', border: '1px dashed var(--ke-green-500)', borderRadius: 16, padding: '14px 16px' }}>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14, color: 'var(--color-text)' }}>{rc.name}</div>
-                          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, letterSpacing: '.16em', color: 'var(--ke-green-700)', marginTop: 3 }}>COMPLETES YOUR KIT</div>
+                          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, letterSpacing: '.16em', color: 'var(--color-primary-strong)', marginTop: 3 }}>COMPLETES YOUR KIT</div>
                         </div>
                         <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15 }}>{fmt(rc.price)}</span>
                         <Button size="sm" variant="outline" onClick={() => { addItem({ name: rc.name, price: rc.price, spec: rc.spec }); analytics.trackAddToCart(rc.id, rc.name, 1, rc.price); pushToast('check', 'Added to cart', rc.name) }}>Add</Button>
@@ -141,7 +143,7 @@ export default function CartPage() {
               )}
             </div>
 
-            <div style={{ background: '#fff', border: '1px solid var(--color-border)', borderRadius: 20, padding: 26, boxShadow: 'var(--shadow-md)', position: 'sticky', top: 88 }}>
+            <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 20, padding: 26, boxShadow: 'var(--shadow-md)', position: 'sticky', top: 88 }}>
               <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 18, color: 'var(--color-text)' }}>Summary</div>
 
               <div style={{ marginTop: 16 }}>
@@ -153,11 +155,11 @@ export default function CartPage() {
                     style={{
                       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '12px 8px', borderRadius: 12,
                       border: !deliveryOptIn ? '1.5px solid var(--ke-green-500)' : '1.5px solid var(--color-border)',
-                      background: !deliveryOptIn ? 'var(--ke-green-50)' : '#fff', cursor: 'pointer',
+                      background: !deliveryOptIn ? 'var(--color-primary-soft)' : 'var(--color-surface)', cursor: 'pointer',
                     }}
                   >
-                    <Store size={17} color={!deliveryOptIn ? 'var(--ke-green-700)' : 'var(--color-text-muted)'} />
-                    <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, color: !deliveryOptIn ? 'var(--ke-green-700)' : 'var(--color-text-muted)' }}>
+                    <Store size={17} color={!deliveryOptIn ? 'var(--color-primary-strong)' : 'var(--color-text-muted)'} />
+                    <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, color: !deliveryOptIn ? 'var(--color-primary-strong)' : 'var(--color-text-muted)' }}>
                       I&apos;ll pick it up
                     </span>
                   </button>
@@ -167,25 +169,51 @@ export default function CartPage() {
                     style={{
                       display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, padding: '12px 8px', borderRadius: 12,
                       border: deliveryOptIn ? '1.5px solid var(--ke-green-500)' : '1.5px solid var(--color-border)',
-                      background: deliveryOptIn ? 'var(--ke-green-50)' : '#fff', cursor: 'pointer',
+                      background: deliveryOptIn ? 'var(--color-primary-soft)' : 'var(--color-surface)', cursor: 'pointer',
                     }}
                   >
-                    <Truck size={17} color={deliveryOptIn ? 'var(--ke-green-700)' : 'var(--color-text-muted)'} />
-                    <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, color: deliveryOptIn ? 'var(--ke-green-700)' : 'var(--color-text-muted)' }}>
+                    <Truck size={17} color={deliveryOptIn ? 'var(--color-primary-strong)' : 'var(--color-text-muted)'} />
+                    <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, color: deliveryOptIn ? 'var(--color-primary-strong)' : 'var(--color-text-muted)' }}>
                       Deliver to me
                     </span>
                   </button>
                 </div>
+                {deliveryOptIn && (
+                  <div data-testid="cart-delivery-choice" style={{ display: 'grid', gap: 8, marginTop: 10 }}>
+                    <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--color-text-muted)' }}>
+                      Parish
+                      <select data-testid="cart-parish" value={deliveryParish} onChange={(e) => setDeliveryChoice({ parish: e.target.value })} style={{ ...inputStyle, marginTop: 4, appearance: 'none' }}>
+                        {PARISHES.map((p) => <option key={p}>{p}</option>)}
+                      </select>
+                    </label>
+                    <div role="radiogroup" aria-label="Delivery speed" style={{ display: 'grid', gap: 6 }}>
+                      {(['standard', 'express'] as const).map((m) => {
+                        const fee = deliveryFee(m, deliveryParish, subtotal)
+                        return (
+                          <label key={m} style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13, color: 'var(--color-text)', cursor: 'pointer' }}>
+                            <input type="radio" name="cart-delm" data-testid={`cart-method-${m}`} checked={deliveryMethod === m} onChange={() => setDeliveryChoice({ method: m })} />
+                            {m === 'standard' ? 'Standard' : 'Express'}: {deliveryTimeframe(m, deliveryParish)} ({fee === 0 ? 'Free' : fmt(fee)})
+                          </label>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
                 <p style={{ fontSize: 11.5, color: 'var(--color-text-subtle)', margin: '8px 0 0', lineHeight: 1.5 }}>
                   {deliveryOptIn
-                    ? 'Estimated below — your exact fee and address are confirmed at checkout.'
-                    : 'Pick a location at checkout, or switch to delivery for an estimate here.'}
+                    ? 'Same rates as checkout — you can still change parish or speed there, and add the address.'
+                    : 'Pick a location at checkout, or switch to delivery to see the fee for your parish.'}
                 </p>
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 18, fontSize: 14.5 }}>
                 <Row label="Subtotal" value={fmt(subtotal)} />
-                {deliveryOptIn && <Row label="Delivery (estimate)" value={delivery === 0 ? 'Free' : fmt(delivery)} valueColor="var(--ke-green-700)" />}
+                {deliveryOptIn && <Row label={`Delivery: ${deliveryMethod === 'express' ? 'express' : 'standard'} to ${deliveryParish}`} value={delivery === 0 ? 'Free' : fmt(delivery)} valueColor="var(--ke-green-700)" />}
+                {deliveryOptIn && subtotal > 0 && subtotal < FREE_DELIVERY_THRESHOLD && (
+                  <p data-testid="cart-free-delivery" style={{ fontSize: 12, color: 'var(--color-text-muted)', margin: 0 }}>
+                    Add {fmt(FREE_DELIVERY_THRESHOLD - subtotal)} more for free standard delivery anywhere in Jamaica.
+                  </p>
+                )}
                 {bulkDiscount > 0 && <Row label={`Bulk discount (3+ of the same item): ${Math.round(bulkRate * 100)}% off`} value={'−' + fmt(bulkDiscount)} labelColor="var(--ke-green-700)" valueColor="var(--ke-green-700)" />}
                 {firstOrderDiscountAmt > 0 && <Row label="First order: 10% off your first item" value={'−' + fmt(firstOrderDiscountAmt)} labelColor="var(--ke-green-700)" valueColor="var(--ke-green-700)" />}
                 {promoOn && <Row label={`Promo: ${promoCode}`} value={'−' + fmt(discount)} labelColor="var(--ke-green-700)" valueColor="var(--ke-green-700)" />}
@@ -202,7 +230,7 @@ export default function CartPage() {
 
               {/* Rewards points redemption — same slot as the promo code. */}
               {balance?.signedIn && (
-                <div style={{ marginTop: 12, padding: '14px 16px', borderRadius: 14, background: 'var(--ke-green-50, #f3faea)', border: '1px solid var(--ke-green-100, #e3f3cb)' }}>
+                <div style={{ marginTop: 12, padding: '14px 16px', borderRadius: 14, background: 'var(--color-primary-soft)', border: '1px solid var(--ke-green-100, #e3f3cb)' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: pointsApplied > 0 ? 0 : 8 }}>
                     <Gem size={15} color="var(--ke-green-700)" />
                     <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13, color: 'var(--color-text)' }}>Rewards points</span>

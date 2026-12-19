@@ -16,14 +16,14 @@ export default function ResendVerificationLink({ email }: { email: string }) {
     setState('sent')
   }
 
-  if (state === 'sent') return <span style={{ color: 'var(--ke-green-400)' }}>sent: check your inbox</span>
+  if (state === 'sent') return <span style={{ color: 'var(--ke-accent-text)' }}>sent: check your inbox</span>
 
   return (
     <button
       type="button"
       onClick={handleResend}
       disabled={state === 'sending' || !email}
-      style={{ background: 'none', border: 'none', padding: 0, color: 'var(--ke-green-400)', cursor: 'pointer', font: 'inherit', textDecoration: 'underline' }}
+      style={{ background: 'none', border: 'none', padding: 0, color: 'var(--ke-accent-text)', cursor: 'pointer', font: 'inherit', textDecoration: 'underline' }}
     >
       {state === 'sending' ? 'sending…' : 'resend the email'}
     </button>

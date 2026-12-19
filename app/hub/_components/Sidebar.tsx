@@ -23,8 +23,11 @@ import {
   X,
   Gauge,
   CloudLightning,
+  Zap,
+  Map as MapIcon,
   ChevronLeft,
   ChevronRight,
+  Sun,
 } from 'lucide-react'
 import { formatCo2 } from '@/lib/impact'
 import { HUB_MAIN_NAV, HUB_TOOLS_NAV, HUB_FOOTER_NAV, type HubNavItem } from './hubNav'
@@ -42,6 +45,9 @@ const ICONS: Record<string, typeof LayoutDashboard> = {
   settings: Settings,
   gauge: Gauge,
   'cloud-lightning': CloudLightning,
+  zap: Zap,
+  map: MapIcon,
+  sun: Sun,
 }
 
 const COLLAPSE_KEY = 'ke-hub-sidebar-collapsed'
@@ -129,7 +135,7 @@ export default function Sidebar() {
         style={{
           position: 'fixed', top: 14, left: 14, zIndex: 70,
           width: 40, height: 40, borderRadius: 10, border: 'none',
-          background: 'var(--ke-dark-bg)', color: '#fff',
+          background: 'var(--ke-dark-bg)', color: 'var(--ke-ink-strong)',
           alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
           boxShadow: '0 4px 14px rgba(0,0,0,.3)',
         }}
@@ -158,7 +164,7 @@ export default function Sidebar() {
           style={{
             flex: 'none',
             background: 'var(--ke-dark-bg)',
-            color: '#fff',
+            color: 'var(--ke-ink-strong)',
             display: 'flex',
             flexDirection: 'column',
             padding: collapsed ? '20px 10px' : '20px 14px',
@@ -170,7 +176,7 @@ export default function Sidebar() {
             <Image src="/images/logo-mark.png" alt="" width={26} height={26} style={{ objectFit: 'contain', flexShrink: 0 }} />
             {!collapsed && (
               <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15, letterSpacing: '.02em', flex: 1 }}>
-                KINGSTON <span style={{ color: 'var(--ke-green-400)' }}>ENERGIES</span>
+                KINGSTON <span style={{ color: 'var(--ke-accent-text)' }}>ENERGIES</span>
               </span>
             )}
             <motion.button
@@ -179,7 +185,7 @@ export default function Sidebar() {
               onClick={() => setMobileOpen(false)}
               aria-label="Close menu"
               whileTap={TAP}
-              style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,.7)', cursor: 'pointer', alignItems: 'center', justifyContent: 'center' }}
+              style={{ background: 'none', border: 'none', color: 'rgb(var(--ke-fg-rgb) / .7)', cursor: 'pointer', alignItems: 'center', justifyContent: 'center' }}
             >
               <X size={20} />
             </motion.button>
@@ -213,7 +219,7 @@ export default function Sidebar() {
               fontFamily: 'var(--font-mono)',
               fontSize: 10,
               letterSpacing: '.26em',
-              color: 'rgba(255,255,255,.35)',
+              color: 'rgb(var(--ke-fg-rgb) / max(.6, var(--ke-text-min-a)))',
               textTransform: 'uppercase',
               padding: '16px 12px 6px',
             }}
@@ -239,7 +245,7 @@ export default function Sidebar() {
               border: '1px solid rgba(147,201,63,.22)',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 7, color: 'rgba(255,255,255,.7)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 7, color: 'rgb(var(--ke-fg-rgb) / .7)' }}>
               <Leaf size={14} color="var(--ke-green-400)" />
               <span style={{ fontSize: 11.5 }}>
                 Lifetime CO<sub>2</sub> saved
@@ -248,7 +254,7 @@ export default function Sidebar() {
             <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 26, marginTop: 6 }}>
               {co2 ?? 'N/A'}
             </div>
-            <div style={{ fontSize: 10.5, color: 'rgba(255,255,255,.45)', marginTop: 4 }}>Estimated from your orders</div>
+            <div style={{ fontSize: 10.5, color: 'rgb(var(--ke-fg-rgb) / max(.62, var(--ke-text-min-a)))', marginTop: 4 }}>Estimated from your orders</div>
           </div>
         )}
 

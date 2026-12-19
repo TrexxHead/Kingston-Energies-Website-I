@@ -62,7 +62,7 @@ export default async function Reviews() {
               fontFamily: 'var(--font-mono)',
               fontSize: 12,
               letterSpacing: '.2em',
-              color: 'var(--ke-green-400)',
+              color: 'var(--ke-accent-text)',
               marginBottom: 14,
             }}
           >
@@ -72,7 +72,7 @@ export default async function Reviews() {
             style={{
               font: 'var(--text-h2)',
               fontFamily: 'var(--font-display)',
-              color: '#fff',
+              color: 'var(--ke-ink-strong)',
               margin: 0,
               letterSpacing: '-.02em',
             }}

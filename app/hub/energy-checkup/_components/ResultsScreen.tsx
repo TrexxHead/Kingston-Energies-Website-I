@@ -38,7 +38,7 @@ function tierCtaStyle(accent: string, variant: 'primary' | 'outline'): CSSProper
 
 const cardStyle: CSSProperties = { ...wizardCard, marginBottom: 18 }
 const sectionTitle: CSSProperties = { fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 17, margin: '0 0 4px' }
-const overline: CSSProperties = { fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.24em', color: 'var(--ke-green-600)', textTransform: 'uppercase' }
+const overline: CSSProperties = { fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.24em', color: 'var(--color-primary)', textTransform: 'uppercase' }
 
 const SOLAR_VERDICT: Record<CheckupResults['solar']['verdict'], { label: string; tone: 'green' | 'blue' | 'neutral' }> = {
   strong: { label: 'Strong fit', tone: 'green' },
@@ -47,7 +47,7 @@ const SOLAR_VERDICT: Record<CheckupResults['solar']['verdict'], { label: string;
 }
 
 const TRIAGE_TIER_STYLE: Record<TriageTier, { color: string; soft: string; Icon: typeof CircleCheck }> = {
-  'keep-running': { color: 'var(--ke-green-600)', soft: 'var(--ke-green-50)', Icon: CircleCheck },
+  'keep-running': { color: 'var(--color-primary)', soft: 'var(--color-primary-soft)', Icon: CircleCheck },
   'turn-off-first': { color: '#c0821c', soft: 'var(--ke-sun-50)', Icon: PowerOff },
   'case-by-case': { color: 'var(--color-text-muted)', soft: 'var(--ke-mist)', Icon: CircleHelp },
 }
@@ -68,7 +68,7 @@ interface TierMeta {
 }
 
 const TIERS_META: TierMeta[] = [
-  { title: 'Free, this week', timing: 'Habit changes only', accent: 'var(--ke-green-600)', soft: 'var(--ke-green-50)' },
+  { title: 'Free, this week', timing: 'Habit changes only', accent: 'var(--ke-green-600)', soft: 'var(--color-primary-soft)' },
   { title: 'Small purchase', timing: 'Near-term, low cost', accent: 'var(--ke-blue-600)', soft: 'var(--ke-blue-50)', cta: { label: 'Browse the shop', href: '/shop', variant: 'primary' } },
   { title: 'Bigger investment', timing: 'Roadmap-aligned', accent: '#c0821c', soft: 'var(--ke-sun-50)', cta: { label: 'Talk to us', action: 'consult', variant: 'outline' } },
 ]
@@ -426,7 +426,7 @@ function CalibrationCard({ calibration }: { calibration: CheckupResults['calibra
 
   const STATE_META = {
     none: { color: 'var(--color-text-muted)', Icon: CircleHelp, message: 'Uses the reference rate for now — add a real bill for a calibrated number.' },
-    in: { color: 'var(--ke-green-600)', Icon: CircleCheck, message: 'Your estimate lands within 15% of your actual bill — the breakdown is solid.' },
+    in: { color: 'var(--color-primary)', Icon: CircleCheck, message: 'Your estimate lands within 15% of your actual bill — the breakdown is solid.' },
     out: { color: '#c0821c', Icon: TriangleAlert, message: 'Your estimate and bill do not fully match. That usually means a load we did not ask about — an older appliance, a water pump, a second fridge — or standby draw worth investigating.' },
   } as const
   const { color, Icon, message } = STATE_META[state]
@@ -699,7 +699,7 @@ function SourcesPanel() {
                 <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--color-text-subtle)' }}>{s.tag}</span>
                 <span style={{ fontSize: 13, color: 'var(--color-text-muted)', lineHeight: 1.55 }}>
                   {s.claim}{' '}
-                  <a href={s.href} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: 'var(--ke-green-700)' }}>
+                  <a href={s.href} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 3, color: 'var(--color-primary-strong)' }}>
                     source <ExternalLink size={11} />
                   </a>
                 </span>

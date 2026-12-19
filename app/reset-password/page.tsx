@@ -66,7 +66,7 @@ function ResetForm() {
         title="Invalid link"
         subtitle="This reset link is missing information."
         footer={
-          <Link href="/forgot-password" style={{ color: 'var(--ke-green-400)' }}>
+          <Link href="/forgot-password" style={{ color: 'var(--ke-accent-text)' }}>
             Request a new link
           </Link>
         }
@@ -80,7 +80,7 @@ function ResetForm() {
 
   if (done) {
     return (
-      <AuthShell title="Password reset" subtitle="You're all set." footer={<Link href="/login" style={{ color: 'var(--ke-green-400)' }}>Sign in</Link>}>
+      <AuthShell title="Password reset" subtitle="You're all set." footer={<Link href="/login" style={{ color: 'var(--ke-accent-text)' }}>Sign in</Link>}>
         <p style={{ fontSize: 14, color: 'var(--ke-dark-text-muted)', lineHeight: 1.6 }}>
           Your password has been updated. Redirecting you to sign in…
         </p>
@@ -93,7 +93,7 @@ function ResetForm() {
       title="Choose a new password"
       subtitle={`Resetting the password for ${email}.`}
       footer={
-        <Link href="/login" style={{ color: 'var(--ke-green-400)' }}>
+        <Link href="/login" style={{ color: 'var(--ke-accent-text)' }}>
           Back to sign in
         </Link>
       }

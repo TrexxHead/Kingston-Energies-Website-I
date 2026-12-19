@@ -5,7 +5,8 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { ArrowRight } from 'lucide-react'
 import Reveal from '../../app/_design-system/Reveal'
-import { fmt } from '@/lib/catalog'
+import { fmt, type ProductVariant } from '@/lib/catalog'
+import { BENCHMARK_DEVICES, CONVERSION_EFFICIENCY, chargesFor, parseMah } from '@/lib/productInfo'
 
 function zone(seg: number, i: number): number {
   const t = seg - i
@@ -22,7 +23,7 @@ const FACTS = [
     valueGradient: 'var(--gradient-brand)',
     valueColor: 'var(--ke-green-600)',
     unit: 'mAh',
-    copy: 'Three full phone charges. A whole weekend without a wall socket.',
+    copy: '',
   },
   {
     label: 'PORTS',
@@ -46,7 +47,29 @@ const FACTS = [
 
 const IMAGES = ['/images/powerbank-box.jpg', '/images/powerbank-hand.jpg', '/images/charmast-5.jpg']
 
-export default function ProductChapter({ price, inStock, productId }: { price: number; inStock: boolean; productId: string }) {
+export default function ProductChapter({
+  price,
+  inStock,
+  productId,
+  cap = '10,400mAh',
+  ports = 'USB-C · USB-A · Micro',
+  warranty = '14-day + manufacturer',
+  variants = [],
+}: {
+  price: number
+  inStock: boolean
+  productId: string
+  cap?: string
+  ports?: string
+  warranty?: string
+  variants?: ProductVariant[]
+}) {
+  // Device-specific charge estimates from the product's own capacity (audit §3.3) —
+  // the same maths and phone list as the product page, so the two always agree.
+  const mah = parseMah(cap) ?? 10400
+  const [device, setDevice] = useState(0)
+  const charges = chargesFor(mah, BENCHMARK_DEVICES[device].mah)
+  const facts = FACTS.map((f, i) => (i === 0 ? { ...f, value: mah.toLocaleString('en-JM'), copy: `About ${chargesFor(mah, BENCHMARK_DEVICES[0].mah).toFixed(1)} iPhone 15 charges, or ${chargesFor(mah, BENCHMARK_DEVICES[1].mah).toFixed(1)} Samsung S24 charges.` } : i === 1 ? { ...f, copy: `${ports.replace(/ · /g, ', ')}. Charge more than one device at once (they share the output). Which port is an input, an output or both is being confirmed with the maker.` } : f))
   const wrapRef = useRef<HTMLDivElement>(null)
   const [progress, setProgress] = useState(0)
 
@@ -80,10 +103,10 @@ export default function ProductChapter({ price, inStock, productId }: { price: n
   const opacities = [zone(seg, 0), zone(seg, 1), zone(seg, 2)]
 
   return (
-    <section id="ke-product" style={{ background: '#fbfdfb', color: 'var(--color-text)' }}>
+    <section id="ke-product" style={{ background: 'var(--color-page)', color: 'var(--color-text)' }}>
       <div style={{ maxWidth: 1240, margin: '0 auto', padding: '110px 32px 0', textAlign: 'center' }}>
         <Reveal>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-green-600)' }}>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--color-primary)' }}>
             01: THE FLAGSHIP
           </div>
           <h2
@@ -165,7 +188,7 @@ export default function ProductChapter({ price, inStock, productId }: { price: n
                 />
               </div>
 
-              {FACTS.map((fact, i) => {
+              {facts.map((fact, i) => {
                 const o = opacities[i]
                 return (
                   <div
@@ -244,24 +267,37 @@ export default function ProductChapter({ price, inStock, productId }: { price: n
                   height: 22,
                   padding: '2px 10px',
                   borderRadius: 999,
-                  background: inStock ? 'var(--ke-green-50)' : 'rgba(247,148,30,.14)',
-                  color: inStock ? 'var(--ke-green-700)' : '#f7941e',
+                  background: inStock ? 'var(--color-primary-soft)' : 'rgba(247,148,30,.14)',
+                  color: inStock ? 'var(--color-primary-strong)' : '#f7941e',
                   fontFamily: 'var(--font-display)',
                   fontWeight: 600,
                   fontSize: 11,
                 }}
               >
-                <span style={{ width: 6, height: 6, borderRadius: '50%', background: inStock ? 'var(--ke-green-700)' : '#f7941e' }} />
+                <span style={{ width: 6, height: 6, borderRadius: '50%', background: inStock ? 'var(--color-primary-strong)' : '#f7941e' }} />
                 {inStock ? 'In stock' : 'Sold out'}
               </span>
             </div>
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.14em', color: 'var(--color-text-muted)', marginTop: 10 }}>
-              10,400&nbsp;MAH&nbsp;&nbsp;·&nbsp;&nbsp;3&nbsp;PORTS&nbsp;&nbsp;·&nbsp;&nbsp;2×&nbsp;SPEED&nbsp;&nbsp;·&nbsp;&nbsp;12-MO&nbsp;WARRANTY
+              {cap.toUpperCase()}&nbsp;&nbsp;·&nbsp;&nbsp;{ports.split('·').length}&nbsp;PORTS&nbsp;&nbsp;·&nbsp;&nbsp;{warranty.toUpperCase()}&nbsp;WARRANTY
+            </div>
+            {variants.length > 1 && (
+              <div style={{ fontSize: 13.5, color: 'var(--color-text-muted)', marginTop: 6 }}>Also available: {variants.filter((v) => v.cap !== cap).map((v) => v.label).join(', ')}</div>
+            )}
+            <div style={{ marginTop: 16, display: 'grid', gap: 6 }} data-testid="charge-estimate">
+              <label htmlFor="ke-pc-device" style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14 }}>How many times will it charge your phone?</label>
+              <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                <select id="ke-pc-device" value={device} onChange={(e) => setDevice(Number(e.target.value))} style={{ height: 40, borderRadius: 12, border: '1px solid var(--color-border)', padding: '0 10px', font: 'inherit' }}>
+                  {BENCHMARK_DEVICES.map((d, i) => <option key={d.name} value={i}>{d.name}</option>)}
+                </select>
+                <span aria-live="polite" style={{ fontSize: 15 }}><strong>About {charges.toFixed(1)} full charges</strong></span>
+              </div>
+              <small style={{ color: 'var(--color-text-muted)', maxWidth: 460 }}>Estimate: {cap} at {Math.round(CONVERSION_EFFICIENCY * 100)}% conversion efficiency ÷ the phone’s battery ({BENCHMARK_DEVICES[device].mah.toLocaleString('en-JM')} mAh). Real results vary with age, heat and use while charging.</small>
             </div>
           </div>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
             <Link
-              href="/shop"
+              href={`/product/${productId}`}
               style={{
                 height: 56,
                 display: 'inline-flex',
@@ -270,14 +306,14 @@ export default function ProductChapter({ price, inStock, productId }: { price: n
                 padding: '0 26px',
                 borderRadius: 999,
                 background: 'var(--color-primary)',
-                color: '#fff',
+                color: 'var(--color-primary-contrast)',
                 fontFamily: 'var(--font-display)',
                 fontWeight: 600,
                 fontSize: 15,
                 boxShadow: 'var(--shadow-green)',
               }}
             >
-              Configure yours
+              Choose your capacity
               <ArrowRight size={17} />
             </Link>
             <Link

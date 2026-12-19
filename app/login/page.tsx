@@ -65,10 +65,13 @@ function LoginForm() {
       setError('Invalid email or password')
       setSubmitting(false)
     } else {
-      // Route admins straight to the dashboard; everyone else to their hub.
+      // Route admins straight to the dashboard; everyone else back to where
+      // they came from (same-site paths only), or their hub.
       const session = await getSession()
       const role = session?.user?.role
-      router.push(role === 'ADMIN' || role === 'SUPER_ADMIN' ? '/admin/dashboard' : '/hub')
+      const back = searchParams.get('callbackUrl')
+      const safeBack = back && back.startsWith('/') && !back.startsWith('//') && !back.startsWith('/\\') ? back : null
+      router.push(role === 'ADMIN' || role === 'SUPER_ADMIN' ? '/admin/dashboard' : safeBack ?? '/hub')
     }
   }
 
@@ -79,7 +82,7 @@ function LoginForm() {
       footer={
         <>
           Don&apos;t have an account?{' '}
-          <Link href="/signup" style={{ color: 'var(--ke-green-400)' }}>
+          <Link href="/signup" style={{ color: 'var(--ke-accent-text)' }}>
             Create one
           </Link>
         </>
@@ -130,7 +133,7 @@ function LoginForm() {
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
             <label style={authLabelStyle}>Password</label>
-            <Link href="/forgot-password" style={{ fontSize: 12.5, color: 'var(--ke-green-400)' }}>
+            <Link href="/forgot-password" style={{ fontSize: 12.5, color: 'var(--ke-accent-text)' }}>
               Forgot password?
             </Link>
           </div>

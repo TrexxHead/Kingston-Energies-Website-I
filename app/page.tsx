@@ -7,11 +7,12 @@ import Promos from '@/components/home/Promos'
 import Story from '@/components/home/Story'
 import ProductChapter from '@/components/home/ProductChapter'
 import Lineup from '@/components/home/Lineup'
-import Roadmap from '@/components/home/Roadmap'
+import Needs from '@/components/home/Needs'
 import Stats from '@/components/home/Stats'
 import Reviews from '@/components/home/Reviews'
 import FaqTeaser from '@/components/home/FaqTeaser'
 import { getShopProducts } from '@/lib/products'
+import { lineupFloors } from '@/lib/productKind'
 
 // Re-render at most every 2 minutes so newly submitted reviews surface and the
 // featured strip reshuffles, without making the marketing homepage fully dynamic.
@@ -31,13 +32,9 @@ export default async function Home() {
   const products = await getShopProducts()
   const flagship = products.find((p) => p.id === 'pb10')
 
-  const minPriceByGroup: Record<string, number | null> = {}
-  for (const [group, cats] of Object.entries(LINEUP_GROUPS)) {
-    // Only in-stock items count toward "FROM" — a price nobody can actually
-    // buy at right now is a misleading floor to advertise.
-    const inGroup = products.filter((p) => cats.includes(p.cat) && p.inStock)
-    minPriceByGroup[group] = inGroup.length ? Math.min(...inGroup.map((p) => p.price)) : null
-  }
+  // Lowest in-stock price per card, counting only products that really are
+  // that kind of thing (a mis-filed cable can't set the power-bank floor).
+  const minPriceByGroup = lineupFloors(products, LINEUP_GROUPS)
   const stationsFeatured = products.find((p) => p.id === 'st300')
 
   return (
@@ -48,10 +45,11 @@ export default async function Home() {
           <Hero />
           <HeroPromos />
         </div>
+        <Needs />
         <Promos />
         <Reveal><Story /></Reveal>
         <Reveal>
-          <ProductChapter price={flagship?.price ?? 5500} inStock={flagship?.inStock ?? true} productId={flagship?.id ?? 'pb10'} />
+          <ProductChapter price={flagship?.price ?? 5500} inStock={flagship?.inStock ?? true} productId={flagship?.id ?? 'pb10'} cap={flagship?.cap} ports={flagship?.ports} warranty={flagship?.warranty} variants={flagship?.variants} />
         </Reveal>
         <Reveal>
           <Lineup
@@ -60,7 +58,6 @@ export default async function Home() {
             stationsImage={stationsFeatured?.image ?? null}
           />
         </Reveal>
-        <Reveal><Roadmap /></Reveal>
         <Reveal><Stats /></Reveal>
         <Reveal><Reviews /></Reveal>
         <Reveal><FaqTeaser /></Reveal>

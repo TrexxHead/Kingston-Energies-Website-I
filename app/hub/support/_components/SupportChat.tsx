@@ -18,7 +18,7 @@ const PATH_RE = /(\/(?:shop|product|cart|checkout|track|services|about|contact|l
 function renderWithLinks(text: string): ReactNode[] {
   return text.split(PATH_RE).map((part, i) =>
     i % 2 === 1 ? (
-      <Link key={i} href={part} style={{ color: 'var(--ke-green-400)', textDecoration: 'underline', fontWeight: 600 }}>
+      <Link key={i} href={part} style={{ color: 'var(--ke-accent-text)', textDecoration: 'underline', fontWeight: 600 }}>
         {part}
       </Link>
     ) : (
@@ -111,8 +111,8 @@ export default function SupportChat() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', background: 'var(--gradient-deep)' }}>
         <CamilleAvatar size={38} />
         <div>
-          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14.5, color: '#fff' }}>Chat with Jordyn</div>
-          <div style={{ fontSize: 11.5, color: 'rgba(234,242,236,.7)' }}>Kingston Energies assistant</div>
+          <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14.5, color: 'var(--ke-ink-strong)' }}>Chat with Jordyn</div>
+          <div style={{ fontSize: 11.5, color: 'rgb(var(--ke-text-rgb) / .7)' }}>Kingston Energies assistant</div>
         </div>
       </div>
 
@@ -148,7 +148,7 @@ export default function SupportChat() {
             padding: '0 14px',
             borderRadius: 999,
             border: '1px solid var(--ke-dark-hairline)',
-            background: 'rgba(255,255,255,.05)',
+            background: 'rgb(var(--ke-fg-rgb) / .05)',
             color: 'var(--ke-dark-text)',
             fontSize: 14,
             outline: 'none',
@@ -165,7 +165,7 @@ export default function SupportChat() {
             border: 'none',
             cursor: busy || !input.trim() ? 'default' : 'pointer',
             background: 'var(--color-primary)',
-            color: '#fff',
+            color: 'var(--color-primary-contrast)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -191,7 +191,7 @@ function Bubble({ role, children }: { role: 'user' | 'assistant'; children: Reac
         fontSize: 14,
         lineHeight: 1.5,
         whiteSpace: 'pre-wrap',
-        background: isUser ? 'var(--color-primary)' : 'rgba(255,255,255,.06)',
+        background: isUser ? 'var(--color-primary)' : 'rgb(var(--ke-fg-rgb) / .06)',
         color: isUser ? '#fff' : 'var(--ke-dark-text)',
         borderBottomRightRadius: isUser ? 4 : 14,
         borderBottomLeftRadius: isUser ? 14 : 4,

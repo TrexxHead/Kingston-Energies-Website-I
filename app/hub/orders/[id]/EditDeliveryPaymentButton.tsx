@@ -24,6 +24,7 @@ export default function EditDeliveryPaymentButton({
   initialParish,
   initialPickupLocationIndex,
   initialPaymentMethod,
+  itemsSubtotal,
 }: {
   orderId: string
   initialDeliveryMethod: DeliveryMethod
@@ -31,6 +32,8 @@ export default function EditDeliveryPaymentButton({
   initialParish: string
   initialPickupLocationIndex: number | null
   initialPaymentMethod: string | null
+  /** Products' value before discounts — standard delivery is free at the threshold. */
+  itemsSubtotal?: number
 }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
@@ -110,7 +113,7 @@ export default function EditDeliveryPaymentButton({
             <label key={m.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer' }}>
               <input type="radio" name="editDelm" checked={deliveryMethod === m.id} onChange={() => setDeliveryMethod(m.id)} />
               {m.label}
-              {m.id !== 'pickup' && ` — ${deliveryTimeframe(m.id, parish)} (${deliveryFee(m.id, parish) === 0 ? 'Free' : fmt(deliveryFee(m.id, parish))})`}
+              {m.id !== 'pickup' && ` — ${deliveryTimeframe(m.id, parish)} (${deliveryFee(m.id, parish, itemsSubtotal) === 0 ? 'Free' : fmt(deliveryFee(m.id, parish, itemsSubtotal))})`}
             </label>
           ))}
         </div>

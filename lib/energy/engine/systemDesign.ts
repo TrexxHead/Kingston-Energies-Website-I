@@ -257,6 +257,12 @@ export interface DayCover {
   /** Share of the day's use met by the sun (directly, or via the battery at night), 0–1. */
   share: number
   gridWh: number
+  /** Used by the home as the panels make it. */
+  directWh: number
+  /** Given back by the battery at night (after its losses). */
+  fromBatteryWh: number
+  /** Panel output the home can't use that day — exported under net billing, otherwise throttled. Never counted as a saving (audit KE-023). */
+  surplusWh: number
 }
 
 /** How much of a day's use the panels cover, with daytime use met directly and night use only via the battery. */
@@ -266,7 +272,9 @@ export function coverDay(productionWh: number, useWh: number, nightShare: number
   const direct = Math.min(productionWh, day)
   const stored = Math.min(Math.max(0, productionWh - direct) * BATTERY_PATH_FACTOR, storageWh, night)
   const covered = direct + stored
-  return { productionWh, useWh, share: useWh > 0 ? Math.min(1, covered / useWh) : 0, gridWh: Math.max(0, useWh - covered) }
+  // What went into the battery to give back `stored`, then whatever is still left.
+  const surplus = Math.max(0, productionWh - direct - stored / BATTERY_PATH_FACTOR)
+  return { productionWh, useWh, share: useWh > 0 ? Math.min(1, covered / useWh) : 0, gridWh: Math.max(0, useWh - covered), directWh: direct, fromBatteryWh: stored, surplusWh: surplus }
 }
 
 export interface DesignScenario {

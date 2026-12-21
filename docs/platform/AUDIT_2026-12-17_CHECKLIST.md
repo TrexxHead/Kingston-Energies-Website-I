@@ -306,22 +306,22 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 | KE-008 | Failed booking load → working callback | ✅ |
 | KE-009 | Failed installer load → fallback and retry | ✅ |
 | KE-010 | Category prices match inventory | ✅ |
-| KE-011 | Variant change → right price, stock and specs | ⬜ |
+| KE-011 | Variant change → right price, stock and specs | ✅ | M3bi: bug found and fixed — checkout refused every size option. Base size = the product's live price, sale and stock; other sizes keep their own price, stock unknown (never borrowed); spec swaps only the capacity. Test + real orders in the browser. |
 | KE-012 | Battery with too little output → unsupported-load warning | ✅ |
 | KE-013 | Battery with too little surge → motor warning | ✅ |
 | KE-014 | Missing tariff → no invented official cost | ✅ |
 | KE-015 | Negative consumption rejected with an explanation | ✅ |
 | KE-016 | Zero efficiency rejected | ✅ |
 | KE-017 | Reversed billing dates → clear error | ✅ |
-| KE-018 | Stale weather data → timestamp and warning | ⬜ |
+| KE-018 | Stale weather data → timestamp and warning | ✅ | M3bi: each NHC update shows its age; over 7 h a warning to check the advisory (NHC updates every 3–6 h); old cone and saved copies say so too. Test + browser (dark/light). |
 | KE-019 | Offline → saved preparation info still opens | ✅ | M3ax: browser test — offline (context.setOffline) reload of /storm-ready opens from the cache with the saved backup plan, and storms/shelters show as saved copies with their time. |
 | KE-020 | Mobile assistant open/closed → no covered controls | ✅ | Browser-checked: launcher above bar, hidden while typing, no page errors. |
-| KE-021 | Guest signs in → profiles merge without duplicates | ⬜ |
-| KE-022 | Product goes out of stock → cart revalidates before purchase | ⬜ |
-| KE-023 | Solar exceeds demand → surplus and self-use separated | ⬜ |
+| KE-021 | Guest signs in → profiles merge without duplicates | ✅ | M3bi: bug found and fixed — guest orders never reached the account. Re-assigned (never copied) at sign-in for a verified customer e-mail; energy profile merge de-duplicates. Tests + browser (guest order appears in the hub after sign-in). |
+| KE-022 | Product goes out of stock → cart revalidates before purchase | ✅ | M3bi: bug found and fixed — the cart never re-checked and card payments had no stock check. Cart and checkout re-check prices and stock, explain each change and fix them in one tap; stock checked before any card is charged. Test + browser. |
+| KE-023 | Solar exceeds demand → surplus and self-use separated | ✅ | M3bi (engine 1.21.0): direct use, battery give-back and surplus kept apart; surplus shown as 'Left over', never a saving. Test + browser. |
 | KE-024 | Empty battery → zero runtime | ✅ |
-| KE-025 | Export matches visible results | ⬜ |
-| KE-CI | CI fails the deploy when a critical test fails | ⬜ |
+| KE-025 | Export matches visible results | ✅ | M3bi: loan and cash-vs-finance CSVs built from the same helpers as the visible tables (now with headline figures, totals and the price-change table); copy-workings carries every figure. Test + browser (downloaded CSV = page). |
+| KE-CI | CI fails the deploy when a critical test fails | ✅ | M3bi: GitHub Actions runs the type check and every test on each PR and push to main; Vercel's build runs the tests first (vercel-build), so a failing test stops the deploy. Owner: make 'CI / checks' a required status in branch protection, and confirm Vercel's Build Command isn't overridden. |
 
 ## §26 Business intelligence and CRM
 | ID | Item | Status | Notes |

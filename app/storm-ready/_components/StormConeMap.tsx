@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { createKingstonMap, ISLAND } from '@/app/energy-map/_components/maps/mapSetup'
 import { JAMAICA_PLACES } from '@/lib/storm/cone'
+import { freshness } from '@/lib/storm/freshness'
 
 const JAMAICA_PLACE_COUNT = JAMAICA_PLACES.length
 
@@ -71,13 +72,18 @@ export default function StormConeMap({ id, name }: { id: string; name: string })
   return (
     <div style={{ display: 'grid', gap: 8 }} data-testid="storm-cone">
       <div ref={el} role="region" aria-label={`NHC forecast cone for ${name}`} style={{ height: 'min(56vh, 420px)', borderRadius: 16, overflow: 'hidden', border: '1px solid rgb(var(--ke-fg-rgb) / .1)' }} />
+      {freshness(cone.lastUpdate).stale && (
+        <p role="note" data-testid="cone-stale" style={{ margin: 0, fontSize: 13.5, color: 'var(--ke-amber-text)', fontWeight: 600 }}>
+          This cone is from {freshness(cone.lastUpdate).ago} — NHC may have issued a newer one. Check nhc.noaa.gov before relying on it.
+        </p>
+      )}
       {cone.placesInCone.length > 0 && (
         <p style={{ margin: 0, fontSize: 13.5, color: 'var(--ke-amber-text)', fontWeight: 600 }}>
           {cone.placesInCone.length >= JAMAICA_PLACE_COUNT ? 'NHC’s cone currently covers all of Jamaica.' : `NHC’s cone currently covers part of Jamaica (${cone.placesInCone.join(', ')}).`} Follow the Meteorological Service for watches and warnings.
         </p>
       )}
       <p style={{ margin: 0, fontSize: 12, color: 'var(--ke-dark-text-muted)' }}>
-        NHC forecast cone{cone.advisoryNumber ? ` (advisory ${cone.advisoryNumber})` : ''}: the white area is where the storm’s <strong>centre</strong> is likely to track; dashed line and dots are the forecast positions. Wind, rain and storm surge often reach well outside the cone. {cone.attribution}
+        NHC forecast cone{cone.advisoryNumber ? ` (advisory ${cone.advisoryNumber})` : ''}{freshness(cone.lastUpdate).ago ? `, issued ${freshness(cone.lastUpdate).ago}` : ''}: the white area is where the storm’s <strong>centre</strong> is likely to track; dashed line and dots are the forecast positions. Wind, rain and storm surge often reach well outside the cone. {cone.attribution}
       </p>
     </div>
   )

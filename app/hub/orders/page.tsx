@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { getServerSession } from 'next-auth'
 import type { OrderStatus } from '@prisma/client'
 import { authOptions } from '@/lib/authOptions'
+import { claimGuestOrders } from '@/lib/guestClaim.server'
 import { prisma } from '@/lib/prisma'
 import { fmt } from '@/lib/catalog'
 import Topbar from '../_components/Topbar'
@@ -108,6 +109,8 @@ export default async function HubOrdersPage({
 
   let orders: Awaited<ReturnType<typeof loadOrders>> = []
   if (session?.user?.id) {
+    // Sessions that began before guest orders were claimed at sign-in pick them up here (audit KE-021).
+    await claimGuestOrders(session.user.id).catch(() => 0)
     orders = await loadOrders(session.user.id, status, range)
   }
   const filtered = status !== 'ALL' || range !== 'ALL'

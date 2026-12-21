@@ -1,5 +1,6 @@
 'use client'
 
+import { WORTH_MEASURES, downloadText, solarWorthCsv, worthCell } from '@/lib/exports/csv'
 import { useEffect, useMemo, useState } from 'react'
 import { Download, Printer } from 'lucide-react'
 import { label, input, muted, fmt } from '@/app/my-energy/_components/ui'
@@ -100,44 +101,24 @@ export default function SolarWorth({ price, saving, loan }: { price: number; sav
 
   function downloadCsv() {
     if (!r.ok) return
-    const v = r.value
-    const m = (x: InvestmentMetrics | null, k: keyof InvestmentMetrics) => (x && x[k] != null ? String(Math.round((x[k] as number) * 100) / 100) : '')
-    const lines = [
-      ['Solar: cash vs finance', `price J$${price}`, `saving J$${saving}/month`, `electricity price change ${w.priceChange || 0}%/yr`],
-      [],
-      ['Measure', 'Cash', 'Finance'],
-      ['Total bill saving', m(v.cash, 'totalSaving'), m(v.finance, 'totalSaving')],
-      ['Total cost', m(v.cash, 'totalCost'), m(v.finance, 'totalCost')],
-      ['Net', m(v.cash, 'net'), m(v.finance, 'net')],
-      ['Payback year', m(v.cash, 'paybackYear'), m(v.finance, 'paybackYear')],
-      ['Discounted payback year', m(v.cash, 'discountedPaybackYear'), m(v.finance, 'discountedPaybackYear')],
-      ['NPV', m(v.cash, 'npv'), m(v.finance, 'npv')],
-      ['IRR %', m(v.cash, 'irrPct'), m(v.finance, 'irrPct')],
-      [],
-      ['Year', 'Bill saving', 'Maintenance & battery', 'Loan paid', 'Cumulative (cash)', 'Cumulative (finance)'],
-      ...v.years.map((y) => [y.year, y.saving, y.costs, y.loanPaid, y.cumCash, y.cumFinance ?? ''].map((x) => (typeof x === 'number' ? x.toFixed(2) : String(x)))),
-      [],
-      ['Estimate only — not lender-approved terms. Assumptions:', ...r.assumptions.map((a) => a.description)],
-    ]
-    const blob = new Blob([lines.map((l) => l.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = 'solar-cash-vs-finance.csv'
-    a.click()
-    URL.revokeObjectURL(a.href)
+    // The same rows as the two tables on the page, plus the year-by-year figures (audit KE-025).
+    const csv = solarWorthCsv({
+      price,
+      savingPerMonth: saving ?? null,
+      years: n(w.years) ?? INVESTMENT_DEFAULTS.years,
+      priceChangePct: n(w.priceChange) ?? 0,
+      result: r.value,
+      hasLoan: !!loan,
+      sensitivity: sens.map(({ pc, r: x }) => ({ pc, cashNet: x.ok ? x.value.cash.net : null, cashPayback: x.ok ? x.value.cash.paybackYear : null, financeNet: x.ok && x.value.finance ? x.value.finance.net : null })),
+      assumptions: r.assumptions.map((a) => a.description),
+    })
+    downloadText(csv, 'solar-cash-vs-finance.csv')
   }
 
   if (!price) return <p style={{ ...muted, margin: 0 }}>Enter the price from your quote in step 1 first.</p>
   if (!saving) return <p style={{ ...muted, margin: 0 }}>Enter the monthly bill saving under “Can I afford it?” (the solar estimator works it out).</p>
 
-  const cell = (x: InvestmentMetrics | null, k: keyof InvestmentMetrics) => {
-    if (!x) return '—'
-    const v = x[k]
-    if (v == null) return k === 'npv' || k === 'discountedPaybackYear' ? 'Add a discount rate' : k === 'irrPct' ? 'n/a' : 'Not within the years shown'
-    if (k === 'paybackYear' || k === 'discountedPaybackYear') return `Year ${v}`
-    if (k === 'irrPct') return `${fmt(v, 1)}% a year`
-    return money(v)
-  }
+  const cell = (x: InvestmentMetrics | null, k: keyof InvestmentMetrics) => worthCell(x, k, money, (v) => `${fmt(v, 1)}% a year`)
 
   return (
     <div style={{ display: 'grid', gap: 14 }} data-testid="solar-worth">
@@ -210,17 +191,7 @@ export default function SolarWorth({ price, saving, loan }: { price: number; sav
                 </tr>
               </thead>
               <tbody>
-                {(
-                  [
-                    ['Bill savings', 'totalSaving'],
-                    ['What it costs', 'totalCost'],
-                    ['Better off by', 'net'],
-                    ['Pays for itself', 'paybackYear'],
-                    ['…in today’s money', 'discountedPaybackYear'],
-                    ['Net present value', 'npv'],
-                    ['Rate of return (IRR)', 'irrPct'],
-                  ] as const
-                ).map(([t, k]) => (
+                {WORTH_MEASURES.map(([t, k]) => (
                   <tr key={k}>
                     <th scope="row">{t}</th>
                     <td>{cell(r.value.cash, k)}</td>

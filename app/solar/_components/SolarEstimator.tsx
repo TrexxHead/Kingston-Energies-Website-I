@@ -988,7 +988,12 @@ export default function SolarEstimator() {
                 <p style={{ ...muted, margin: 0 }}>
                   About <strong style={{ color: 'var(--ke-ink-strong)' }}>J${fmt(savings.value.annualDaytime, 0)}–{fmt(savings.value.annualUpper, 0)} a year</strong>. The lower figure counts only the electricity you use while the sun is up; the higher one assumes every solar kWh replaces one you’d buy (for example with batteries or net billing).
                 </p>
-                {savings.value.annualExcessKwh > 0 && <p style={{ ...muted, fontSize: 12.5, margin: 0 }}>The system could make about {fmt(savings.value.annualExcessKwh, 0)} kWh a year more than you use; its value depends on a JPS net-billing agreement and isn’t counted.</p>}
+                {savings.value.annualDaytimeSurplusKwh > 0 && (
+                  <p style={{ ...muted, fontSize: 12.5, margin: 0 }} data-testid="solar-self-use">
+                    Of what the panels make, about <strong style={{ color: 'var(--ke-ink-strong)' }}>{fmt(savings.value.annualDaytimeSelfUseKwh, 0)} kWh a year</strong> is used in your home while the sun is up (the lower saving). The other <strong style={{ color: 'var(--ke-ink-strong)' }}>{fmt(savings.value.annualDaytimeSurplusKwh, 0)} kWh</strong> is surplus — it only saves money if a battery stores it or a JPS net-billing agreement credits it, so the lower figure leaves it out.
+                  </p>
+                )}
+                {savings.value.annualExcessKwh > 0 && <p style={{ ...muted, fontSize: 12.5, margin: 0 }}>Even if you used every solar kWh yourself, the system would make about {fmt(savings.value.annualExcessKwh, 0)} kWh a year more than you use; its value depends on a JPS net-billing agreement and isn’t counted in either figure.</p>}
                 <ul style={{ ...muted, fontSize: 12.5, margin: 0, paddingLeft: 18 }}>
                   {savings.assumptions.map((a) => (
                     <li key={a.id}>{a.description}</li>

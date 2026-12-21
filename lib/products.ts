@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import { resolveVariants } from '@/lib/shop/variants'
 import { CATALOG, type ShopProduct, type SpecItem, type Category } from '@/lib/catalog'
 
 // The DB fields we overlay onto the presentation catalog.
@@ -85,6 +86,8 @@ function overlay(base: ShopProduct, db: DbProduct): ShopProduct {
     name: db.name,
     price: effectivePrice,
     listPrice: onSale ? db.price : undefined,
+    // The base variant is the item this row prices; other variants keep their own (audit KE-011).
+    variants: resolveVariants(base, effectivePrice),
     stock: db.stock,
     inStock: db.stock > 0,
     image: db.images[0] ?? base.image,

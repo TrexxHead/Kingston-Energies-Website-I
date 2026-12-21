@@ -9,6 +9,7 @@ import type { ActiveStorm } from '@/lib/storm/nhc'
 import { OFFICIAL } from '@/lib/storm/guidance'
 import { PACK_KEYS, type SavedStorms } from '@/lib/storm/pack'
 import { useStormMode } from './StormMode'
+import { freshness } from '@/lib/storm/freshness'
 
 const StormConeMap = dynamic(() => import('./StormConeMap'), { ssr: false })
 
@@ -78,7 +79,7 @@ export default function StormWatch() {
       )}
       {state.kind === 'error' && saved && (
         <div className="ke-sr-saved" data-testid="sw-saved">
-          <strong>Saved copy — not a current warning.</strong> At {time(saved.checkedAt)}, {saved.attribution} listed{' '}
+          <strong>Saved copy — not a current warning.</strong> At {time(saved.checkedAt)}{freshness(saved.checkedAt).ago ? ` (${freshness(saved.checkedAt).ago})` : ''}, {saved.attribution} listed{' '}
           {saved.storms.length ? (
             <>
               {saved.storms.map((s) => `${s.name} (${s.classificationLabel}${s.windKmh != null ? `, ${fmt(s.windKmh, 0)} km/h` : ''})`).join('; ')}.
@@ -97,7 +98,9 @@ export default function StormWatch() {
       )}
       {state.kind === 'ok' && state.storms.length > 0 && (
         <ul className="ke-sr-storms">
-          {state.storms.map((s) => (
+          {state.storms.map((s) => {
+            const age = freshness(s.lastUpdate)
+            return (
             <li key={s.id} className="ke-sr-storm">
               <div className="ke-sr-storm__head">
                 <Wind size={20} aria-hidden />
@@ -108,10 +111,16 @@ export default function StormWatch() {
                   {s.category != null && <span className="ke-sr-badge">Category {s.category}</span>}
                   <div style={{ ...muted, fontSize: 12.5 }}>
                     NHC update {time(s.lastUpdate)}
+                    {age.ago && <> ({age.ago})</>}
                     {s.advisoryNumber && <> · advisory {s.advisoryNumber}</>}
                   </div>
                 </div>
               </div>
+              {age.stale && (
+                <p className="ke-sr-note" role="note" data-testid="sw-stale">
+                  <strong>This update is {age.ago?.replace(' ago', '')} old.</strong> NHC normally updates every 3 to 6 hours, so a newer advisory may be out — open the public advisory below or nhc.noaa.gov before acting on these figures.
+                </p>
+              )}
               <dl className="ke-sr-facts">
                 <div>
                   <dt>Distance from Kingston</dt>
@@ -155,7 +164,8 @@ export default function StormWatch() {
               </div>
               {coneFor === s.id && !stormMode && <StormConeMap id={s.id} name={s.name} />}
             </li>
-          ))}
+            )
+          })}
         </ul>
       )}
       {state.kind === 'ok' && (

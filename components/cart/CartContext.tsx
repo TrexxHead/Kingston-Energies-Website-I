@@ -39,6 +39,9 @@ interface CartContextValue {
   inc: (name: string) => void
   dec: (name: string) => void
   remove: (name: string) => void
+  /** Bring a line up to its current price or quantity after the cart is re-checked (audit KE-022). */
+  reprice: (name: string, price: number) => void
+  setQty: (name: string, qty: number) => void
   clear: () => void
   applyPromo: (code: string) => Promise<{ valid: boolean; message: string }>
   removePromo: () => void
@@ -163,6 +166,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
     const remove = (name: string) => setItems((prev) => prev.filter((c) => c.name !== name))
 
+    const reprice = (name: string, price: number) => setItems((prev) => prev.map((c) => (c.name === name ? { ...c, price } : c)))
+
+    const setQty = (name: string, qty: number) =>
+      setItems((prev) => prev.map((c) => (c.name === name ? { ...c, qty: Math.max(0, Math.floor(qty)) } : c)).filter((c) => c.qty > 0))
+
     const clear = () => {
       setItems([])
       setPromo(null)
@@ -217,7 +225,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       items, count, subtotal, delivery, deliveryOptIn, setDeliveryOptIn, deliveryParish, deliveryMethod, setDeliveryChoice, discount, bulkDiscount, bulkRate, firstOrderEligible, firstOrderDiscountAmt, total,
       promoOn: Boolean(promo), promoCode: promo?.code ?? null,
       pointsApplied, pointsDiscount,
-      hydrated, addItem, inc, dec, remove, clear, applyPromo, removePromo, applyPoints, removePoints, setFirstOrderEligible,
+      hydrated, addItem, inc, dec, remove, reprice, setQty, clear, applyPromo, removePromo, applyPoints, removePoints, setFirstOrderEligible,
     }
   }, [items, promo, pointsApplied, firstOrderEligible, deliveryOptIn, deliveryParish, deliveryMethod, hydrated])
 

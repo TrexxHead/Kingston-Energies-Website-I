@@ -11,7 +11,7 @@ import { isFirstTimeCustomer } from '@/lib/customerHistory'
 import { deliveryFee, deliveryLineLabel, isParish } from '@/lib/delivery'
 import { resolvePointsRedemption, redeemPointsAtomic, PointsUnavailableError } from '@/lib/pointsRedemption'
 import { postOrderCogs, postOrderRevenue } from '@/lib/ledger/post'
-import { validateCartPrices } from '@/lib/cartValidation'
+import { validateCartPrices, checkCartStock } from '@/lib/cartValidation'
 import { trackToken } from '@/lib/trackToken'
 import { logServerError } from '@/lib/clientLog'
 import { fulfillOrderItems, InsufficientStockError } from '@/lib/orderFulfillment'
@@ -86,6 +86,11 @@ export async function POST(request: Request) {
     const priceCheck = await validateCartPrices(items)
     if (!priceCheck.ok) {
       return NextResponse.json({ error: priceCheck.error }, { status: 400 })
+    }
+    // Say exactly what's short before trying; the decrement below stays the real guard against a race.
+    const stockCheck = await checkCartStock(items)
+    if (!stockCheck.ok) {
+      return NextResponse.json({ error: stockCheck.error }, { status: 409 })
     }
 
     const gross = items.reduce((sum, i) => sum + i.price * i.qty, 0)

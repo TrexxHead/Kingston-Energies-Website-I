@@ -15,6 +15,8 @@ import { linkifyText } from '@/lib/linkify'
 import { deliveryFee, baseDeliveryFee, deliveryTimeframe, estimatedArrival, collectionNote, freeDeliveryRemaining, viaKnutsford, PICKUP_LOCATIONS, PARISHES, type DeliveryMethod } from '@/lib/delivery'
 import { normalizeWhatsAppNumber, formatWhatsAppNumber } from '@/lib/whatsappInvoice'
 import { CAMPAIGN_CLICK_COOKIE } from '@/lib/campaignClick'
+import { useCartReview } from '@/components/cart/useCartReview'
+import Link from 'next/link'
 
 /** Reads a first-party cookie by name — used for the campaign-click attribution cookie set in CampaignClickCapture. */
 function readCookie(name: string): string | null {
@@ -51,6 +53,9 @@ function CheckoutInner() {
   const searchParams = useSearchParams()
   const { data: session, status: sessionStatus } = useSession()
   const { items, subtotal, discount, bulkDiscount, firstOrderDiscountAmt, pointsDiscount, promoCode, pointsApplied, clear, hydrated, deliveryOptIn, setDeliveryOptIn, deliveryParish: cartParish, deliveryMethod: cartMethod, setDeliveryChoice } = useCart()
+  // The same price-and-stock re-check as the cart (audit KE-022), for anyone who comes straight here.
+  const review = useCartReview(items, hydrated)
+  const cartChanged = review.status === 'ready' && review.lines.some((l) => l.issues.length > 0)
   const { pushToast } = useToast()
   const [step, setStep] = useState(0)
   const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>('standard')
@@ -133,6 +138,11 @@ function CheckoutInner() {
     if (!name.trim() || !phone.trim() || phoneProblem) {
       setStep(0)
       pushToast('x', 'Missing contact info', 'Please add your full name and a phone number.')
+      return
+    }
+    if (cartChanged) {
+      pushToast('x', 'Your cart has changed', 'A price or stock level changed — please check your cart first.')
+      router.push('/cart')
       return
     }
     setPlacing(true)
@@ -246,6 +256,13 @@ function CheckoutInner() {
         <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(32px,5vw,44px)', letterSpacing: '-.025em', lineHeight: 1, color: 'var(--color-text)', margin: '14px 0 0' }}>
           {HEADLINES[step]}
         </h1>
+
+        {cartChanged && (
+          <div role="status" data-testid="checkout-cart-changed" style={{ marginTop: 20, background: 'var(--color-warning-soft)', border: '1px solid var(--color-warning)', borderRadius: 16, padding: '14px 18px', fontSize: 14.5, lineHeight: 1.5, color: 'var(--color-text)' }}>
+            <strong>Something in your cart has changed</strong> — a price, or how many are left.{' '}
+            <Link href="/cart" style={{ color: 'var(--color-text)', fontWeight: 700, textDecoration: 'underline' }}>Check your cart</Link> before you pay.
+          </div>
+        )}
 
         <div style={{ display: 'flex', gap: 6, marginTop: 28 }}>
           {[0, 1, 2].map((i) => (

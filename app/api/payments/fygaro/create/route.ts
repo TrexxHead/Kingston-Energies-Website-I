@@ -11,7 +11,7 @@ import { isFirstTimeCustomer } from '@/lib/customerHistory'
 import { deliveryFee, deliveryLineLabel, isParish } from '@/lib/delivery'
 import { sendNewOrderAlert } from '@/lib/email'
 import { resolvePointsRedemption } from '@/lib/pointsRedemption'
-import { validateCartPrices } from '@/lib/cartValidation'
+import { validateCartPrices, checkCartStock } from '@/lib/cartValidation'
 import { withOrderNoRetry } from '@/lib/orderNo'
 import { orderToken, verifyOrderToken } from '@/lib/trackToken'
 
@@ -57,6 +57,12 @@ export async function POST(request: Request) {
   const priceCheck = await validateCartPrices(items)
   if (!priceCheck.ok) {
     return NextResponse.json({ error: priceCheck.error }, { status: 400 })
+  }
+  // Stock is only claimed once the payment clears, when a sold-out line can no
+  // longer be refused — so check it before the card is charged (audit KE-022).
+  const stockCheck = await checkCartStock(items)
+  if (!stockCheck.ok) {
+    return NextResponse.json({ error: stockCheck.error }, { status: 409 })
   }
 
   const gross = items.reduce((sum, i) => sum + i.price * i.qty, 0)

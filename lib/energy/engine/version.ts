@@ -124,5 +124,11 @@
  *   from the worst month's PVGIS year-to-year SD (no fake range from one
  *   efficiency); flow rate, panel count, storage; "average year", not "all
  *   year".
+ * 1.21.0 (2026-12-21) — solar surplus kept apart from self-use (audit
+ *   KE-023): coverDay() reports what the home uses straight from the panels,
+ *   what the battery gives back, and the surplus left over (exported or
+ *   throttled — never a saving); estimateSavings() adds the kWh used while
+ *   the sun is up and the surplus at that daytime share. Formulas for share
+ *   covered and savings unchanged.
  */
-export const CALC_ENGINE_VERSION = '1.20.0'
+export const CALC_ENGINE_VERSION = '1.21.0'

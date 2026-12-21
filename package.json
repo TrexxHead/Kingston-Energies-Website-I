@@ -5,10 +5,12 @@
   "scripts": {
     "dev": "next dev",
     "build": "node scripts/copy-maplibre-worker.js && prisma generate && next build",
+    "vercel-build": "npm run test:ci && npm run build",
     "postinstall": "prisma generate && node scripts/copy-maplibre-worker.js",
     "start": "next start",
     "lint": "next lint",
     "test": "vitest run",
+    "test:ci": "vitest run --reporter=dot",
     "test:watch": "vitest",
     "db:push": "prisma db push",
     "db:seed": "node prisma/seed.js",

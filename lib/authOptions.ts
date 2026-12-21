@@ -3,6 +3,7 @@ import CredentialsProvider from 'next-auth/providers/credentials'
 import GoogleProvider from 'next-auth/providers/google'
 import { prisma } from '@/lib/prisma'
 import { verifyPassword } from '@/lib/password'
+import { claimGuestOrders } from '@/lib/guestClaim.server'
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -95,6 +96,10 @@ export const authOptions: NextAuthOptions = {
         user.id = dbUser.id
         user.role = dbUser.role
       }
+
+      // Orders placed as a guest with this (verified) e-mail move onto the
+      // account — re-assigned, never copied (audit KE-021). Never blocks sign-in.
+      if (user?.id) await claimGuestOrders(user.id).catch((e) => console.error('[auth] guest order claim failed:', e))
 
       return true
     },

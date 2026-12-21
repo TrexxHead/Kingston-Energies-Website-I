@@ -40,7 +40,7 @@
 
   --color-text:var(--ke-gray-900);
   --color-text-muted:#5f6b66; /* a shade under gray-500 so muted text passes 4.5:1 on mist and soft-green panels (audit §23.3) */
-  --color-text-subtle:var(--ke-gray-400);
+  --color-text-subtle:#66716c; /* was gray-400 (2.7:1 on white); 4.5:1+ on white and the subtle background */
   --color-text-inverse:var(--ke-white);
   --color-text-on-ink:#e6ede9;
 
@@ -173,7 +173,7 @@
 
   --color-text:#eaf2ec;
   --color-text-muted:rgba(234,242,236,.66);
-  --color-text-subtle:rgba(234,242,236,.44);
+  --color-text-subtle:rgba(234,242,236,.52);
   --color-text-inverse:#0d1714;
 
   --color-border:rgba(255,255,255,.10);

@@ -1,5 +1,7 @@
 import type { Prisma } from '@prisma/client'
 import { claimSerialsForOrderItem, releaseSerialsForOrderItem } from './serials'
+import { CATALOG } from './catalog'
+import { isBaseVariant, parseVariantLine } from './shop/variants'
 
 type Tx = Prisma.TransactionClient
 
@@ -48,10 +50,10 @@ export async function fulfillOrderItems(tx: Tx, items: FulfillableItem[], option
   const mode = options.mode ?? 'reject'
   for (const item of items) {
     if (item.qty <= 0) continue
-    const product = await tx.product.findFirst({
+    const product = (await tx.product.findFirst({
       where: { name: { equals: item.name, mode: 'insensitive' } },
       select: { id: true },
-    })
+    })) ?? (await baseVariantProduct(tx, item.name))
     if (!product) continue
 
     const decremented = await tx.product.updateMany({
@@ -70,6 +72,26 @@ export async function fulfillOrderItems(tx: Tx, items: FulfillableItem[], option
     await tx.orderItem.update({ where: { id: item.orderItemId }, data: { productId: product.id } })
     await claimSerialsForOrderItem(tx, product.id, item.orderItemId, item.qty)
   }
+}
+
+/**
+ * A variant line ("Charmast 10,400 (10,400mAh)") is the product's own
+ * database row only when it is the base variant — the item that row
+ * describes. Other variants aren't tracked, so they claim no stock
+ * (lib/shop/variants.ts, audit KE-011).
+ */
+async function baseVariantProduct(tx: Tx, lineName: string): Promise<{ id: string } | null> {
+  const parsed = parseVariantLine(lineName)
+  if (!parsed) return null
+  const row = await tx.product.findFirst({
+    where: { name: { equals: parsed.baseName, mode: 'insensitive' } },
+    select: { id: true, catalogId: true, name: true },
+    orderBy: { createdAt: 'asc' },
+  })
+  if (!row) return null
+  const entry = CATALOG.find((c) => c.id === row.catalogId) ?? CATALOG.find((c) => c.name.trim().toLowerCase() === row.name.trim().toLowerCase())
+  const variant = entry?.variants?.find((v) => v.label.toLowerCase() === parsed.label.toLowerCase())
+  return entry && variant && isBaseVariant(entry, variant) ? { id: row.id } : null
 }
 
 /**

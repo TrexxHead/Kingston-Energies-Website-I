@@ -16,6 +16,7 @@ import { BENCHMARK_DEVICES, parseMah, chargesFor, formatCharges, CARE_TIPS } fro
 import { useCart } from '@/components/cart/CartContext'
 import { useToast } from '@/components/cart/ToastContext'
 import { analytics } from '@/lib/analytics'
+import { baseVariantIndex, isBaseVariant, variantLineName, variantSpec } from '@/lib/shop/variants'
 
 export interface ProductReview {
   stars: number
@@ -55,7 +56,7 @@ export default function ProductClient({
   const { status } = useSession()
   const router = useRouter()
 
-  const [variantIdx, setVariantIdx] = useState(0)
+  const [variantIdx, setVariantIdx] = useState(() => Math.max(0, baseVariantIndex(product)))
   const [reviews, setReviews] = useState<ProductReview[]>(initialReviews)
   const [revOpen, setRevOpen] = useState(false)
   const [revStars, setRevStars] = useState(5)
@@ -118,11 +119,16 @@ export default function ProductClient({
     }
   }
 
-  const soldOut = product.inStock === false
-  const lowStock = product.stock !== null && product.stock > 0 && product.stock <= 5
   const variants = product.variants
   const activeVariant = variants?.[variantIdx]
+  // Only the base variant is the item the product's stock count describes;
+  // another size's stock isn't tracked, so it is never shown as the base's (audit KE-011).
+  const untrackedVariant = !!activeVariant && !isBaseVariant(product, activeVariant)
+  const soldOut = !untrackedVariant && product.inStock === false
+  const lowStock = !untrackedVariant && product.stock !== null && product.stock > 0 && product.stock <= 5
   const activePrice = activeVariant?.price ?? product.price
+  const activeSpec = activeVariant ? variantSpec(product, activeVariant) : product.spec
+  const baseVariant = variants?.[baseVariantIndex(product)]
   const avgRating = reviews.length ? reviews.reduce((s, r) => s + r.stars, 0) / reviews.length : 0
   const capMah = parseMah(activeVariant?.cap ?? product.cap)
   const careTips = CARE_TIPS[product.cat]
@@ -149,8 +155,8 @@ export default function ProductClient({
 
   const handleAdd = () => {
     if (soldOut) return
-    const name = activeVariant ? `${product.name} (${activeVariant.label})` : product.name
-    addItem({ name, price: activePrice, spec: product.spec })
+    const name = activeVariant ? variantLineName(product.name, activeVariant) : product.name
+    addItem({ name, price: activePrice, spec: activeSpec })
     analytics.trackAddToCart(product.id, name, 1, activePrice)
     pushToast('check', 'Added to cart', name)
   }
@@ -265,7 +271,7 @@ export default function ProductClient({
           <p style={{ fontSize: 16.5, lineHeight: 1.6, color: 'var(--color-text-muted)', marginTop: 14 }}>
             {product.shortDescription
               ? product.shortDescription
-              : `${product.spec.split('·').map((s) => s.trim().toLowerCase()).filter(Boolean).join(' · ')}${product.best ? `. Built for ${product.best.toLowerCase()}.` : '.'}`}
+              : `${activeSpec.split('·').map((s) => s.trim().toLowerCase()).filter(Boolean).join(' · ')}${product.best ? `. Built for ${product.best.toLowerCase()}.` : '.'}`}
           </p>
           {product.longDescription && (
             <p style={{ fontSize: 15, lineHeight: 1.65, color: 'var(--color-text)', marginTop: 14, whiteSpace: 'pre-line' }}>
@@ -274,13 +280,15 @@ export default function ProductClient({
           )}
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, margin: '24px 0 0', flexWrap: 'wrap' }}>
             <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 40, letterSpacing: '-.02em', color: 'var(--color-text)' }}>{fmt(activePrice)}</span>
-            {!activeVariant && product.listPrice && product.listPrice > activePrice && (
+            {!untrackedVariant && product.listPrice && product.listPrice > activePrice && (
               <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 20, color: 'var(--color-text-muted)', textDecoration: 'line-through' }}>{fmt(product.listPrice)}</span>
             )}
             <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.1em', color: 'var(--color-primary-strong)', background: 'var(--color-primary-soft)', borderRadius: 999, padding: '4px 10px' }}>
               {BULK_SUMMARY}
             </span>
-            {soldOut ? (
+            {untrackedVariant ? (
+              <Badge tone="blue" dot>Stock confirmed after you order</Badge>
+            ) : soldOut ? (
               <Badge tone="orange" dot>Sold out</Badge>
             ) : lowStock ? (
               <Badge tone="orange" dot>Only {product.stock} left</Badge>
@@ -291,12 +299,14 @@ export default function ProductClient({
 
           {variants && variants.length > 1 && (
             <div style={{ marginTop: 26 }}>
-              <div style={monoOverline}>CAPACITY</div>
-              <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
+              <div style={monoOverline} id="variant-label">CAPACITY</div>
+              <div role="group" aria-labelledby="variant-label" style={{ display: 'flex', gap: 10, marginTop: 10 }}>
                 {variants.map((v, i) => (
                   <button
                     key={v.label}
                     type="button"
+                    aria-pressed={variantIdx === i}
+                    data-testid={`variant-${i}`}
                     onClick={() => setVariantIdx(i)}
                     style={{
                       flex: 1,
@@ -316,6 +326,11 @@ export default function ProductClient({
                   </button>
                 ))}
               </div>
+              {untrackedVariant && baseVariant && (
+                <p data-testid="variant-note" style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--color-text-muted)', margin: '10px 0 0' }}>
+                  Photos and details show the {baseVariant.label} model; the {activeVariant!.label} differs in capacity. We confirm it’s in stock after you order.
+                </p>
+              )}
             </div>
           )}
 

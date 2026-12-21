@@ -158,6 +158,10 @@ export interface SolarSavings {
   annualDaytime: number
   /** kWh per year the system makes beyond what the home uses (value depends on the net-billing agreement). */
   annualExcessKwh: number
+  /** kWh per year used at home while the sun is up, at your daytime share — the self-use behind annualDaytime. */
+  annualDaytimeSelfUseKwh: number
+  /** kWh per year made while nobody's using it, at your daytime share — exported or throttled, not a saving (audit KE-023). */
+  annualDaytimeSurplusKwh: number
 }
 
 /**
@@ -172,6 +176,8 @@ export function estimateSavings(t: TariffVersion, production: ProductionEstimate
   let upper = 0
   let daytime = 0
   let excess = 0
+  let selfUse = 0
+  let produced = 0
   let first: CalcResult<unknown> | null = null
   for (let m = 0; m < 12; m++) {
     const solar = production.monthlyKwh[m]
@@ -183,11 +189,13 @@ export function estimateSavings(t: TariffVersion, production: ProductionEstimate
     upper += full.value.saving
     daytime += day.value.saving
     excess += Math.max(0, solar - usage[m])
+    selfUse += Math.min(solar, usage[m] * daytimeShare)
+    produced += solar
   }
   const f = first as Extract<CalcResult<unknown>, { ok: true }>
   return {
     ok: true,
-    value: { annualUpper: upper, annualDaytime: daytime, annualExcessKwh: excess },
+    value: { annualUpper: upper, annualDaytime: daytime, annualExcessKwh: excess, annualDaytimeSelfUseKwh: selfUse, annualDaytimeSurplusKwh: Math.max(0, produced - selfUse) },
     basis: 'assumed',
     assumptions: [
       ...f.assumptions,

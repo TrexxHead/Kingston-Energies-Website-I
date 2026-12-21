@@ -90,7 +90,7 @@ export default function DesignInsights({
         {sunState === 'loading' && <p role="status" style={{ ...muted, fontSize: 13 }}>Fetching sun data…</p>}
         {sunState === 'error' && <LoadNotice status={sunKind === 'offline' ? 'offline' : 'failed'} failure={sunKind} what="month-by-month sun data (PVGIS)" then="The month rows need it; the rest uses design sun hours." onRetry={() => setSunAttempt((a) => a + 1)} compact testId="di-sun-state" />}
         <table className="ke-di-table" data-testid="design-scenarios">
-          <thead><tr><th scope="col">Day</th><th scope="col">Panels make</th><th scope="col">You use</th><th scope="col">From the sun</th><th scope="col">From JPS</th></tr></thead>
+          <thead><tr><th scope="col">Day</th><th scope="col">Panels make</th><th scope="col">You use</th><th scope="col">From the sun</th><th scope="col">From JPS</th><th scope="col">Left over</th></tr></thead>
           <tbody>
             {scenarios.map((s) => (
               <tr key={s.id}>
@@ -101,14 +101,20 @@ export default function DesignInsights({
                     <td>{fmt(s.cover.useWh / 1000, 1)} kWh</td>
                     <td><strong>{pct(s.cover.share)}</strong></td>
                     <td>{fmt(s.cover.gridWh / 1000, 1)} kWh</td>
+                    <td data-testid={`surplus-${s.id}`}>{s.cover.surplusWh >= 50 ? `${fmt(s.cover.surplusWh / 1000, 1)} kWh` : '—'}</td>
                   </>
                 ) : (
-                  <td colSpan={4} className="ke-di-na">{s.id === 'outage' ? '' : 'Needs your parish'}</td>
+                  <td colSpan={5} className="ke-di-na">{s.id === 'outage' ? '' : 'Needs your parish'}</td>
                 )}
               </tr>
             ))}
           </tbody>
         </table>
+        {scenarios.some((s) => (s.cover?.surplusWh ?? 0) >= 50) && (
+          <p style={{ ...muted, fontSize: 12.5, margin: 0 }} data-testid="surplus-note">
+            <strong>Left over</strong> is what the panels make that your home can’t use at the time, even after{d.battery ? ' filling the battery' : ' daytime use'}. It isn’t a saving: under a JPS net-billing agreement it’s exported for a credit; without one the inverter throttles it. “From the sun” counts only what you actually use.
+          </p>
+        )}
         {(d.solarShare >= 0.995 || (scenarios.find((x) => x.id === 'average')?.cover?.share ?? 0) >= 0.995) && (
           <p className="ke-di-callout" data-testid="full-cover-qualified">
             “100% of your use” is on an <strong>average</strong> day. {(() => { const low = scenarios.find((s) => s.id === 'lowest_month')?.cover; const oc = scenarios.find((s) => s.id === 'overcast')?.cover; const lowText = low ? (low.share >= 0.995 ? 'Even the cloudiest month averages about 100%' : `In the cloudiest month it’s about ${pct(low.share)}`) : 'In cloudier months it’s lower'; return `${lowText}${oc ? `, but a heavily overcast day gives about ${pct(oc.share)}` : ''}. You still need JPS (or a bigger battery) for those days.` })()}

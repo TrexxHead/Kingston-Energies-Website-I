@@ -8,6 +8,7 @@ import { LoadNotice, StaleNote } from '@/components/net/LoadNotice'
 import { buildWorkings } from '@/lib/energy/workings'
 import type { SourcedInput } from '@/lib/energy/reliability'
 import SolarWorth from './SolarWorth'
+import { downloadText, loanScheduleCsv, loanYearRows } from '@/lib/exports/csv'
 import Link from 'next/link'
 import { Plus, Trash2, Download, ChevronDown, Info, Scale } from 'lucide-react'
 import { card, label, input, muted, h2, fmt } from '@/app/my-energy/_components/ui'
@@ -206,13 +207,8 @@ export default function FinancingCalculator() {
   }
   function downloadCsv() {
     if (!v) return
-    const rows = [['Month', 'Payment (J$)', 'Interest (J$)', 'Principal (J$)', 'Fees (J$)', 'Insurance (J$)', 'Balance after (J$)'], ...v.schedule.map((r) => [r.month, r.payment, r.interest, r.principal, r.fees, r.insurance, r.balance].map((x, i) => (i === 0 ? String(x) : (x as number).toFixed(2))))]
-    const blob = new Blob([rows.map((r) => r.join(',')).join('\n')], { type: 'text/csv' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = 'loan-schedule.csv'
-    a.click()
-    URL.revokeObjectURL(a.href)
+    // Same figures as the page: headline, every month, totals and the year table (audit KE-025).
+    downloadText(loanScheduleCsv(v, depositJmd), 'loan-schedule.csv')
   }
 
   const field = (id: string, text: string, value: string, onChange: (s: string) => void, hint?: string, help?: string) => (
@@ -241,7 +237,7 @@ export default function FinancingCalculator() {
 
   const endDate = v ? new Date(new Date().getFullYear(), new Date().getMonth() + v.months, 1).toLocaleDateString('en-JM', { month: 'long', year: 'numeric' }) : ''
   const feeCount = f.fees.filter((x) => num(x.value)).length + (num(f.life) ? 1 : 0)
-  const years = v ? Array.from({ length: Math.ceil(v.months / 12) }, (_, y) => v.schedule.slice(y * 12, y * 12 + 12)) : []
+  const years = v ? loanYearRows(v.schedule) : []
 
   return (
     <div className="ke-fx" style={{ display: 'grid', gap: 18 }}>
@@ -487,19 +483,16 @@ export default function FinancingCalculator() {
                   </tr>
                 </thead>
                 <tbody>
-                  {years.map((rows, y) => {
-                    const s = (k: 'payment' | 'interest' | 'principal' | 'fees' | 'insurance') => rows.reduce((a, r) => a + r[k], 0)
-                    return (
-                      <tr key={y}>
-                        <th scope="row">{y + 1}</th>
-                        <td>{money(s('payment') + s('fees') + s('insurance'))}</td>
-                        <td>{money(s('interest'))}</td>
-                        <td>{money(s('principal'))}</td>
-                        <td>{money(s('fees') + s('insurance'))}</td>
-                        <td>{money(rows[rows.length - 1].balance)}</td>
-                      </tr>
-                    )
-                  })}
+                  {years.map((y) => (
+                    <tr key={y.year}>
+                      <th scope="row">{y.year}</th>
+                      <td>{money(y.youPay)}</td>
+                      <td>{money(y.interest)}</td>
+                      <td>{money(y.principal)}</td>
+                      <td>{money(y.feesAndInsurance)}</td>
+                      <td>{money(y.balance)}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>

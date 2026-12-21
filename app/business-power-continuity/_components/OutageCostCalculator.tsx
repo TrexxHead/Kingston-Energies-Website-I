@@ -3,8 +3,8 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { businessOutageCost, BUSINESS_PRESETS } from '@/lib/energy/engine/business'
-import { CalcWorkings } from '@/components/calc/CalcKit'
-import { buildWorkings } from '@/lib/energy/workings'
+import { CalcReliability, CalcWorkings } from '@/components/calc/CalcKit'
+import { buildWorkings, workingsReliability } from '@/lib/energy/workings'
 import type { SourcedInput } from '@/lib/energy/reliability'
 import { formatJmd } from '@/lib/energy/engine/units'
 
@@ -155,7 +155,7 @@ export default function OutageCostCalculator() {
                 </p>
               )}
               {r.warnings.map((w) => <p key={w} className="ke-oc-warn">{w}</p>)}
-              <CalcWorkings w={workings} />
+              <CalcReliability r={workingsReliability(workings, r.warnings.length)} /><CalcWorkings w={workings} />
               <div className="ke-oc-actions">
                 <Link href="/contact?for=business" className="ke-oc-btn">Talk to us about backup</Link>
                 <Link href="/hub/energy-checkup" className="ke-oc-ghost">Full business checkup (sign in to save)</Link>

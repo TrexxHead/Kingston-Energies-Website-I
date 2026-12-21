@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildWorkings, jamaicaDate, readableDate, sourceLine, workingsText } from '@/lib/energy/workings'
+import { buildWorkings, jamaicaDate, readableDate, sourceLine, workingsText, workingsReliability } from '@/lib/energy/workings'
 import { CALC_ENGINE_VERSION } from '@/lib/energy/engine/version'
 
 describe('How this was worked out (audit §24.2)', () => {
@@ -78,5 +78,31 @@ describe('How this was worked out (audit §24.2)', () => {
     expect(t).toContain('- Pump prices — Petrojam — read 10 Dec 2026 (https://example.test/prices)')
     expect(t).toContain('- A year is 365.25 days.')
     expect(t.trim().endsWith(`Calculator version ${CALC_ENGINE_VERSION}, worked out 19 Dec 2026.`)).toBe(true)
+  })
+})
+
+describe('workingsReliability (audit P1.5)', () => {
+  const w = buildWorkings({
+    method: ['x'],
+    inputs: [
+      { label: 'Price', source: 'entered', value: '1' },
+      { label: 'Term', source: 'assumed', value: '10 years' },
+      { label: 'Rate rise to test', source: 'assumed', value: '2 points' },
+    ],
+  })
+  it('reads the same inputs as the workings', () => {
+    const r = workingsReliability(w)
+    expect(r.level).toBe('rough')
+    expect(r.assumed).toEqual(['Term', 'Rate rise to test'])
+  })
+  it('leaves out preferences and side tests', () => {
+    const r = workingsReliability(w, 0, ['Rate rise to test'])
+    expect(r.level).toBe('estimate')
+    expect(r.headline).toContain('term')
+  })
+  it('warnings lower an all-entered result to an estimate', () => {
+    const solid = buildWorkings({ method: ['x'], inputs: [{ label: 'Price', source: 'entered' }] })
+    expect(workingsReliability(solid).level).toBe('solid')
+    expect(workingsReliability(solid, 1).level).toBe('estimate')
   })
 })

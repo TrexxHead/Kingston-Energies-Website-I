@@ -1,11 +1,11 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { CalcWorkings } from '@/components/calc/CalcKit'
+import { CalcReliability, CalcWorkings } from '@/components/calc/CalcKit'
 import { useRecords } from '@/lib/refdata/useRefData'
 import { recordFreshness } from '@/lib/refdata/freshness'
 import { LoadNotice, StaleNote } from '@/components/net/LoadNotice'
-import { buildWorkings } from '@/lib/energy/workings'
+import { buildWorkings, workingsReliability } from '@/lib/energy/workings'
 import type { SourcedInput } from '@/lib/energy/reliability'
 import SolarWorth from './SolarWorth'
 import { downloadText, loanScheduleCsv, loanYearRows } from '@/lib/exports/csv'
@@ -566,7 +566,7 @@ export default function FinancingCalculator() {
           <li>Kingston Energies isn’t a lender and doesn’t arrange loans; lenders listed here are for comparison only. Your inputs stay in this browser.</li>
         </ul>
       )}
-      {result.ok && <CalcWorkings w={workings} />}
+      {result.ok && (<><CalcReliability r={workingsReliability(workings, result.warnings.length, ['Rate rise to test'])} /><CalcWorkings w={workings} /></>)}
     </div>
   )
 }

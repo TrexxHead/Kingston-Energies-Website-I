@@ -4,8 +4,8 @@ import { useMemo, useState } from 'react'
 import { card, label, input, muted, h2, fmt } from '@/app/my-energy/_components/ui'
 import { evCostComparison, type EvCostInput, type EvCostResult } from '@/lib/energy/engine/ev'
 import { ownershipComparison, type OwnedVehicle } from '@/lib/energy/engine/ownership'
-import { CalcWorkings } from '@/components/calc/CalcKit'
-import { buildWorkings } from '@/lib/energy/workings'
+import { CalcReliability, CalcWorkings } from '@/components/calc/CalcKit'
+import { buildWorkings, workingsReliability } from '@/lib/energy/workings'
 
 /**
  * Distance sensitivity and multi-year ownership (audit §14.6–14.9).
@@ -183,7 +183,7 @@ export default function EvOwnership({ base, result }: { base: EvCostInput; resul
         ) : (
           <p role="alert" style={muted}>{owned.message}</p>
         )}
-        {owned.ok && <CalcWorkings w={workings} testId="ev-own-workings" />}
+        {owned.ok && (<><CalcReliability r={workingsReliability(workings, owned.warnings.length)} /><CalcWorkings w={workings} testId="ev-own-workings" /></>)}
       </section>
     </>
   )

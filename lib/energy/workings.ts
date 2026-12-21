@@ -12,7 +12,7 @@
  * Pure and client-safe, so it can be unit tested and reused in saved reports.
  */
 import { CALC_ENGINE_VERSION } from './engine/version'
-import type { SourcedInput } from './reliability'
+import { reliability, type Reliability, type SourcedInput } from './reliability'
 
 export interface WorkingsSource {
   /** What the record is, e.g. "Average pump prices". */
@@ -136,4 +136,16 @@ export function workingsText(w: Workings): string {
   }
   out.push(`Calculator version ${w.version}, worked out ${readableDate(w.workedOutOn)}.`)
   return out.join('\n')
+}
+
+/**
+ * "How reliable" for a result that already has its workings (audit P1.5): the same
+ * inputs, read for where they came from, so the two panels can never disagree.
+ */
+export function workingsReliability(w: Workings, warningCount = 0, choices: string[] = []): Reliability {
+  // `choices`: labels of settings that are the visitor's preference or only drive a side
+  // test (a reserve to keep, a rate-rise line). A default there doesn't make the result
+  // less certain, so they don't count towards the level.
+  const used = [...w.entered, ...w.reference, ...w.assumed].filter((i) => !choices.includes(i.label))
+  return reliability(used, warningCount)
 }

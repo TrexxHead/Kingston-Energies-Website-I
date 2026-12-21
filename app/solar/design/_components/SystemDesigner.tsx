@@ -11,9 +11,9 @@ import { DESIGN_DEFAULTS, LOSS_CHAIN, BATTERY_PATH_FACTOR, designSystem, type Sy
 import { estimateSavings } from '@/lib/energy/engine/solar'
 import { installPriceRange } from '@/lib/energy/engine/installPrice'
 import { CALC_ENGINE_VERSION } from '@/lib/energy/engine/version'
-import { CalcWorkings } from '@/components/calc/CalcKit'
+import { CalcReliability, CalcWorkings } from '@/components/calc/CalcKit'
 import { PartialNotice, StaleNote } from '@/components/net/LoadNotice'
-import { buildWorkings } from '@/lib/energy/workings'
+import { buildWorkings, workingsReliability } from '@/lib/energy/workings'
 import type { SourcedInput } from '@/lib/energy/reliability'
 import { useActiveRecord } from '@/lib/refdata/useRefData'
 import { tariffFromPublic } from '@/lib/refdata/types'
@@ -483,7 +483,7 @@ export default function SystemDesigner() {
             )}
           </section>
         )}
-        {d && design?.ok && <CalcWorkings w={designWorkings} testId="sd-workings" />}
+        {d && design?.ok && (<><CalcReliability r={workingsReliability(designWorkings, design?.warnings.length ?? 0)} /><CalcWorkings w={designWorkings} testId="sd-workings" /></>)}
       </div>
     </div>
     {d && <DesignInsights d={d} input={designInput} essentialsNightWh={essentialsWh} peakW={peakW} tariff={tariff} priceRates={priceRecord ? priceRecord.data : null} />}

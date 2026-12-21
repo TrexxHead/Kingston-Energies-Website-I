@@ -32,10 +32,10 @@ import { useMyVehicle } from '@/components/garage/useMyVehicle'
 import { encodeSnapshot, saveEstimate, simplifyRing, type SolarSnapshot } from '@/lib/solar/report'
 import { plugsIn, vehicleName } from '@/lib/vehicles/vehicle'
 import { useActiveRecord } from '@/lib/refdata/useRefData'
-import { CalcWorkings } from '@/components/calc/CalcKit'
+import { CalcReliability, CalcWorkings } from '@/components/calc/CalcKit'
 import { LoadNotice, StaleNote } from '@/components/net/LoadNotice'
 import { classifyFailure, fetchJson, failureText, serverMessage, type FailureKind } from '@/lib/net/loadState'
-import { buildWorkings } from '@/lib/energy/workings'
+import { buildWorkings, workingsReliability } from '@/lib/energy/workings'
 import type { SourcedInput } from '@/lib/energy/reliability'
 import { tariffFromPublic } from '@/lib/refdata/types'
 import { drivingEnergy } from '@/lib/energy/engine/ev'
@@ -1058,7 +1058,7 @@ export default function SolarEstimator() {
             )}
           </section>
 
-          {workings && production?.ok && <CalcWorkings w={workings} testId="solar-workings" />}
+          {workings && production?.ok && (<><CalcReliability r={workingsReliability(workings, production?.warnings.length ?? 0)} /><CalcWorkings w={workings} testId="solar-workings" /></>)}
           <section style={{ ...card, display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }} aria-label="Keep this estimate">
             <Btn
               variant="ghost"

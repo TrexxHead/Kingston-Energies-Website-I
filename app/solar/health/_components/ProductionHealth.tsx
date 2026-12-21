@@ -13,8 +13,8 @@ import type { SpecificYield } from '@/lib/energy/engine/solar'
 import { LoadNotice } from '@/components/net/LoadNotice'
 import { classifyFailure, fetchJson, serverMessage, type FailureKind } from '@/lib/net/loadState'
 import { aspectText } from '@/lib/energy/engine/solar'
-import { CalcWorkings } from '@/components/calc/CalcKit'
-import { buildWorkings } from '@/lib/energy/workings'
+import { CalcReliability, CalcWorkings } from '@/components/calc/CalcKit'
+import { buildWorkings, workingsReliability } from '@/lib/energy/workings'
 
 /**
  * Health from daily production (audit §12): import the inverter app's CSV,
@@ -414,7 +414,7 @@ export default function ProductionHealth() {
                 </Link>
               )}
             </p>
-            <CalcWorkings w={healthWorkings} testId="ph-workings" />
+            <CalcReliability r={workingsReliability(healthWorkings, 0)} /><CalcWorkings w={healthWorkings} testId="ph-workings" />
           </div>
         </section>
       ) : null}

@@ -7,8 +7,8 @@ import Link from 'next/link'
 import { card, label, input, muted, h2, Btn, fmt } from '@/app/my-energy/_components/ui'
 import MapSearch from '@/app/energy-map/_components/maps/MapSearch'
 import { tripPlan, type RoutePoint } from '@/lib/energy/engine/trip'
-import { CalcWorkings } from '@/components/calc/CalcKit'
-import { buildWorkings } from '@/lib/energy/workings'
+import { CalcReliability, CalcWorkings } from '@/components/calc/CalcKit'
+import { buildWorkings, workingsReliability } from '@/lib/energy/workings'
 import type { SourcedInput } from '@/lib/energy/reliability'
 import { stationSlug } from '@/lib/map/stationSlug'
 import type { SearchHit } from '@/lib/map/search'
@@ -190,7 +190,7 @@ export default function TripPlannerClient() {
                 {result.warnings.map((w) => <li key={w}>{w}</li>)}
                 <li>Check each charger’s status and connector before you rely on it — many have no live status feed.</li>
               </ul>
-              <CalcWorkings w={tripWorkings} />
+              <CalcReliability r={workingsReliability(tripWorkings, result.warnings.length, ['Reserve to keep'])} /><CalcWorkings w={tripWorkings} />
             </>
           )}
         </section>

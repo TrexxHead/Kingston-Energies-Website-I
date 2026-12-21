@@ -5,8 +5,8 @@ import Link from 'next/link'
 import { evaluateScenario, type Range, type ScenarioTotals } from '@/lib/energy/engine'
 import { scenarioDevices, type ProfileProperty, type ProfileScenario } from '@/lib/energy/profileSchema'
 import { card, muted, h2, Btn, BasisChip, StatusTag, fmt, type StatusWord } from './ui'
-import { CalcWorkings } from '@/components/calc/CalcKit'
-import { buildWorkings } from '@/lib/energy/workings'
+import { CalcReliability, CalcWorkings } from '@/components/calc/CalcKit'
+import { buildWorkings, workingsReliability } from '@/lib/energy/workings'
 
 interface MatchCheck {
   rule: string
@@ -167,7 +167,7 @@ export default function ScenarioResults({ property, scenario, signedIn }: { prop
             </ul>
           )}
 
-          {hasDevices && <CalcWorkings w={workings} testId="scenario-workings" />}
+          {hasDevices && (<><CalcReliability r={workingsReliability(workings, result.warnings.length)} /><CalcWorkings w={workings} testId="scenario-workings" /></>)}
 
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
             <Btn onClick={() => checkProducts(false)} disabled={busy || !target}>

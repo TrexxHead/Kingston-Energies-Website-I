@@ -5,8 +5,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Download, Printer } from 'lucide-react'
 import { label, input, muted, fmt } from '@/app/my-energy/_components/ui'
 import { solarInvestment, INVESTMENT_DEFAULTS, type InvestmentMetrics } from '@/lib/energy/engine/finance'
-import { CalcWorkings } from '@/components/calc/CalcKit'
-import { buildWorkings } from '@/lib/energy/workings'
+import { CalcReliability, CalcWorkings } from '@/components/calc/CalcKit'
+import { buildWorkings, workingsReliability } from '@/lib/energy/workings'
 import type { SourcedInput } from '@/lib/energy/reliability'
 
 /**
@@ -241,7 +241,7 @@ export default function SolarWorth({ price, saving, loan }: { price: number; sav
             ))}
             <li>An estimate to plan with — not a lender’s offer. Only the lender’s written terms are final.</li>
           </ul>
-          <CalcWorkings w={workings} testId="sw-workings" />
+          <CalcReliability r={workingsReliability(workings, r.warnings.length)} /><CalcWorkings w={workings} testId="sw-workings" />
         </>
       ) : (
         <p role="alert" style={muted}>{r.message}</p>

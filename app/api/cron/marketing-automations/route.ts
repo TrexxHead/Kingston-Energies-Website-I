@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { dueCampaigns, sendCampaign } from '@/lib/campaigns'
 import { runAbandonedCartRecovery } from '@/lib/abandonedCart'
-import { runWelcomeSeries, runReviewRequests } from '@/lib/lifecycleAutomations'
+import { runWelcomeSeries, runReviewRequests, runStormSeasonReminder } from '@/lib/lifecycleAutomations'
 
 /**
  * Triggered by Vercel Cron (see vercel.json), same auth pattern as
@@ -15,6 +15,7 @@ import { runWelcomeSeries, runReviewRequests } from '@/lib/lifecycleAutomations'
  * - Abandoned-cart recovery emails.
  * - Welcome series (2 days after a verified signup).
  * - Review requests (5 days after an order is marked delivered).
+ * - Hurricane-season reminder (opt-in only, once a year, 20–31 May).
  *
  * Each job is independent and failure-isolated — one throwing never stops
  * the others from running.
@@ -51,10 +52,11 @@ export async function GET(request: Request) {
     }),
   )
 
-  const [abandonedCart, welcomeSeries, reviewRequests] = await Promise.all([
+  const [abandonedCart, welcomeSeries, reviewRequests, stormSeason] = await Promise.all([
     safely('abandoned-cart recovery', runAbandonedCartRecovery),
     safely('welcome series', runWelcomeSeries),
     safely('review requests', runReviewRequests),
+    safely('storm-season reminder', () => runStormSeasonReminder()),
   ])
 
   return NextResponse.json({
@@ -63,5 +65,6 @@ export async function GET(request: Request) {
     abandonedCart,
     welcomeSeries,
     reviewRequests,
+    stormSeason,
   })
 }

@@ -567,6 +567,11 @@ export default function FinancingCalculator() {
         </ul>
       )}
       {result.ok && (<><CalcReliability r={workingsReliability(workings, result.warnings.length, ['Rate rise to test'])} /><CalcWorkings w={workings} /></>)}
+      {result.ok && (
+        <p data-testid="fx-proposal" style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: 'var(--ke-dark-text-muted)' }}>
+          <strong style={{ color: 'var(--ke-ink-strong)' }}>Taking this to a lender?</strong> They’ll want a written, itemised quote for the system. <Link href="/solar/design" className="ke-fx-link">Design your system and request a quote</Link>, or <Link href="/book" className="ke-fx-link">book an assessment</Link> and we’ll prepare one after a site visit.
+        </p>
+      )}
     </div>
   )
 }

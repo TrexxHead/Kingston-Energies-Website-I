@@ -11,6 +11,7 @@ import { STORM_READY_CSS, STORM_MODE_CSS } from './_components/styles'
 import { SAFETY } from '@/lib/storm/guidance'
 import StormModeShell from './_components/StormMode'
 import StormPack from './_components/StormPack'
+import StormReminder from './_components/StormReminder'
 
 export const metadata = {
   title: 'Storm ready: hurricanes, shelters and backup power in Jamaica',
@@ -65,6 +66,7 @@ export default async function StormReadyPage() {
           </div>
           <Shelters />
           <StormPack items={content.checklist} />
+          <StormReminder />
           </div>
           </StormModeShell>
         </div>

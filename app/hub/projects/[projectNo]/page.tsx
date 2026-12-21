@@ -49,6 +49,15 @@ export default async function HubProjectPage({ params }: { params: Promise<{ pro
               Pick a survey time
             </Link>
           )}
+          {(p.stage === 'switched_on' || p.stage === 'handover') && (
+            <p style={{ margin: '12px 0 0', color: 'var(--color-text)' }} data-testid="pt-monitor">
+              Your system is on. Once a month or so,{' '}
+              <Link href="/solar/health" style={{ color: 'var(--color-primary-strong)', fontWeight: 600 }}>
+                check its output
+              </Link>{' '}
+              against what this roof should make — it spots a fault or dirty panels early.
+            </p>
+          )}
         </section>
 
         {q && totals && (

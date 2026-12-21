@@ -11,6 +11,7 @@ export const NOTIFICATION_PREF_DEFS: NotificationPrefDef[] = [
   { key: 'delivery', label: 'Delivery alerts', detail: 'A heads-up when your driver is nearby', defaultOn: true },
   { key: 'promos', label: 'Promotions & offers', detail: 'Discount codes and seasonal deals', defaultOn: false },
   { key: 'tips', label: 'Product tips', detail: 'Care guides and upgrade suggestions', defaultOn: false },
+  { key: 'storm_season', label: 'Hurricane-season reminder', detail: 'One email in late May to check your backup plan before the season starts on 1 June', defaultOn: false },
 ]
 
 /** Merge a customer's stored overrides (User.notificationPrefs, possibly null) onto the defaults. */

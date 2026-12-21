@@ -104,7 +104,7 @@ export default function BillRedactor({
     onSend(out, boxes.length)
   }
 
-  const btn = { display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '6px 12px', borderRadius: 999, border: '1px solid var(--ke-dark-border, rgba(255,255,255,.2))', background: 'transparent', color: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer' } as const
+  const btn = { display: 'inline-flex', alignItems: 'center', gap: 6, minHeight: 36, padding: '6px 12px', borderRadius: 999, border: '1px solid var(--ke-dark-hairline)', background: 'transparent', color: 'inherit', fontSize: 13, fontWeight: 600, cursor: 'pointer' } as const
 
   return (
     <div data-testid="bill-redactor" style={{ display: 'grid', gap: 10 }}>

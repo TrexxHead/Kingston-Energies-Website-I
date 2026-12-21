@@ -12,7 +12,7 @@ import { scenarioDevices, type EnergyProfile } from '@/lib/energy/profileSchema'
 import { backupEstimate, quickDevices, type QuickLoad } from '@/lib/storm/backup'
 import { PACK_KEYS, type BackupSummary } from '@/lib/storm/pack'
 import type { CapacityBasis, ScenarioDevice } from '@/lib/energy/engine'
-import { CalcLayout, CalcInputs, CalcAdvanced, CalcResult, CalcReliability, CalcWarnings, CalcWorkings } from '@/components/calc/CalcKit'
+import { CalcLayout, CalcInputs, CalcAdvanced, CalcResult, CalcReliability, CalcWarnings, CalcWorkings, CalcNextSteps, CalcActions } from '@/components/calc/CalcKit'
 import { buildWorkings } from '@/lib/energy/workings'
 import { reliability, type SourcedInput } from '@/lib/energy/reliability'
 import { OUTAGE_SCENARIOS, PRIORITIES, PRIORITY_LABEL, PRIORITY_HINT, looksMedical, outageChecks, priorityPlan, suggestPriority, type Priority } from '@/lib/energy/engine/outage'
@@ -550,6 +550,21 @@ export default function BackupRuntime() {
               </div>
             )}
           </>
+        }
+        nextSteps={
+          <CalcNextSteps>
+            <ol>
+              <li>Not enough hours? <Link href="/find-my-power">Find My Power</Link> suggests stations and power banks from what you need to run and for how long.</li>
+              <li>Save your devices in <Link href="/my-energy">My Energy</Link> so this plan, the solar designer and the bill tools all use the same list.</li>
+              <li>For a whole-home backup or a battery with solar, <Link href="/book">book an assessment</Link>.</li>
+            </ol>
+          </CalcNextSteps>
+        }
+        actions={
+          <CalcActions>
+            <Link className="ke-calc-action" href="/find-my-power">Find equipment that fits</Link>
+            <Link className="ke-calc-action is-secondary" href="/book">Book an assessment</Link>
+          </CalcActions>
         }
       />
     </section>

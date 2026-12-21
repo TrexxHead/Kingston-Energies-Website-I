@@ -45,6 +45,7 @@ import { weeklyToYearly } from '@/lib/energy/engine/units'
 import { roofUtilisation, combineYields, ROOF_LAYOUT, type Equipment } from '@/lib/energy/engine/roofLayout'
 import { roofSuitability, roofConfidence, type RoofAnswers } from '@/lib/energy/engine/roofSurvey'
 import { MeasureRoof, RoofQuestions, SuitabilityList, ConfidenceBadge, UtilisationTable, FACINGS, newSection, type MeasuredSection } from './RoofDetails'
+import { analytics } from '@/lib/analytics'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 interface Roof {
@@ -1206,6 +1207,7 @@ function QuoteForm({ roof, survey, roofType, roofCondition, sizing, annualKwh, u
       return
     }
     setState('sent')
+    analytics.trackEnquiry('solar_estimate_quote')
   }
 
   if (state === 'sent')

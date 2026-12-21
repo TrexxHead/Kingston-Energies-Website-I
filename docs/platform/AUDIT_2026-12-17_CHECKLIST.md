@@ -328,7 +328,7 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 |---|---|---|---|
 | 26.1 | Journeys: solar assessment → report/consultation; backup → product suggestions; EV → charging assessment; unavailable product → stock alert; business → consultation; financing → proposal help; storm → seasonal reminder; purchase → setup guide | ⬜ | Each only with consent. |
 | 26.2 | Zoho One integration | 🔒 | Needs the owner's Zoho account and API access. |
-| 26.3 | KPI events (calculator completion, finder completion, recommendation clicks, assessment → enquiry, checkout failures) | ⬜ | Via the existing analytics. |
+| 26.3 | KPI events (calculator completion, finder completion, recommendation clicks, assessment → enquiry, checkout failures) | ✅ | Via the existing GA4 (only after cookie consent, only on production): calculator_complete (once per tool per page load, fired when 'How this was worked out' first appears — every calculator), finder_complete (Find My Power result, number of picks), recommendation_click (Find My Power picks/accessories/alternatives, My Energy product matches), generate_lead (home-charging survey, solar estimate quote, solar design quote, booking, Find My Power email), checkout_failure (stage + coarse reason: rejected / stock / rate_limited / auth / server / network / cart_changed). Names and ids only — never contact details, typed figures or server messages. Owner: mark generate_lead and checkout_failure as key events in GA4 to see them in reports. |
 
 ## §27–28 Roadmap phases and strategy
 | ID | Item | Status | Notes |

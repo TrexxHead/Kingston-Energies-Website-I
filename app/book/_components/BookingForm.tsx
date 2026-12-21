@@ -7,6 +7,7 @@ import { PARISHES } from '@/lib/map/parishes'
 import WhatsAppButton from '@/components/WhatsAppButton'
 import CallbackRequest from '@/components/CallbackRequest'
 import { WINDOWS, WINDOW_LABEL, type BookingWindow, type Service, type DaySlots } from '@/lib/bookings/config'
+import { analytics } from '@/lib/analytics'
 
 interface Avail {
   services: Service[]
@@ -78,6 +79,7 @@ export default function BookingForm({ projectNo }: { projectNo?: string } = {}) 
       if (res?.status === 409) load()
       return
     }
+    analytics.trackEnquiry('booking')
     if (d.payUrl) {
       window.location.href = d.payUrl
       return

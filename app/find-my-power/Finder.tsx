@@ -1,11 +1,12 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight, RotateCcw, Mail, Check, AlertTriangle } from 'lucide-react'
 import type { ShopProduct } from '@/lib/catalog'
 import { fmt } from '@/lib/catalog'
 import { DEVICES, recommend, type Answers, type DeviceId, type Duration, type Goal } from '@/lib/shop/recommend'
+import { analytics } from '@/lib/analytics'
 
 const overline = {
   fontFamily: 'var(--font-mono)',
@@ -53,6 +54,9 @@ export default function Finder({ products }: { products: ShopProduct[] }) {
   const set = (patch: Partial<Answers>) => setA((x) => ({ ...x, ...patch }))
   const toggleDevice = (d: DeviceId) => set({ devices: a.devices.includes(d) ? a.devices.filter((x) => x !== d) : [...a.devices, d] })
   const result = useMemo(() => (step === 'result' ? recommend(a, products) : null), [step, a, products])
+  useEffect(() => {
+    if (result) analytics.trackFinderComplete('find_my_power', result.picks.length)
+  }, [result])
 
   async function emailMyResult() {
     if (!email.trim() || !result) return
@@ -68,7 +72,7 @@ export default function Finder({ products }: { products: ShopProduct[] }) {
           message: `Find my power result. Need: ${GOALS.find((g) => g.id === a.goal)?.label}. Devices: ${a.devices.join(', ') || 'none given'}. ${summary}. Please follow up.`,
         }),
       })
-      if (res.ok) setSent(true)
+      if (res.ok) (setSent(true), analytics.trackEnquiry('find_my_power'))
     } finally {
       setSubmitting(false)
     }
@@ -195,13 +199,13 @@ export default function Finder({ products }: { products: ShopProduct[] }) {
                 {p.accessories.length > 0 && (
                   <p style={{ ...muted, margin: '6px 0 0' }}>
                     <strong style={{ color: 'var(--ke-ink-strong)' }}>You may also need:</strong>{' '}
-                    {p.accessories.map((x, i) => <span key={x.product.id}>{i > 0 && '; '}<Link href={`/product/${x.product.id}`} style={{ color: 'var(--ke-accent-text)', textDecoration: 'underline' }}>{x.product.name}</Link> ({fmt(x.product.price)}) — {x.why}</span>)}
+                    {p.accessories.map((x, i) => <span key={x.product.id}>{i > 0 && '; '}<Link href={`/product/${x.product.id}`} onClick={() => analytics.trackRecommendationClick('find_my_power_accessory', x.product.id)} style={{ color: 'var(--ke-accent-text)', textDecoration: 'underline' }}>{x.product.name}</Link> ({fmt(x.product.price)}) — {x.why}</span>)}
                   </p>
                 )}
                 {p.alternatives.length > 0 && (
-                  <p style={{ ...muted, margin: '6px 0 0', fontSize: 13 }}>Also consider: {p.alternatives.map((x, i) => <span key={x.id}>{i > 0 && ', '}<Link href={`/product/${x.id}`} style={{ color: 'rgb(var(--ke-text-rgb) / .9)', textDecoration: 'underline' }}>{x.name}</Link></span>)}</p>
+                  <p style={{ ...muted, margin: '6px 0 0', fontSize: 13 }}>Also consider: {p.alternatives.map((x, i) => <span key={x.id}>{i > 0 && ', '}<Link href={`/product/${x.id}`} onClick={() => analytics.trackRecommendationClick('find_my_power_alternative', x.id)} style={{ color: 'rgb(var(--ke-text-rgb) / .9)', textDecoration: 'underline' }}>{x.name}</Link></span>)}</p>
                 )}
-                <Link href={`/product/${p.product.id}`} style={{ ...ctaPrimary, marginTop: 14, height: 42 }}>View details <ArrowRight size={15} /></Link>
+                <Link href={`/product/${p.product.id}`} onClick={() => analytics.trackRecommendationClick('find_my_power', p.product.id)} style={{ ...ctaPrimary, marginTop: 14, height: 42 }}>View details <ArrowRight size={15} /></Link>
               </article>
             ))}
           </div>

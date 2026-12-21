@@ -17,6 +17,7 @@ import { normalizeWhatsAppNumber, formatWhatsAppNumber } from '@/lib/whatsappInv
 import { CAMPAIGN_CLICK_COOKIE } from '@/lib/campaignClick'
 import { useCartReview } from '@/components/cart/useCartReview'
 import Link from 'next/link'
+import { analytics, checkoutFailureReason } from '@/lib/analytics'
 
 /** Reads a first-party cookie by name — used for the campaign-click attribution cookie set in CampaignClickCapture. */
 function readCookie(name: string): string | null {
@@ -142,6 +143,7 @@ function CheckoutInner() {
     }
     if (cartChanged) {
       pushToast('x', 'Your cart has changed', 'A price or stock level changed — please check your cart first.')
+      analytics.trackCheckoutFailure('cart_changed', 'cart_changed')
       router.push('/cart')
       return
     }
@@ -198,9 +200,11 @@ function CheckoutInner() {
         }
         const msg = await res.json().catch(() => null)
         console.error(`[checkout] ${createEndpoint} failed`, res.status, msg)
+        analytics.trackCheckoutFailure('payment', checkoutFailureReason(res.status))
         pushToast('x', "Couldn't start payment", msg?.error || `Server said: ${res.status}`)
       } catch (err) {
         console.error(`[checkout] ${createEndpoint} network error`, err)
+        analytics.trackCheckoutFailure('payment', 'network')
         pushToast('x', "Couldn't start payment", 'Please check your connection and try again.')
       }
       setPlacing(false)
@@ -223,12 +227,14 @@ function CheckoutInner() {
       } else {
         const msg = await res.json().catch(() => null)
         console.error('[checkout] orders POST failed', res.status, msg)
+        analytics.trackCheckoutFailure('order', checkoutFailureReason(res.status))
         setPlacing(false)
         pushToast('x', "Couldn't place your order", msg?.error || `Server said: ${res.status}`)
         return
       }
     } catch (err) {
       console.error('[checkout] orders POST network error', err)
+      analytics.trackCheckoutFailure('order', 'network')
       setPlacing(false)
       pushToast('x', "Couldn't place your order", 'Please check your connection and try again.')
       return

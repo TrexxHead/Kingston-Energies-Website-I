@@ -13,6 +13,7 @@ import { Calculator, ChevronUp, CircleCheck, CircleHelp, ClipboardCopy, Info, Li
 import Link from 'next/link'
 import { RELIABILITY_LABEL, type Reliability, type SourcedInput } from '@/lib/energy/reliability'
 import { readableDate, sourceLine, workingsText, type Workings } from '@/lib/energy/workings'
+import { analytics } from '@/lib/analytics'
 
 export function CalcLayout({
   intro,
@@ -208,6 +209,11 @@ export function CalcReliability({ r }: { r: Reliability }) {
  */
 export function CalcWorkings({ w, testId = 'calc-workings' }: { w: Workings; testId?: string }) {
   const [copied, setCopied] = useState<'' | 'ok' | 'fail'>('')
+  // Mounted only once a result exists, so this marks the calculator as completed (audit §26.3).
+  useEffect(() => {
+    const page = window.location.pathname.replace(/^\/+/, '') || 'home'
+    analytics.trackCalculatorComplete(testId === 'calc-workings' ? page : `${page}:${testId.replace(/-workings$/, '')}`)
+  }, [testId])
   const groups: [string, SourcedInput[]][] = [
     ['You entered', w.entered],
     ['From published records', w.reference],

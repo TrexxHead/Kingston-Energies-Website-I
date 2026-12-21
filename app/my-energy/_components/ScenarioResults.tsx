@@ -7,6 +7,7 @@ import { scenarioDevices, type ProfileProperty, type ProfileScenario } from '@/l
 import { card, muted, h2, Btn, BasisChip, StatusTag, fmt, type StatusWord } from './ui'
 import { CalcReliability, CalcWorkings } from '@/components/calc/CalcKit'
 import { buildWorkings, workingsReliability } from '@/lib/energy/workings'
+import { analytics } from '@/lib/analytics'
 
 interface MatchCheck {
   rule: string
@@ -206,7 +207,7 @@ export default function ScenarioResults({ property, scenario, signedIn }: { prop
                     ))}
                   </ul>
                   {m.status === 'pass' && m.catalogId && (
-                    <Link href={`/product/${m.catalogId}`} style={{ display: 'inline-block', marginTop: 10, color: 'var(--ke-accent-text)', fontWeight: 600 }}>
+                    <Link href={`/product/${m.catalogId}`} onClick={() => analytics.trackRecommendationClick('my_energy_scenario', m.catalogId!)} style={{ display: 'inline-block', marginTop: 10, color: 'var(--ke-accent-text)', fontWeight: 600 }}>
                       View product
                     </Link>
                   )}

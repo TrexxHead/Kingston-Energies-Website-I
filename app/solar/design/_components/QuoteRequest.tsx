@@ -8,6 +8,7 @@ import { CalendarCheck, CircleCheck, Loader2, X } from 'lucide-react'
 import { label, input, muted } from '@/app/my-energy/_components/ui'
 import { PARISHES } from '@/lib/map/parishes'
 import type { DesignSnapshot } from '@/lib/solarProjects'
+import { analytics } from '@/lib/analytics'
 
 /**
  * “Get my quote”: the design plus contact details become a solar project.
@@ -44,6 +45,7 @@ export default function QuoteRequest({ design, onClose }: { design: DesignSnapsh
       /* storage unavailable */
     }
     setProjectNo(j.projectNo)
+    analytics.trackEnquiry('solar_design_quote')
     setState('idle')
   }
 

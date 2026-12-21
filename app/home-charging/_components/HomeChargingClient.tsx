@@ -15,6 +15,7 @@ import { CalcLayout, CalcInputs, CalcAdvanced, CalcResult, CalcMeaning, CalcReli
 import { LoadNotice } from '@/components/net/LoadNotice'
 import { buildWorkings } from '@/lib/energy/workings'
 import { reliability, type SourcedInput } from '@/lib/energy/reliability'
+import { analytics } from '@/lib/analytics'
 
 const num = (v: string) => (v.trim() === '' ? undefined : Number(v.replace(/,/g, '')))
 const digits = (v: string) => v.replace(/[^\d.,]/g, '')
@@ -242,7 +243,7 @@ function QuoteForm({ vehicle, option, dailyKwh, carAcKw }: { vehicle: string; op
       body: JSON.stringify({ name: q.name, email: q.email, phone: q.phone || undefined, parish: q.parish || undefined, note: q.note || undefined, plan: { vehicle, option, dailyKwh, carAcKw, parking: q.parking, panelDistanceM: num(q.distance) ?? null } }),
     }).catch(() => null)
     const j = await res?.json().catch(() => ({}))
-    if (res?.ok) setState('sent')
+    if (res?.ok) (setState('sent'), analytics.trackEnquiry('home_charging_survey'))
     else {
       setState('error')
       setMsg(j?.error ?? 'Could not send — please try again.')

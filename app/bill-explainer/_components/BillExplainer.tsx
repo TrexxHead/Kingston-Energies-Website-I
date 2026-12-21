@@ -11,7 +11,7 @@ import BillPhotoReader, { type BillPreview } from './BillPhotoReader'
 import { interpretBill } from '@/lib/bills/interpret'
 import { useRecords } from '@/lib/refdata/useRefData'
 import { LoadNotice } from '@/components/net/LoadNotice'
-import { CalcWorkings } from '@/components/calc/CalcKit'
+import { CalcLayout, CalcInputs, CalcResult, CalcWarnings, CalcWorkings } from '@/components/calc/CalcKit'
 import { buildWorkings } from '@/lib/energy/workings'
 import type { SourcedInput } from '@/lib/energy/reliability'
 import BillHistory, { type HistoryBill } from './BillHistory'
@@ -232,14 +232,9 @@ export default function BillExplainer() {
       })
     : null
 
-  return (
-    <div style={{ display: 'grid', gap: 20 }}>
-      <style>{CSS}</style>
-      <section style={{ ...card, display: 'grid', gap: 14 }} aria-labelledby="cur-title">
-        <div>
-          <h2 id="cur-title" style={h2}>Your latest bill</h2>
-          <p style={{ ...muted, margin: '4px 0 0' }}>Copy the numbers from your JPS bill — or let us read them. “Current charges” means this period’s charges only — not any balance carried over.</p>
-        </div>
+  const inputs = (
+      <CalcInputs title="Your latest bill" id="cur-title">
+        <p style={{ ...muted, margin: 0 }}>Copy the numbers from your JPS bill — or let us read them. “Current charges” means this period’s charges only — not any balance carried over.</p>
         <BillPhotoReader onRead={applyReading('cur')} />
         {read?.target === 'cur' && <ReadSummary read={read} onDone={() => setRead(null)} />}
         <SideBySide preview={read?.target === 'cur' ? read.preview : null}>
@@ -263,13 +258,18 @@ export default function BillExplainer() {
           </div>
         )}
         <p style={{ ...muted, fontSize: 12.5, margin: 0 }}>Numbers you type stay on this device. A photo or PDF is sent only when you use “Read my bill”, just to read it.</p>
-      </section>
+      </CalcInputs>
+  )
 
-      {summary && !summary.ok && <p role="alert" style={{ ...card, ...muted, margin: 0 }}>{summary.message}</p>}
-
+  const results = (
+    <>
+      {!summary?.ok && (
+        <CalcResult title="What this bill says">
+          {summary && !summary.ok ? <p role="alert" style={{ ...muted, margin: 0 }}>{summary.message}</p> : <p style={{ ...muted, margin: 0 }}>Fill in the period, kWh and current charges from your bill to see what it says.</p>}
+        </CalcResult>
+      )}
       {summary?.ok && (
-        <section style={{ ...card, display: 'grid', gap: 14 }} aria-labelledby="sum-title" aria-live="polite">
-          <h2 id="sum-title" style={h2}>What this bill says</h2>
+        <CalcResult title="What this bill says" testId="bill-summary">
           <div className="ke-tiles">
             <div>
               <span>{fmt(summary.value.kwhPerDay, 1)}<em> kWh</em></span>
@@ -349,18 +349,15 @@ export default function BillExplainer() {
               )}
             </div>
           )}
-        </section>
+        </CalcResult>
       )}
 
-      {comparison && !comparison.ok && <p role="alert" style={{ ...card, ...muted, margin: 0 }}>{comparison.message}</p>}
+      {comparison && !comparison.ok && <CalcWarnings items={[comparison.message]} />}
 
       {comparison?.ok && (
-        <section style={{ ...card, display: 'grid', gap: 14 }} aria-labelledby="chg-title" aria-live="polite">
+        <CalcResult title={`Why it ${comparison.value.currentChargesChange >= 0 ? 'went up' : 'went down'} by ${money(comparison.value.currentChargesChange)}`} testId="bill-change">
           <div>
-            <h2 id="chg-title" style={h2}>
-              Why it {comparison.value.currentChargesChange >= 0 ? 'went up' : 'went down'} by {money(comparison.value.currentChargesChange)}
-            </h2>
-            <p style={{ ...muted, margin: '4px 0 0' }}>
+            <p style={{ ...muted, margin: 0 }}>
               Current charges, previous bill → this bill. The four parts below add up exactly to the change.
               {comparison.value.kwhPerDayChangePct != null && ` Your daily use ${comparison.value.kwhPerDayChangePct >= 0 ? 'rose' : 'fell'} ${fmt(Math.abs(comparison.value.kwhPerDayChangePct), 0)}%.`}
             </p>
@@ -386,9 +383,14 @@ export default function BillExplainer() {
               <Info size={15} aria-hidden /> {f}
             </p>
           ))}
-        </section>
+        </CalcResult>
       )}
-      {interp && (
+      {workings && <CalcWorkings w={workings} testId="bill-workings" />}
+    </>
+  )
+
+  const detail = interp ? (
+    <>
         <section style={{ ...card, display: 'grid', gap: 14 }} aria-labelledby="int-title" data-testid="bill-interpretation">
           <h2 id="int-title" style={h2}>What this means for you</h2>
           <div className="ke-abcd">
@@ -425,9 +427,18 @@ export default function BillExplainer() {
             </div>
           </div>
         </section>
-      )}
+    </>
+  ) : null
 
-      {workings && <CalcWorkings w={workings} testId="bill-workings" />}
+  return (
+    <div style={{ display: 'grid', gap: 20 }}>
+      <style>{CSS}</style>
+      <CalcLayout
+        inputs={inputs}
+        results={results}
+        detail={detail}
+        summary={summary?.ok ? <>{fmt(summary.value.kwhPerDay, 1)} kWh a day · {money(summary.value.amountDue)} due</> : undefined}
+      />
 
       <BillHistory
         candidate={summary?.ok ? { periodStart: current.periodStart, periodEnd: current.periodEnd, kwh: summary.value.kwh, days: summary.value.days, currentCharges: n(current.currentCharges) ?? 0, readingType: current.readingType } : null}
@@ -481,6 +492,7 @@ function SideBySide({ preview, children }: { preview: BillPreview | null; childr
 
 const CSS = `
 .ke-sbs{display:grid;grid-template-columns:minmax(0,300px) 1fr;gap:16px;align-items:start}
+.ke-calc-main .ke-sbs{grid-template-columns:1fr}
 @media (max-width:720px){.ke-sbs{grid-template-columns:1fr}}
 .ke-sbs figure{margin:0;display:grid;gap:6px}
 .ke-sbs img{width:100%;max-height:420px;object-fit:contain;border-radius:12px;border:1px solid var(--ke-dark-hairline);background:#fff}

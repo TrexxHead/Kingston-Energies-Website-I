@@ -6,10 +6,10 @@ import { useActiveRecord } from '@/lib/refdata/useRefData'
 import { tariffFromPublic } from '@/lib/refdata/types'
 import { marginalSaving } from '@/lib/energy/engine/tariff'
 import { loadSavedEstimates } from '@/lib/solar/report'
-import { CalcWorkings } from '@/components/calc/CalcKit'
+import { CalcLayout, CalcInputs, CalcResult, CalcMeaning, CalcReliability, CalcWarnings, CalcWorkings } from '@/components/calc/CalcKit'
 import { LoadNotice } from '@/components/net/LoadNotice'
 import { buildWorkings } from '@/lib/energy/workings'
-import type { SourcedInput } from '@/lib/energy/reliability'
+import { reliability, type SourcedInput } from '@/lib/energy/reliability'
 
 const num = (v: string) => (v.trim() === '' ? undefined : Number(v.replace(/,/g, '')))
 const digits = (v: string) => v.replace(/[^\d.,]/g, '')
@@ -86,12 +86,17 @@ export default function ExportCredit() {
     ],
   })
 
-  return (
-    <section style={{ ...card, display: 'grid', gap: 14 }} aria-labelledby="nb-credit" data-testid="nb-credit">
-      <div>
-        <h2 id="nb-credit" style={h2}>Using it vs exporting it — an illustration</h2>
-        <p style={{ ...muted, margin: '6px 0 0' }}>A worked example with your numbers. It’s an estimate from this site, not an approval or a quote — your JPS agreement and bills decide the real figures.</p>
-      </div>
+  const basisText =
+    approvedCredit != null
+      ? `Export credit J$${fmt(approvedCredit, 2)}/kWh from the approved tariff record “${record!.name}” (source: ${record!.source.title}, read ${record!.source.retrievedAt}).`
+      : creditBasis === 'yours'
+        ? 'Export credit: your figure, as you entered it — we haven’t verified it.'
+        : tariffState.failed
+          ? 'The export side is left blank until the published rate loads — or enter the rate in your JPS agreement.'
+          : 'We don’t have a verified export credit rate on record, so the export side is left blank. It’s in your JPS agreement — enter it to see it.'
+
+  const inputs = (
+    <CalcInputs title="Your solar and your use" id="nb-credit-in">
       <div className="ke-nb-grid">
         <div>
           <label htmlFor="nb-solar" style={label}>Solar a month (kWh)</label>
@@ -114,48 +119,70 @@ export default function ExportCredit() {
         )}
       </div>
       {tariffState.failed && <LoadNotice status={tariffState.status} failure={tariffState.failure} what="the published JPS tariff and export credit" then="Those columns stay blank until they load." onRetry={tariffState.retry} compact testId="nb-tariff-state" />}
-      <p className="ke-nb-muted" data-testid="nb-credit-basis">
-        {approvedCredit != null
-          ? `Export credit J$${fmt(approvedCredit, 2)}/kWh from the approved tariff record “${record!.name}” (source: ${record!.source.title}, read ${record!.source.retrievedAt}).`
-          : creditBasis === 'yours'
-            ? 'Export credit: your figure, as you entered it — we haven’t verified it.'
-            : tariffState.failed
-              ? 'The export side is left blank until the published rate loads — or enter the rate in your JPS agreement above.'
-              : 'We don’t have a verified export credit rate on record, so the export side is left blank. It’s in your JPS agreement — enter it above to see it.'}
-        {tariffState.status === 'empty' && ' No approved electricity tariff is on record yet, so the home-use saving can’t be priced.'}
-      </p>
-      {r && (
-        <table className="ke-nb-table" data-testid="nb-credit-table">
-          <thead>
-            <tr>
-              <th scope="col" />
-              <th scope="col">kWh a month</th>
-              <th scope="col">Worth a month</th>
-              <th scope="col">Per kWh</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">Used at home</th>
-              <td>{fmt(r.self, 0)}</td>
-              <td>{r.home ? `J$${fmt(r.home.saving, 0)}` : '—'}</td>
-              <td>{r.home ? `J$${fmt(r.home.perKwh, 2)} saved` : '—'}</td>
-            </tr>
-            <tr>
-              <th scope="row">Sent to JPS</th>
-              <td>{fmt(r.exported, 0)}</td>
-              <td>{r.exportValue != null ? `J$${fmt(r.exportValue, 0)}` : '—'}</td>
-              <td>{credit != null ? `J$${fmt(credit, 2)} credited` : '—'}</td>
-            </tr>
-          </tbody>
-        </table>
-      )}
-      {r?.capped && <p className="ke-nb-muted" data-testid="nb-capped">Your home uses {fmt(num(use)!, 0)} kWh a month, so no more than that can be used at home — the rest is counted as exported.</p>}
-      {r?.homeMsg && <p className="ke-nb-muted">{r.homeMsg}</p>}
+    </CalcInputs>
+  )
+
+  const results = (
+    <>
+      <CalcResult title="What a month of solar is worth" testId="nb-credit-result">
+        {!r ? (
+          <p className="ke-nb-muted">Enter your solar a month and the share you use at home to see the split.</p>
+        ) : (
+          <table className="ke-nb-table" data-testid="nb-credit-table">
+            <thead>
+              <tr>
+                <th scope="col">Where it goes</th>
+                <th scope="col">kWh a month</th>
+                <th scope="col">Worth a month</th>
+                <th scope="col">Per kWh</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Used at home</th>
+                <td>{fmt(r.self, 0)}</td>
+                <td>{r.home ? `J$${fmt(r.home.saving, 0)}` : '—'}</td>
+                <td>{r.home ? `J$${fmt(r.home.perKwh, 2)} saved` : '—'}</td>
+              </tr>
+              <tr>
+                <th scope="row">Sent to JPS</th>
+                <td>{fmt(r.exported, 0)}</td>
+                <td>{r.exportValue != null ? `J$${fmt(r.exportValue, 0)}` : '—'}</td>
+                <td>{credit != null ? `J$${fmt(credit, 2)} credited` : '—'}</td>
+              </tr>
+            </tbody>
+          </table>
+        )}
+        <p className="ke-nb-muted" data-testid="nb-credit-basis">
+          {basisText}
+          {tariffState.status === 'empty' && ' No approved electricity tariff is on record yet, so the home-use saving can’t be priced.'}
+        </p>
+      </CalcResult>
       {r?.home && credit != null && credit < r.home.perKwh && (
-        <p style={{ margin: 0, fontSize: 14 }}>Each kWh you use yourself is worth about {fmt(r.home.perKwh / credit, 1)}× a kWh you export — which is why using or storing your own solar usually pays better than sending it out.</p>
+        <CalcMeaning>
+          <p>Each kWh you use yourself is worth about {fmt(r.home.perKwh / credit, 1)}× a kWh you export — which is why using or storing your own solar usually pays better than sending it out.</p>
+        </CalcMeaning>
       )}
+      {r && ecInputs.length > 0 && <CalcReliability r={reliability(ecInputs, (r.capped ? 1 : 0) + (r.homeMsg ? 1 : 0))} />}
+      <CalcWarnings
+        items={[
+          ...(r?.capped ? [<span key="c" data-testid="nb-capped">Your home uses {fmt(num(use)!, 0)} kWh a month, so no more than that can be used at home — the rest is counted as exported.</span>] : []),
+          ...(r?.homeMsg ? [r.homeMsg] : []),
+        ]}
+      />
       {r && <CalcWorkings w={ecWorkings} testId="nb-workings" />}
+    </>
+  )
+
+  return (
+    <section style={{ ...card, display: 'grid', gap: 14 }} aria-labelledby="nb-credit" data-testid="nb-credit">
+      <h2 id="nb-credit" style={h2}>Using it vs exporting it — an illustration</h2>
+      <CalcLayout
+        intro="A worked example with your numbers. It’s an estimate from this site, not an approval or a quote — your JPS agreement and bills decide the real figures."
+        inputs={inputs}
+        results={results}
+        summary={r ? <>{fmt(r.self, 0)} kWh used at home · {fmt(r.exported, 0)} kWh sent to JPS</> : undefined}
+      />
     </section>
   )
 }

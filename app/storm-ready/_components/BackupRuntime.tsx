@@ -12,9 +12,9 @@ import { scenarioDevices, type EnergyProfile } from '@/lib/energy/profileSchema'
 import { backupEstimate, quickDevices, type QuickLoad } from '@/lib/storm/backup'
 import { PACK_KEYS, type BackupSummary } from '@/lib/storm/pack'
 import type { CapacityBasis, ScenarioDevice } from '@/lib/energy/engine'
-import { CalcWorkings } from '@/components/calc/CalcKit'
+import { CalcLayout, CalcInputs, CalcAdvanced, CalcResult, CalcReliability, CalcWarnings, CalcWorkings } from '@/components/calc/CalcKit'
 import { buildWorkings } from '@/lib/energy/workings'
-import type { SourcedInput } from '@/lib/energy/reliability'
+import { reliability, type SourcedInput } from '@/lib/energy/reliability'
 import { OUTAGE_SCENARIOS, PRIORITIES, PRIORITY_LABEL, PRIORITY_HINT, looksMedical, outageChecks, priorityPlan, suggestPriority, type Priority } from '@/lib/energy/engine/outage'
 
 /**
@@ -262,285 +262,296 @@ export default function BackupRuntime() {
         )}
       </div>
 
-      <div className="ke-sr-two">
-        <div style={{ display: 'grid', gap: 10, alignContent: 'start' }}>
-          <h3 className="ke-sr-h3">What you want to keep running</h3>
-          {scenarios.length > 0 && (
-            <div>
-              <label htmlFor="br-src" style={label}>Devices from</label>
-              <select id="br-src" style={input} value={source} onChange={(e) => setSource(e.target.value)}>
-                <option value="quick">A quick list (below)</option>
-                {scenarios.map((s) => (
-                  <option key={s.key} value={s.key}>
-                    My Energy: {s.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-          {source === 'quick' ? (
-            <>
-              <div className="ke-sr-rows" role="table" aria-label="Devices">
-                <div className="ke-sr-row ke-sr-row--head" role="row">
-                  <span role="columnheader">Device</span>
-                  <span role="columnheader">Watts</span>
-                  <span role="columnheader">Hours / day</span>
-                  <span role="columnheader">Qty</span>
-                  <span role="columnheader">
-                    <span className="sr-only">Remove</span>
-                  </span>
-                </div>
-                {rows.map((r) => (
-                  <div key={r.id} className="ke-sr-row" role="row">
-                    <span role="cell"><input aria-label="Device name" style={input} value={r.name} onChange={(e) => setRow(r.id, { name: e.target.value.slice(0, 60) })} placeholder="e.g. Fan" /></span>
-                    <span role="cell"><input aria-label={`${r.name || 'Device'} watts`} style={input} inputMode="decimal" value={r.w} onChange={(e) => setRow(r.id, { w: digits(e.target.value) })} placeholder="label" /></span>
-                    <span role="cell"><input aria-label={`${r.name || 'Device'} hours per day`} style={input} inputMode="decimal" value={r.h} onChange={(e) => setRow(r.id, { h: digits(e.target.value) })} placeholder="h" /></span>
-                    <span role="cell"><input aria-label={`${r.name || 'Device'} quantity`} style={input} inputMode="numeric" value={String(r.quantity)} onChange={(e) => setRow(r.id, { quantity: Math.min(50, Number(e.target.value.replace(/\D/g, '')) || 0) })} /></span>
-                    <span role="cell">
-                      <button type="button" className="ke-sr-icon" aria-label={`Remove ${r.name || 'device'}`} onClick={() => setRows((rs) => rs.filter((x) => x.id !== r.id))}>
-                        <Trash2 size={15} aria-hidden />
-                      </button>
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
-                <button type="button" className="ke-sr-link" onClick={() => setRows((rs) => (rs.length < 20 ? [...rs, newRow()] : rs))}>
-                  <Plus size={14} aria-hidden /> Add a device
-                </button>
-                <span style={{ ...muted, fontSize: 12.5 }}>
-                  For fridges and freezers, hours/day is how long the compressor runs — often about half the day. <Link href="/my-energy" className="ke-sr-link">My Energy</Link> models them more precisely.
-                </span>
-              </div>
-              <div role="group" aria-label="Devices with a motor" style={{ ...muted, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-                <span>Has a motor (fridge, pump, AC):</span>
-                {rows.filter((r) => r.name.trim()).map((r) => (
-                  <span key={r.id} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
-                    <input type="checkbox" checked={r.motor} onChange={(e) => setRow(r.id, { motor: e.target.checked })} aria-label={`${r.name} has a motor`} /> {r.name}
-                  </span>
-                ))}
-              </div>
-              {rows.some((r) => r.motor && r.name.trim()) && (
-                <div role="group" aria-label="Start-up watts" style={{ ...muted, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 13.5 }}>
-                  <span>Start-up watts, if the label or manual gives it (sometimes listed as LRA — amps × your voltage gives a rough figure):</span>
-                  {rows.filter((r) => r.motor && r.name.trim()).map((r) => (
-                    <span key={r.id} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
-                      {r.name}
-                      <input aria-label={`${r.name} start-up watts`} className="ke-sr-mini" style={{ width: 64 }} inputMode="numeric" placeholder="W" value={r.st ?? ''} onChange={(e) => setRow(r.id, { st: digits(e.target.value) })} />
-                    </span>
-                  ))}
+      <CalcLayout
+        inputs={
+          <>
+            <CalcInputs title="What you want to keep running" id="br-devices">
+              {scenarios.length > 0 && (
+                <div>
+                  <label htmlFor="br-src" style={label}>Devices from</label>
+                  <select id="br-src" style={input} value={source} onChange={(e) => setSource(e.target.value)}>
+                    <option value="quick">A quick list (below)</option>
+                    {scenarios.map((s) => (
+                      <option key={s.key} value={s.key}>
+                        My Energy: {s.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
               )}
-            </>
-          ) : (
-            <p style={{ ...muted, margin: 0 }}>
-              Using {devices.length} device{devices.length === 1 ? '' : 's'} from your My Energy scenario. <Link href="/my-energy" className="ke-sr-link">Edit in My Energy</Link>
-            </p>
-          )}
-        </div>
-
-        <div style={{ display: 'grid', gap: 10, alignContent: 'start' }}>
-          <h3 className="ke-sr-h3">Your battery or power station</h3>
-          <div>
-            <label htmlFor="br-cap" style={label}>Capacity (Wh)</label>
-            <input id="br-cap" style={input} inputMode="decimal" placeholder="On the label, e.g. 1,024 Wh" value={cap} onChange={(e) => setCap(digits(e.target.value))} />
-          </div>
-          <div>
-            <label htmlFor="br-basis" style={label}>What that figure is</label>
-            <select id="br-basis" style={input} value={basis} onChange={(e) => setBasis(e.target.value as CapacityBasis)}>
-              <option value="nominal">The capacity printed on the box (usual)</option>
-              <option value="usable_dc">The maker’s “usable” capacity</option>
-              <option value="delivered_ac_measured">What I measured at the AC outlet</option>
-            </select>
-          </div>
-          <div>
-            <span style={label}>Devices plug into</span>
-            <div style={{ display: 'flex', gap: 14 }}>
-              {(['ac', 'dc'] as const).map((p) => (
-                <label key={p} style={{ display: 'inline-flex', gap: 6, alignItems: 'center', color: 'var(--ke-dark-text)', fontSize: 14 }}>
-                  <input type="radio" name="br-path" checked={path === p} onChange={() => setPath(p)} /> {p === 'ac' ? 'The AC sockets' : 'USB / 12 V (DC)'}
-                </label>
-              ))}
-            </div>
-          </div>
-          <div className="ke-sr-pair">
-            <div>
-              <label htmlFor="br-cont" style={label}>Rated output (W)</label>
-              <input id="br-cont" style={input} inputMode="decimal" placeholder="Optional" value={cont} onChange={(e) => setCont(digits(e.target.value))} />
-            </div>
-            <div>
-              <label htmlFor="br-surge" style={label}>Surge / peak (W)</label>
-              <input id="br-surge" style={input} inputMode="decimal" placeholder="Optional" value={surge} onChange={(e) => setSurge(digits(e.target.value))} />
-            </div>
-          </div>
-          <div>
-            <label htmlFor="br-res" style={label}>Keep in reserve (%)</label>
-            <input id="br-res" style={input} inputMode="numeric" value={reserve} onChange={(e) => setReserve(e.target.value.replace(/\D/g, '').slice(0, 2))} />
-          </div>
-        </div>
-      </div>
-
-      <div style={{ display: 'grid', gap: 8 }} data-testid="br-outage">
-        <h3 className="ke-sr-h3">The outage you’re planning for</h3>
-        <div className="ke-sr-chips" role="radiogroup" aria-label="Outage length">
-          {[...OUTAGE_SCENARIOS, { id: 'custom', label: 'Custom', hours: 0 }].map((o) => (
-            <button key={o.id} type="button" role="radio" aria-checked={outageId === o.id} data-testid={`br-out-${o.id}`} onClick={() => setOutageId(o.id)}>
-              {o.label}
-              {'note' in o && o.note ? <small> · {o.note}</small> : null}
-            </button>
-          ))}
-        </div>
-        {outageId === 'custom' && (
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <label htmlFor="br-custom" style={{ ...muted, fontSize: 14 }}>Lasting</label>
-            <input id="br-custom" className="ke-sr-mini" style={{ width: 70 }} inputMode="decimal" value={customH} onChange={(e) => setCustomH(digits(e.target.value).slice(0, 5))} />
-            <select aria-label="Unit" style={{ ...input, width: 'auto' }} value={customUnit} onChange={(e) => setCustomUnit(e.target.value === 'days' ? 'days' : 'hours')}>
-              <option value="hours">hours</option>
-              <option value="days">days</option>
-            </select>
-          </div>
-        )}
-      </div>
-
-      <div className="ke-sr-result" aria-live="polite">
-        {!result.ok ? (
-          <p style={{ ...muted, margin: 0 }}>{result.message}</p>
-        ) : (
-          <>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
-              <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(30px,5vw,44px)', color: 'var(--ke-ink-strong)', letterSpacing: '-.02em' }}>
-                {hoursText(result.value.hours.low)} – {hoursText(result.value.hours.high)}
-              </span>
-              <span style={{ ...muted }}>most likely about {hoursText(result.value.hours.base)}</span>
-              <BasisChip basis={result.basis} />
-            </div>
-            <p style={{ ...muted, margin: 0 }}>
-              Average draw {fmt(result.value.totals.averageWatts.base, 0)} W ({fmt(result.value.totals.kwhPerDay.base, 2)} kWh a day) from about {fmt(result.value.runtime.deliverableWh.base, 0)} Wh you can actually use.
-            </p>
-            {checks && (
-              <>
-                {energyButNoPower && (
-                  <p className="ke-sr-alert" role="alert" data-testid="br-energy-not-power">
-                    <strong>Enough stored energy — but it can’t run everything.</strong> A battery can hold the energy for a device and still not be able to power or start it. Fix the output problem below first: a bigger inverter or power station, or running fewer things at once.
-                  </p>
-                )}
-                <h3 className="ke-sr-h3" style={{ marginTop: 4 }}>For {outageName}</h3>
-                <ol className="ke-sr-five" data-testid="br-checks">
-                  {(
-                    [
-                      ['energy', 'Enough stored energy?', checks.energy],
-                      ['running', 'Can it run everything that’s on together?', { ...checks.running, detail: checks.running.detail + (checks.running.status === 'unknown' ? ' Enter the rated output to check.' : '') }],
-                      ['motor', 'Can it start the motors?', checks.motor],
-                      ['reserve', 'Is the reserve left alone?', checks.reserve],
-                      ['schedule', 'Can you use things when you planned?', checks.schedule],
-                    ] as const
-                  ).map(([id, q, c]) => (
-                    <li key={id} data-testid={`br-check-${id}`} data-status={c.status}>
-                      <span className="ke-sr-check-label">{q}</span>
-                      <StatusTag status={c.status} />
-                      <small style={muted}>{c.detail}</small>
-                    </li>
-                  ))}
-                </ol>
-              </>
-            )}
-            {result.value.totals.unresolved.length > 0 && (
-              <p className="ke-sr-note">Not counted yet (needs watts and hours): {result.value.totals.unresolved.map((u) => u.name).join(', ')}.</p>
-            )}
-            {result.warnings.length > 0 && (
-              <ul style={{ ...muted, fontSize: 12.5, margin: 0, paddingLeft: 18 }} aria-label="Notes">
-                {result.warnings.map((w) => (
-                  <li key={w}>{w}</li>
-                ))}
-              </ul>
-            )}
-            <CalcWorkings w={workings} />
-          </>
-        )}
-      </div>
-      {result.ok && result.value.totals.devices.length > 0 && (
-        <div className="ke-sr-plan" data-testid="br-plan">
-          <h3 className="ke-sr-h3">Your priority plan{outageHours > 0 ? ` for ${outageName}` : ''}</h3>
-          <p style={{ ...muted, margin: 0, fontSize: 13.5 }}>You decide what matters most — the starting suggestions come only from each device’s name. Switch things off from the bottom up when the battery runs low.</p>
-          <div className="ke-sr-prios">
-            {result.value.totals.devices.map((d) => (
-              <label key={d.deviceId}>
-                <span>{d.name}</span>
-                <select aria-label={`${d.name} priority`} value={priorityOf(d.deviceId, d.name)} onChange={(e) => setPrio((p) => ({ ...p, [d.deviceId]: e.target.value as Priority }))}>
-                  {PRIORITIES.map((p) => (
-                    <option key={p} value={p}>{PRIORITY_LABEL[p]}{prio[d.deviceId] ? '' : p === suggestPriority(d.name) ? ' (suggested)' : ''}</option>
-                  ))}
+              {source === 'quick' ? (
+                <>
+                  <div className="ke-sr-rows" role="table" aria-label="Devices">
+                    <div className="ke-sr-row ke-sr-row--head" role="row">
+                      <span role="columnheader">Device</span>
+                      <span role="columnheader">Watts</span>
+                      <span role="columnheader">Hours / day</span>
+                      <span role="columnheader">Qty</span>
+                      <span role="columnheader">
+                        <span className="sr-only">Remove</span>
+                      </span>
+                    </div>
+                    {rows.map((r) => (
+                      <div key={r.id} className="ke-sr-row" role="row">
+                        <span role="cell"><input aria-label="Device name" style={input} value={r.name} onChange={(e) => setRow(r.id, { name: e.target.value.slice(0, 60) })} placeholder="e.g. Fan" /></span>
+                        <span role="cell"><input aria-label={`${r.name || 'Device'} watts`} style={input} inputMode="decimal" value={r.w} onChange={(e) => setRow(r.id, { w: digits(e.target.value) })} placeholder="label" /></span>
+                        <span role="cell"><input aria-label={`${r.name || 'Device'} hours per day`} style={input} inputMode="decimal" value={r.h} onChange={(e) => setRow(r.id, { h: digits(e.target.value) })} placeholder="h" /></span>
+                        <span role="cell"><input aria-label={`${r.name || 'Device'} quantity`} style={input} inputMode="numeric" value={String(r.quantity)} onChange={(e) => setRow(r.id, { quantity: Math.min(50, Number(e.target.value.replace(/\D/g, '')) || 0) })} /></span>
+                        <span role="cell">
+                          <button type="button" className="ke-sr-icon" aria-label={`Remove ${r.name || 'device'}`} onClick={() => setRows((rs) => rs.filter((x) => x.id !== r.id))}>
+                            <Trash2 size={15} aria-hidden />
+                          </button>
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <button type="button" className="ke-sr-link" onClick={() => setRows((rs) => (rs.length < 20 ? [...rs, newRow()] : rs))}>
+                      <Plus size={14} aria-hidden /> Add a device
+                    </button>
+                    <span style={{ ...muted, fontSize: 12.5 }}>
+                      For fridges and freezers, hours/day is how long the compressor runs — often about half the day. <Link href="/my-energy" className="ke-sr-link">My Energy</Link> models them more precisely.
+                    </span>
+                  </div>
+                  <div role="group" aria-label="Devices with a motor" style={{ ...muted, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <span>Has a motor (fridge, pump, AC):</span>
+                    {rows.filter((r) => r.name.trim()).map((r) => (
+                      <span key={r.id} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+                        <input type="checkbox" checked={r.motor} onChange={(e) => setRow(r.id, { motor: e.target.checked })} aria-label={`${r.name} has a motor`} /> {r.name}
+                      </span>
+                    ))}
+                  </div>
+                  {rows.some((r) => r.motor && r.name.trim()) && (
+                    <div role="group" aria-label="Start-up watts" style={{ ...muted, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 13.5 }}>
+                      <span>Start-up watts, if the label or manual gives it (sometimes listed as LRA — amps × your voltage gives a rough figure):</span>
+                      {rows.filter((r) => r.motor && r.name.trim()).map((r) => (
+                        <span key={r.id} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+                          {r.name}
+                          <input aria-label={`${r.name} start-up watts`} className="ke-sr-mini" style={{ width: 64 }} inputMode="numeric" placeholder="W" value={r.st ?? ''} onChange={(e) => setRow(r.id, { st: digits(e.target.value) })} />
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p style={{ ...muted, margin: 0 }}>
+                  Using {devices.length} device{devices.length === 1 ? '' : 's'} from your My Energy scenario. <Link href="/my-energy" className="ke-sr-link">Edit in My Energy</Link>
+                </p>
+              )}
+            </CalcInputs>
+            <CalcInputs title="Your battery or power station" id="br-battery" eyebrow="Your equipment">
+              <div>
+                <label htmlFor="br-cap" style={label}>Capacity (Wh)</label>
+                <input id="br-cap" style={input} inputMode="decimal" placeholder="On the label, e.g. 1,024 Wh" value={cap} onChange={(e) => setCap(digits(e.target.value))} />
+              </div>
+              <div>
+                <label htmlFor="br-basis" style={label}>What that figure is</label>
+                <select id="br-basis" style={input} value={basis} onChange={(e) => setBasis(e.target.value as CapacityBasis)}>
+                  <option value="nominal">The capacity printed on the box (usual)</option>
+                  <option value="usable_dc">The maker’s “usable” capacity</option>
+                  <option value="delivered_ac_measured">What I measured at the AC outlet</option>
                 </select>
-              </label>
-            ))}
-          </div>
-          {plan.length > 0 && (
-            <table className="ke-sr-table" data-testid="br-plan-table">
-              <thead>
-                <tr>
-                  <th scope="col">Keep running</th>
-                  <th scope="col">Needs for this outage</th>
-                  <th scope="col">With everything above</th>
-                  <th scope="col">Fits?</th>
-                </tr>
-              </thead>
-              <tbody>
-                {plan.map((t) => (
-                  <tr key={t.priority} data-fits={t.fits}>
-                    <th scope="row">
-                      {PRIORITY_LABEL[t.priority]}
-                      <small>{t.devices.join(', ')}</small>
-                    </th>
-                    <td>{fmt(t.neededWh.base, 0)} Wh</td>
-                    <td>{fmt(t.cumulativeWh.base, 0)} Wh</td>
-                    <td>
-                      {t.fits === 'yes' ? 'Yes' : t.fits === 'tight' ? 'Only just' : 'No'}
-                      {t.blocked.length > 0 && <small className="ke-sr-blocked">but {t.blocked.join(', ')} can’t run on this output</small>}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-          {plan.length > 0 && <small style={muted}>Priority levels: {PRIORITIES.map((p) => `${PRIORITY_LABEL[p]} — ${PRIORITY_HINT[p].toLowerCase()}`).join('; ')}.</small>}
-          <label style={{ ...muted, display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
-            <input type="checkbox" checked={medical || medicalNamed} disabled={medicalNamed} onChange={(e) => setMedical(e.target.checked)} data-testid="br-medical" /> Someone here depends on powered medical equipment
-          </label>
-          {(medical || medicalNamed) && (
-            <div className="ke-sr-alert" role="note" data-testid="br-medical-guidance">
-              <strong>Plan this one with professionals, not only with this estimate.</strong>
-              <ul>
-                <li>Ask the doctor or the equipment supplier how long it must run, its exact power draw, and what backup they recommend — and whether it has its own battery.</li>
-                <li>Keep a second option: where you would go if the backup runs short (a relative’s home with a generator, a health facility), and how you’d get there.</li>
-                <li>If you may need to go to a shelter, say so when you register and ask whether it has power for medical devices — not all do.</li>
-                <li>In an emergency call 119 (police) or 110 (fire and ambulance).</li>
-              </ul>
-            </div>
-          )}
-        </div>
-      )}
-      {car && (
-        <div className="ke-sr-car" data-testid="v2l-runtime">
-          <strong style={{ color: 'var(--ke-ink-strong)' }}>Your {vehicleName(car)} could help</strong>
-          <span style={muted}>
-            Charged to{' '}
-            <input aria-label="Car charged to (%)" className="ke-sr-mini" inputMode="numeric" value={carCharge} onChange={(e) => setCarCharge(digits(e.target.value))} />% and keeping{' '}
-            <input aria-label="Keep for driving (%)" className="ke-sr-mini" inputMode="numeric" value={carKeep} onChange={(e) => setCarKeep(digits(e.target.value))} />% for driving,
-            {!carRun ? (
-              <> add the watts for your devices above to see how long its {car.specs.v2lKw!.value} kW vehicle-to-load socket could run them.</>
-            ) : carRun.ok ? (
-              <>
-                {' '}
-                its {car.specs.v2lKw!.value} kW vehicle-to-load socket could run these devices for about <strong style={{ color: 'var(--ke-ink-strong)' }}>{hoursText(carRun.value.hours)}</strong> ({fmt(carRun.value.usableKwh, 1)} kWh).
-              </>
-            ) : (
-              <> {carRun.message}</>
+              </div>
+              <div>
+                <span style={label}>Devices plug into</span>
+                <div style={{ display: 'flex', gap: 14 }}>
+                  {(['ac', 'dc'] as const).map((p) => (
+                    <label key={p} style={{ display: 'inline-flex', gap: 6, alignItems: 'center', color: 'var(--ke-dark-text)', fontSize: 14 }}>
+                      <input type="radio" name="br-path" checked={path === p} onChange={() => setPath(p)} /> {p === 'ac' ? 'The AC sockets' : 'USB / 12 V (DC)'}
+                    </label>
+                  ))}
+                </div>
+              </div>
+              <div className="ke-sr-pair">
+                <div>
+                  <label htmlFor="br-cont" style={label}>Rated output (W)</label>
+                  <input id="br-cont" style={input} inputMode="decimal" placeholder="Optional" value={cont} onChange={(e) => setCont(digits(e.target.value))} />
+                </div>
+                <div>
+                  <label htmlFor="br-surge" style={label}>Surge / peak (W)</label>
+                  <input id="br-surge" style={input} inputMode="decimal" placeholder="Optional" value={surge} onChange={(e) => setSurge(digits(e.target.value))} />
+                </div>
+              </div>
+              <CalcAdvanced summary="More options">
+                <div>
+                  <label htmlFor="br-res" style={label}>Keep in reserve (%)</label>
+                  <input id="br-res" style={input} inputMode="numeric" value={reserve} onChange={(e) => setReserve(e.target.value.replace(/\D/g, '').slice(0, 2))} />
+                  <small style={muted}>Many batteries last longer if you don’t run them flat. 10% is assumed until you change it.</small>
+                </div>
+              </CalcAdvanced>
+            </CalcInputs>
+            <CalcInputs title="The outage you’re planning for" id="br-outage-title" eyebrow="Your plan">
+              <div style={{ display: 'grid', gap: 8 }} data-testid="br-outage">
+                <div className="ke-sr-chips" role="radiogroup" aria-label="Outage length">
+                  {[...OUTAGE_SCENARIOS, { id: 'custom', label: 'Custom', hours: 0 }].map((o) => (
+                    <button key={o.id} type="button" role="radio" aria-checked={outageId === o.id} data-testid={`br-out-${o.id}`} onClick={() => setOutageId(o.id)}>
+                      {o.label}
+                      {'note' in o && o.note ? <small> · {o.note}</small> : null}
+                    </button>
+                  ))}
+                </div>
+                {outageId === 'custom' && (
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <label htmlFor="br-custom" style={{ ...muted, fontSize: 14 }}>Lasting</label>
+                    <input id="br-custom" className="ke-sr-mini" style={{ width: 70 }} inputMode="decimal" value={customH} onChange={(e) => setCustomH(digits(e.target.value).slice(0, 5))} />
+                    <select aria-label="Unit" style={{ ...input, width: 'auto' }} value={customUnit} onChange={(e) => setCustomUnit(e.target.value === 'days' ? 'days' : 'hours')}>
+                      <option value="hours">hours</option>
+                      <option value="days">days</option>
+                    </select>
+                  </div>
+                )}
+              </div>
+            </CalcInputs>
+          </>
+        }
+        results={
+          <>
+            <CalcResult title="How long it lasts" testId="br-result">
+              {!result.ok ? (
+                <p style={{ ...muted, margin: 0 }}>{result.message}</p>
+              ) : (
+                <>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
+                    <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(30px,5vw,44px)', color: 'var(--ke-ink-strong)', letterSpacing: '-.02em' }}>
+                      {hoursText(result.value.hours.low)} – {hoursText(result.value.hours.high)}
+                    </span>
+                    <span style={{ ...muted }}>most likely about {hoursText(result.value.hours.base)}</span>
+                    <BasisChip basis={result.basis} />
+                  </div>
+                  <p style={{ ...muted, margin: 0 }}>
+                    Average draw {fmt(result.value.totals.averageWatts.base, 0)} W ({fmt(result.value.totals.kwhPerDay.base, 2)} kWh a day) from about {fmt(result.value.runtime.deliverableWh.base, 0)} Wh you can actually use.
+                  </p>
+                  {checks && (
+                    <>
+                      {energyButNoPower && (
+                        <p className="ke-sr-alert" role="alert" data-testid="br-energy-not-power">
+                          <strong>Enough stored energy — but it can’t run everything.</strong> A battery can hold the energy for a device and still not be able to power or start it. Fix the output problem below first: a bigger inverter or power station, or running fewer things at once.
+                        </p>
+                      )}
+                      <h3 className="ke-sr-h3" style={{ marginTop: 4 }}>For {outageName}</h3>
+                      <ol className="ke-sr-five" data-testid="br-checks">
+                        {(
+                          [
+                            ['energy', 'Enough stored energy?', checks.energy],
+                            ['running', 'Can it run everything that’s on together?', { ...checks.running, detail: checks.running.detail + (checks.running.status === 'unknown' ? ' Enter the rated output to check.' : '') }],
+                            ['motor', 'Can it start the motors?', checks.motor],
+                            ['reserve', 'Is the reserve left alone?', checks.reserve],
+                            ['schedule', 'Can you use things when you planned?', checks.schedule],
+                          ] as const
+                        ).map(([id, q, c]) => (
+                          <li key={id} data-testid={`br-check-${id}`} data-status={c.status}>
+                            <span className="ke-sr-check-label">{q}</span>
+                            <StatusTag status={c.status} />
+                            <small style={muted}>{c.detail}</small>
+                          </li>
+                        ))}
+                      </ol>
+                    </>
+                  )}
+                </>
+              )}
+            </CalcResult>
+            {result.ok && <CalcReliability r={reliability(workingsInputs, result.value.totals.unresolved.length)} />}
+            {result.ok && (
+              <CalcWarnings
+                items={[
+                  ...(result.value.totals.unresolved.length > 0 ? [`Not counted yet (needs watts and hours): ${result.value.totals.unresolved.map((u) => u.name).join(', ')}.`] : []),
+                  ...result.warnings,
+                ]}
+              />
             )}
-          </span>
-          {carPeakOver && <small style={{ ...muted, color: 'var(--ke-amber-text)' }}>Everything on at once ({fmt(loads.ok ? loads.value.simultaneousWatts : 0, 0)} W) is more than the socket’s {car.specs.v2lKw!.value} kW — run the big loads one at a time.</small>}
-          {carRun?.ok && <small style={muted}>{carRun.warnings[0]}</small>}
-        </div>
-      )}
+            {result.ok && <CalcWorkings w={workings} />}
+          </>
+        }
+        summary={result.ok ? <>{hoursText(result.value.hours.low)} – {hoursText(result.value.hours.high)}{outageHours > 0 ? ` · ${outageName}` : ''}</> : undefined}
+        detail={
+          <>
+            {result.ok && result.value.totals.devices.length > 0 && (
+              <div className="ke-sr-plan" data-testid="br-plan">
+                <h3 className="ke-sr-h3">Your priority plan{outageHours > 0 ? ` for ${outageName}` : ''}</h3>
+                <p style={{ ...muted, margin: 0, fontSize: 13.5 }}>You decide what matters most — the starting suggestions come only from each device’s name. Switch things off from the bottom up when the battery runs low.</p>
+                <div className="ke-sr-prios">
+                  {result.value.totals.devices.map((d) => (
+                    <label key={d.deviceId}>
+                      <span>{d.name}</span>
+                      <select aria-label={`${d.name} priority`} value={priorityOf(d.deviceId, d.name)} onChange={(e) => setPrio((p) => ({ ...p, [d.deviceId]: e.target.value as Priority }))}>
+                        {PRIORITIES.map((p) => (
+                          <option key={p} value={p}>{PRIORITY_LABEL[p]}{prio[d.deviceId] ? '' : p === suggestPriority(d.name) ? ' (suggested)' : ''}</option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                </div>
+                {plan.length > 0 && (
+                  <table className="ke-sr-table" data-testid="br-plan-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Keep running</th>
+                        <th scope="col">Needs for this outage</th>
+                        <th scope="col">With everything above</th>
+                        <th scope="col">Fits?</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {plan.map((t) => (
+                        <tr key={t.priority} data-fits={t.fits}>
+                          <th scope="row">
+                            {PRIORITY_LABEL[t.priority]}
+                            <small>{t.devices.join(', ')}</small>
+                          </th>
+                          <td>{fmt(t.neededWh.base, 0)} Wh</td>
+                          <td>{fmt(t.cumulativeWh.base, 0)} Wh</td>
+                          <td>
+                            {t.fits === 'yes' ? 'Yes' : t.fits === 'tight' ? 'Only just' : 'No'}
+                            {t.blocked.length > 0 && <small className="ke-sr-blocked">but {t.blocked.join(', ')} can’t run on this output</small>}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+                {plan.length > 0 && <small style={muted}>Priority levels: {PRIORITIES.map((p) => `${PRIORITY_LABEL[p]} — ${PRIORITY_HINT[p].toLowerCase()}`).join('; ')}.</small>}
+                <label style={{ ...muted, display: 'flex', gap: 8, alignItems: 'center', fontSize: 14 }}>
+                  <input type="checkbox" checked={medical || medicalNamed} disabled={medicalNamed} onChange={(e) => setMedical(e.target.checked)} data-testid="br-medical" /> Someone here depends on powered medical equipment
+                </label>
+                {(medical || medicalNamed) && (
+                  <div className="ke-sr-alert" role="note" data-testid="br-medical-guidance">
+                    <strong>Plan this one with professionals, not only with this estimate.</strong>
+                    <ul>
+                      <li>Ask the doctor or the equipment supplier how long it must run, its exact power draw, and what backup they recommend — and whether it has its own battery.</li>
+                      <li>Keep a second option: where you would go if the backup runs short (a relative’s home with a generator, a health facility), and how you’d get there.</li>
+                      <li>If you may need to go to a shelter, say so when you register and ask whether it has power for medical devices — not all do.</li>
+                      <li>In an emergency call 119 (police) or 110 (fire and ambulance).</li>
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
+            {car && (
+              <div className="ke-sr-car" data-testid="v2l-runtime">
+                <strong style={{ color: 'var(--ke-ink-strong)' }}>Your {vehicleName(car)} could help</strong>
+                <span style={muted}>
+                  Charged to{' '}
+                  <input aria-label="Car charged to (%)" className="ke-sr-mini" inputMode="numeric" value={carCharge} onChange={(e) => setCarCharge(digits(e.target.value))} />% and keeping{' '}
+                  <input aria-label="Keep for driving (%)" className="ke-sr-mini" inputMode="numeric" value={carKeep} onChange={(e) => setCarKeep(digits(e.target.value))} />% for driving,
+                  {!carRun ? (
+                    <> add the watts for your devices above to see how long its {car.specs.v2lKw!.value} kW vehicle-to-load socket could run them.</>
+                  ) : carRun.ok ? (
+                    <>
+                      {' '}
+                      its {car.specs.v2lKw!.value} kW vehicle-to-load socket could run these devices for about <strong style={{ color: 'var(--ke-ink-strong)' }}>{hoursText(carRun.value.hours)}</strong> ({fmt(carRun.value.usableKwh, 1)} kWh).
+                    </>
+                  ) : (
+                    <> {carRun.message}</>
+                  )}
+                </span>
+                {carPeakOver && <small style={{ ...muted, color: 'var(--ke-amber-text)' }}>Everything on at once ({fmt(loads.ok ? loads.value.simultaneousWatts : 0, 0)} W) is more than the socket’s {car.specs.v2lKw!.value} kW — run the big loads one at a time.</small>}
+                {carRun?.ok && <small style={muted}>{carRun.warnings[0]}</small>}
+              </div>
+            )}
+          </>
+        }
+      />
     </section>
   )
 }

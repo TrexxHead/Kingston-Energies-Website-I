@@ -84,10 +84,11 @@ export function Btn({
 }
 
 const BASIS_TONE: Record<EvidenceBasis, string> = {
-  measured: 'var(--ke-green-400)',
-  manufacturer: 'var(--ke-blue-300)',
-  customer_entered: 'var(--ke-sun-300)',
-  assumed: 'var(--ke-gray-400)',
+  // Mode-aware text tokens, so the chip keeps contrast in light mode too.
+  measured: 'var(--ke-accent-text)',
+  manufacturer: 'var(--ke-info-text)',
+  customer_entered: 'var(--ke-warn-text)',
+  assumed: 'var(--ke-dark-text-muted)',
 }
 
 /** Evidence basis chip — always a word, never colour alone. */
@@ -120,7 +121,7 @@ const STATUS_META: Record<StatusWord, { label: string; color: string; Icon: type
   fail: { label: 'Does not meet', color: 'var(--ke-danger-text)', Icon: CircleX },
   needs_review: { label: 'Needs review', color: 'var(--ke-warn-text)', Icon: TriangleAlert },
   marginal: { label: 'Borderline', color: 'var(--ke-warn-text)', Icon: TriangleAlert },
-  unknown: { label: 'Unknown', color: 'var(--ke-gray-400)', Icon: CircleHelp },
+  unknown: { label: 'Unknown', color: 'var(--ke-dark-text-muted)', Icon: CircleHelp },
 }
 
 export function StatusTag({ status }: { status: StatusWord }) {

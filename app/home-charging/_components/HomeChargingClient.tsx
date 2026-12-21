@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { CircleCheck, CircleX, Star, Sun, Send } from 'lucide-react'
+import { CircleCheck, CircleX, Star, Send } from 'lucide-react'
 import { card, label, input, muted, h2, Btn, fmt } from '@/app/my-energy/_components/ui'
 import { homeChargingOptions, drivingEnergy, homeChargingCost, EV_DEFAULTS } from '@/lib/energy/engine/ev'
 import { weeklyToYearly } from '@/lib/energy/engine/units'
@@ -11,10 +11,10 @@ import { tariffFromPublic } from '@/lib/refdata/types'
 import { useMyVehicle, VehicleChip } from '@/components/garage/useMyVehicle'
 import { plugsIn, vehicleName } from '@/lib/vehicles/vehicle'
 import { PARISHES } from '@/lib/map/parishes'
-import { CalcWorkings } from '@/components/calc/CalcKit'
+import { CalcLayout, CalcInputs, CalcAdvanced, CalcResult, CalcMeaning, CalcReliability, CalcWarnings, CalcAssumptions, CalcWorkings, CalcNextSteps, CalcActions } from '@/components/calc/CalcKit'
 import { LoadNotice } from '@/components/net/LoadNotice'
 import { buildWorkings } from '@/lib/energy/workings'
-import type { SourcedInput } from '@/lib/energy/reliability'
+import { reliability, type SourcedInput } from '@/lib/energy/reliability'
 
 const num = (v: string) => (v.trim() === '' ? undefined : Number(v.replace(/,/g, '')))
 const digits = (v: string) => v.replace(/[^\d.,]/g, '')
@@ -92,102 +92,129 @@ export default function HomeChargingClient() {
     assumptions: [...(energy.ok ? energy.assumptions.map((a) => a.description) : []), ...(result.ok ? result.assumptions.map((a) => a.description) : [])],
   })
 
+  const warnings = [
+    ...(result.ok && !rec ? [`None of these puts a full day’s driving back in ${f.window} hours — top up at a public fast charger on long days, or charge for longer.`] : []),
+    ...(!energy.ok && (num(f.km) ?? 0) > 0 && (num(f.kwh100) ?? 0) > 0 ? [energy.message] : []),
+  ]
+  const rel = reliability(sourced, warnings.length)
+
+  const inputs = (
+    <CalcInputs title="Your driving" id="hc-you">
+      <div className="ke-hc-row">
+        <Field id="hc-km" l="Kilometres a week" v={f.km} on={set('km')} />
+        <Field id="hc-kwh" l="Energy use (kWh / 100 km)" v={f.kwh100} on={set('kwh100')} hint="e.g. 14–18 small car" />
+      </div>
+      <div className="ke-hc-row">
+        <Field id="hc-bat" l="Battery size (kWh)" v={f.battery} on={set('battery')} />
+        <Field id="hc-ac" l="Car’s AC charging limit (kW)" v={f.acKw} on={set('acKw')} hint="Onboard charger" />
+      </div>
+      <Field id="hc-win" l="Hours parked at home overnight" v={f.window} on={set('window')} />
+      <h3 className="ke-hc-h3">What it adds to your bill</h3>
+      {tariff ? (
+        <Field id="hc-house" l="Your home’s use now (kWh / month)" v={f.household} on={set('household')} hint="From your JPS bill" />
+      ) : (
+        <Field id="hc-price" l="Your price (J$ per kWh)" v={f.price} on={set('price')} hint="Bill total ÷ kWh" />
+      )}
+      {tariffState.failed && <LoadNotice status={tariffState.status} failure={tariffState.failure} what="today’s JPS tariff" onRetry={tariffState.retry} compact testId="hc-tariff-state" />}
+      <CalcAdvanced summary="More options">
+        <div className="ke-hc-row">
+          <Field id="hc-eff" l="Charging efficiency (%)" v={f.eff} on={set('eff')} hint="Typical 85–92" />
+          <Field id="hc-other" l="Other appliances on while charging (kW)" v={f.otherKw} on={set('otherKw')} hint="e.g. 2 for an AC and fridge" />
+        </div>
+      </CalcAdvanced>
+    </CalcInputs>
+  )
+
+  const results = (
+    <>
+      <CalcResult title="What charging adds" testId="hc-result">
+        {dailyKwh > 0 ? (
+          <p style={{ ...muted, margin: 0 }}>
+            Your car uses about <strong style={{ color: 'var(--ke-ink-strong)' }}>{fmt(carDailyKwh, 1)} kWh a day</strong>. With charging losses you draw <strong style={{ color: 'var(--ke-ink-strong)' }}>{fmt(dailyKwh, 1)} kWh a day</strong> from the wall ({fmt(monthlyKwh, 0)} kWh a month) — that’s what the meter counts.
+          </p>
+        ) : (
+          <p style={{ ...muted, margin: 0 }}>Enter your kilometres a week and your car’s energy use to start.</p>
+        )}
+        {extra ? (
+          <p style={{ ...muted, margin: 0 }} data-testid="hc-extra">
+            Charging at home adds about <strong style={{ color: 'var(--ke-ink-strong)' }}>J${fmt(Math.round(extra.cost), 0)} a month</strong> (J${fmt(Math.round(extra.perYear), 0)} a year) {extra.how}. The <Link href="/ev-costs" style={{ color: 'var(--ke-accent-text)' }}>EV vs petrol calculator</Link> uses the same method, so the two agree.
+          </p>
+        ) : dailyKwh > 0 ? (
+          <p style={{ ...muted, margin: 0 }}>{tariff ? 'Enter your monthly kWh to see what charging adds.' : tariffState.status === 'loading' ? 'Loading today’s JPS tariff…' : tariffState.failed ? 'Enter your price per kWh to see what charging adds.' : 'Enter your price per kWh to see what charging adds — we don’t guess tariffs.'}</p>
+        ) : null}
+      </CalcResult>
+      <CalcResult title="Your options">
+        {!result.ok ? (
+          <p style={{ ...muted, margin: 0 }}>{result.message}</p>
+        ) : (
+          <div role="radiogroup" aria-label="Charging option" style={{ display: 'grid', gap: 10 }}>
+            {result.value.options.map((o) => (
+              <button key={o.id} type="button" role="radio" aria-checked={picked?.id === o.id} className="ke-hc-opt" onClick={() => setChosen(o.id)} data-option={o.id}>
+                <span className="ke-hc-opt__top">
+                  <strong>{o.label}</strong>
+                  {rec === o.id && (
+                    <span className="ke-hc-rec">
+                      <Star size={12} aria-hidden /> Enough for you
+                    </span>
+                  )}
+                </span>
+                <span className="ke-hc-opt__fig">
+                  {o.fitsWindow ? <CircleCheck size={15} aria-hidden color="var(--ke-green-400)" /> : <CircleX size={15} aria-hidden color="#f6a5a5" />}
+                  {hrs(o.hoursPerDay)} a night for your driving
+                  {o.fullHours != null && <> · {hrs(o.fullHours)} from 20% to full</>}
+                </span>
+                <span className="ke-hc-opt__sub">
+                  {fmt(o.rateKw, 1)} kW{o.limitedByCar ? ` (your car’s limit; the charger could do ${fmt(o.chargerKw, 1)} kW)` : ''} · {o.breakerA} A breaker · {o.note}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </CalcResult>
+      {result.ok && (
+        <CalcMeaning>
+          <p>
+            “Enough for you” means fast enough to put back a day’s driving overnight — not that your wiring is suitable. Any new circuit, or charging every night from an existing socket, should be checked by a licensed electrician first.
+          </p>
+          {picked && otherKw != null && otherKw > 0 && (
+            <p data-testid="hc-simultaneous">
+              With the charger ({fmt(picked.chargerKw, 1)} kW) and about {fmt(otherKw, 1)} kW of other appliances on at once, your home would draw around <strong>{fmt(picked.chargerKw + otherKw, 1)} kW</strong>. Whether your panel and JPS service can carry that is for a licensed electrician to check — it isn’t something this tool can confirm.
+            </p>
+          )}
+        </CalcMeaning>
+      )}
+      {result.ok && sourced.length > 0 && <CalcReliability r={rel} />}
+      <CalcWarnings items={warnings} />
+      {result.ok && <CalcAssumptions items={[...result.assumptions.map((a) => a.description), ...(result.warnings[0] ? [result.warnings[0]] : [])]} />}
+      {result.ok && <CalcWorkings w={workings} />}
+    </>
+  )
+
   return (
     <div style={{ display: 'grid', gap: 20 }}>
       <style>{CSS}</style>
       <VehicleChip vehicles={vehicles} vehicle={vehicle} onPick={setPick} returnTo="/home-charging" emptyText="Add your EV in My Garage and these fill in." />
-      <div className="ke-hc-grid">
-        <section style={{ ...card, display: 'grid', gap: 12, alignContent: 'start' }} aria-labelledby="hc-you">
-          <h2 id="hc-you" style={h2}>Your driving</h2>
-          <div className="ke-hc-row">
-            <Field id="hc-km" l="Kilometres a week" v={f.km} on={set('km')} />
-            <Field id="hc-kwh" l="Energy use (kWh / 100 km)" v={f.kwh100} on={set('kwh100')} hint="e.g. 14–18 small car" />
-          </div>
-          <div className="ke-hc-row">
-            <Field id="hc-bat" l="Battery size (kWh)" v={f.battery} on={set('battery')} />
-            <Field id="hc-ac" l="Car’s AC charging limit (kW)" v={f.acKw} on={set('acKw')} hint="Onboard charger" />
-          </div>
-          <div className="ke-hc-row">
-            <Field id="hc-win" l="Hours parked at home overnight" v={f.window} on={set('window')} />
-            <Field id="hc-eff" l="Charging efficiency (%)" v={f.eff} on={set('eff')} hint="Typical 85–92" />
-          </div>
-          {!energy.ok && (num(f.km) ?? 0) > 0 && (num(f.kwh100) ?? 0) > 0 && <p style={{ ...muted, margin: 0, color: 'var(--ke-amber-text)' }} role="alert">{energy.message}</p>}
-          {dailyKwh > 0 && (
-            <p style={{ ...muted, margin: 0 }}>
-              Your car uses about <strong style={{ color: 'var(--ke-ink-strong)' }}>{fmt(carDailyKwh, 1)} kWh a day</strong>. With charging losses you draw <strong style={{ color: 'var(--ke-ink-strong)' }}>{fmt(dailyKwh, 1)} kWh a day</strong> from the wall ({fmt(monthlyKwh, 0)} kWh a month) — that’s what the meter counts.
-            </p>
-          )}
-          <h2 style={{ ...h2, fontSize: 17, marginTop: 6 }}>What it adds to your bill</h2>
-          {tariff ? (
-            <Field id="hc-house" l="Your home’s use now (kWh / month)" v={f.household} on={set('household')} hint="From your JPS bill" />
-          ) : (
-            <Field id="hc-price" l="Your price (J$ per kWh)" v={f.price} on={set('price')} hint="Bill total ÷ kWh" />
-          )}
-          {tariffState.failed && <LoadNotice status={tariffState.status} failure={tariffState.failure} what="today’s JPS tariff" onRetry={tariffState.retry} compact testId="hc-tariff-state" />}
-          {extra ? (
-            <p style={{ ...muted, margin: 0 }} data-testid="hc-extra">
-              Charging at home adds about <strong style={{ color: 'var(--ke-ink-strong)' }}>J${fmt(Math.round(extra.cost), 0)} a month</strong> (J${fmt(Math.round(extra.perYear), 0)} a year) {extra.how}. The <Link href="/ev-costs" style={{ color: 'var(--ke-accent-text)' }}>EV vs petrol calculator</Link> uses the same method, so the two agree.
-            </p>
-          ) : (
-            <p style={{ ...muted, margin: 0 }}>{tariff ? 'Enter your monthly kWh to see what charging adds.' : tariffState.status === 'loading' ? 'Loading today’s JPS tariff…' : tariffState.failed ? 'Enter your price per kWh to see what charging adds.' : 'Enter your price per kWh to see what charging adds — we don’t guess tariffs.'}</p>
-          )}
-          <p style={{ ...muted, margin: 0, fontSize: 12.5 }}>
-            <Sun size={13} aria-hidden style={{ verticalAlign: '-2px' }} /> Charging at midday from your own panels can cut what you buy from JPS — but only from power your panels make beyond what the house is using, the panels themselves aren’t free, and power you’d otherwise export may have earned a credit. <Link href="/solar" style={{ color: 'var(--ke-accent-text)' }}>Size solar with your car included</Link>. Or price a <Link href="/ev-costs" style={{ color: 'var(--ke-accent-text)' }}>solar-surplus charging scenario</Link>.
-          </p>
-        </section>
-
-        <section style={{ ...card, display: 'grid', gap: 12, alignContent: 'start' }} aria-labelledby="hc-opts" aria-live="polite">
-          <h2 id="hc-opts" style={h2}>Your options</h2>
-          {!result.ok ? (
-            <p style={{ ...muted, margin: 0 }}>{result.message}</p>
-          ) : (
-            <>
-              <div role="radiogroup" aria-label="Charging option" style={{ display: 'grid', gap: 10 }}>
-                {result.value.options.map((o) => (
-                  <button key={o.id} type="button" role="radio" aria-checked={picked?.id === o.id} className="ke-hc-opt" onClick={() => setChosen(o.id)} data-option={o.id}>
-                    <span className="ke-hc-opt__top">
-                      <strong>{o.label}</strong>
-                      {rec === o.id && (
-                        <span className="ke-hc-rec">
-                          <Star size={12} aria-hidden /> Enough for you
-                        </span>
-                      )}
-                    </span>
-                    <span className="ke-hc-opt__fig">
-                      {o.fitsWindow ? <CircleCheck size={15} aria-hidden color="var(--ke-green-400)" /> : <CircleX size={15} aria-hidden color="#f6a5a5" />}
-                      {hrs(o.hoursPerDay)} a night for your driving
-                      {o.fullHours != null && <> · {hrs(o.fullHours)} from 20% to full</>}
-                    </span>
-                    <span className="ke-hc-opt__sub">
-                      {fmt(o.rateKw, 1)} kW{o.limitedByCar ? ` (your car’s limit; the charger could do ${fmt(o.chargerKw, 1)} kW)` : ''} · {o.breakerA} A breaker · {o.note}
-                    </span>
-                  </button>
-                ))}
-              </div>
-              {picked && otherKw != null && otherKw > 0 && (
-                <p style={{ ...muted, margin: 0 }} data-testid="hc-simultaneous">
-                  With the charger ({fmt(picked.chargerKw, 1)} kW) and about {fmt(otherKw, 1)} kW of other appliances on at once, your home would draw around <strong style={{ color: 'var(--ke-ink-strong)' }}>{fmt(picked.chargerKw + otherKw, 1)} kW</strong>. Whether your panel and JPS service can carry that is for a licensed electrician to check — it isn’t something this tool can confirm.
-                </p>
-              )}
-              <div>
-                <Field id="hc-other" l="Other appliances on while charging (kW, optional)" v={f.otherKw} on={set('otherKw')} hint="e.g. 2 for an AC and fridge" />
-              </div>
-              <p style={{ ...muted, margin: 0, fontSize: 12.5 }}>
-                “Enough for you” means fast enough to put back a day’s driving overnight — not that your wiring is suitable. Any new circuit, or charging every night from an existing socket, should be checked by a licensed electrician first.
-              </p>
-              {!rec && <p style={{ ...muted, margin: 0, color: 'var(--ke-amber-text)' }}>None of these puts a full day’s driving back in {f.window} hours — top up at a public fast charger on long days, or charge for longer.</p>}
-              <ul style={{ ...muted, fontSize: 12.5, margin: 0, paddingLeft: 18 }}>
-                {result.assumptions.map((a) => (
-                  <li key={a.id}>{a.description}</li>
-                ))}
-                <li>{result.warnings[0]}</li>
-              </ul>
-              <CalcWorkings w={workings} />
-            </>
-          )}
-        </section>
-      </div>
-
+      <CalcLayout
+        inputs={inputs}
+        results={results}
+        summary={dailyKwh > 0 ? <>{fmt(dailyKwh, 1)} kWh a day from the wall{extra ? ` · J$${fmt(Math.round(extra.cost), 0)} a month` : ''}</> : undefined}
+        nextSteps={
+          <CalcNextSteps>
+            <ul>
+              <li>
+                Charging at midday from your own panels can cut what you buy from JPS — but only from power your panels make beyond what the house is using, the panels themselves aren’t free, and power you’d otherwise export may have earned a credit. <Link href="/solar">Size solar with your car included</Link>, or price a <Link href="/ev-costs">solar-surplus charging scenario</Link>.
+              </li>
+              <li>Have a licensed electrician check your panel and JPS service before adding a charger or charging nightly from a socket.</li>
+            </ul>
+          </CalcNextSteps>
+        }
+        actions={
+          <CalcActions>
+            {picked && picked.id !== 'outlet' ? <a className="ke-calc-action" href="#hc-q">Get a charger installed</a> : <Link className="ke-calc-action" href="/book">Book an electrician’s visit</Link>}
+            <Link className="ke-calc-action is-secondary" href="/ev-costs">Compare with petrol</Link>
+          </CalcActions>
+        }
+      />
       {picked && picked.id !== 'outlet' && <QuoteForm vehicle={vehicle ? vehicleName(vehicle) : 'Not added'} option={picked.label} dailyKwh={dailyKwh} carAcKw={num(f.acKw) ?? null} />}
     </div>
   )
@@ -281,7 +308,6 @@ function TextField({ id, l, v, on }: { id: string; l: string; v: string; on: (v:
 }
 
 const CSS = `
-.ke-hc-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
 .ke-hc-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ke-hc-row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .ke-hc-opt{display:grid;gap:5px;text-align:left;padding:14px 16px;border-radius:14px;border:1px solid rgb(var(--ke-fg-rgb) / .12);background:rgb(var(--ke-fg-rgb) / .03);color:var(--ke-dark-text);cursor:pointer}
@@ -291,6 +317,7 @@ const CSS = `
 .ke-hc-opt__fig{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--ke-ink-strong)}
 .ke-hc-opt__sub{font-size:12.5px;color:var(--ke-dark-text-muted);line-height:1.45}
 .ke-hc-rec{display:inline-flex;gap:4px;align-items:center;font-size:11.5px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(62,207,142,.16);color:var(--ke-accent-text)}
-@media (max-width:860px){.ke-hc-grid{grid-template-columns:1fr}.ke-hc-row3{grid-template-columns:1fr}}
+@media (max-width:860px){.ke-hc-row3{grid-template-columns:1fr}}
+.ke-hc-h3{font-size:15px;font-weight:700;color:var(--ke-ink-strong);margin:6px 0 0}
 @media (max-width:420px){.ke-hc-row{grid-template-columns:1fr}}
 `

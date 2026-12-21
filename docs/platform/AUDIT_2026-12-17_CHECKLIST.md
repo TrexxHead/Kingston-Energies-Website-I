@@ -333,11 +333,11 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 ## §27–28 Roadmap phases and strategy
 | ID | Item | Status | Notes |
 |---|---|---|---|
-| 27.1 | Phase 1: stabilisation | ⬜ | P0, KE tests |
-| 27.2 | Phase 2: accuracy and integration | ⬜ | |
-| 27.3 | Phase 3: customer experience | ⬜ | |
-| 27.4 | Phase 4: commercialisation (reports, CRM, quotes, assistant, solar investment, business assessments, analytics, follow-up) | ⬜ | |
-| 27.5 | Phase 5: expansion (forecasting, bigger databases, offline, monitoring, installer ecosystem, business energy management, interactive learning) | ⬜ | |
+| 27.1 | Phase 1: stabilisation | 🟡 | All P0 code and all 26 KE regression tests (KE-001–025 + KE-CI) done and running in CI before every deploy. Left: 🔒 P0.6 — the owner approving the entered JPS tariff record. |
+| 27.2 | Phase 2: accuracy and integration | 🟡 | Engine version history, workings and reliability on every result, live PVGIS sun data, approved price records, cart revalidation, integration states. Left (all need verified data 🔒): P1.3 / 3.3e port and simultaneous-charging specs, 5.1a power-station Wh/output filters, 12.1 day-by-day weather source. |
+| 27.3 | Phase 3: customer experience | 🟡 | §23 layout, accessibility (axe clean on 30 pages, both themes), light/dark mode, failure states, My Energy, storm mode and offline pack done. Left: 23.5a manual screen-reader pass (needs a person with NVDA/VoiceOver). |
+| 27.4 | Phase 4: commercialisation (reports, CRM, quotes, assistant, solar investment, business assessments, analytics, follow-up) | 🟡 | Solar report, quotes and project tracker, admin quote builder, assistant that uses site tools, solar worth, business checkup and outage cost, KPI events (26.3), follow-on journeys (26.1). Left: 🔒 per-product setup guides for the purchase follow-up. |
+| 27.5 | Phase 5: expansion (forecasting, bigger databases, offline, monitoring, installer ecosystem, business energy management, interactive learning) | 🟡 | Done early: offline storm pack, production health check (monitoring). Not started by design (Phase 5, only with verified coverage/data): 16.4 charging history, 17.6 map layers, bigger vehicle database (16.1), forecasting, installer ecosystem, business energy management. |
 | 28.1 | Three pillars (Shop · Intelligence · Solutions) reflected in the nav and homepage | ✅ | |
 | 28.2 | Long-term journey linked end to end (bill → profile → savings → compare → solar/backup → financing → assessment → purchase → monitoring) | ✅ | Linked end to end: bill explainer → My Energy (appliance list) → savings (solar estimator / net billing) → compare (designer Essential/Balanced/Resilient, saved loan options) → solar designer / backup runtime → financing (loan + solar worth) → assessment (quote request / booking, new lender-quote prompt) → purchase (hub project, quote accept) → monitoring (new: switched-on and handed-over projects point to the production health check). |
 

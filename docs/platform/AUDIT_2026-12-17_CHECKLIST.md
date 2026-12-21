@@ -137,7 +137,7 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 | 9.3a | Bill upload: field-by-field confidence and highlighted uncertain readings | ✅ | Existing per-field confidence highlights (‘Read as … — check this’), verified in the browser. |
 | 9.3b | Side-by-side original and extracted values, with manual correction before saving | ✅ | Uploaded photo shown beside the editable figures (PDF: filename + prompt); nothing saved until the customer confirms. |
 | 9.3c | Duplicate bill detection | ✅ | Reading a bill already in history says so; history never stores it twice. |
-| 9.3d | Retention explanation; optional redaction | 🟡 | ‘What happens to my bill?’: sent only to read the figures, not stored or logged by us; cover name/address/account number before the photo. No in-browser redaction tool yet. |
+| 9.3d | Retention explanation; optional redaction | ✅ | ‘What happens to my bill?’: sent only to read the figures, not stored or logged by us. In-browser redaction (BillRedactor): a photo opens first so the customer can drag black boxes over name, address and account number — or add a box and move/resize it with the keyboard. The boxes are painted into the pixels of the copy sent; the original never leaves the device, and the kept preview is the covered copy. Optional (can send as it is). PDFs can't be covered and say so — use a photo instead. |
 | 9.3e | Never treat previous balance as current charges | ✅ | Separate ‘Balance brought forward’ field; amount due vs current charges explained; arrears note in A. |
 
 ## §10 Solar System Designer

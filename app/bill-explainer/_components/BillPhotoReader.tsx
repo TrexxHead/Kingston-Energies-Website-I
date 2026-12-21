@@ -4,13 +4,15 @@ import { errorText } from '@/lib/net/loadState'
 import { useRef, useState } from 'react'
 import { Camera, FileText, Loader2 } from 'lucide-react'
 import { muted } from '@/app/my-energy/_components/ui'
+import BillRedactor from './BillRedactor'
 import type { BillReading } from '@/lib/bills/billReading'
 
 /**
  * “Read my bill from a photo or PDF.” Photos are shrunk in the browser first
  * (long side 1800 px, JPEG) so they upload quickly and stay under the size
- * limit; PDFs from JPS go as they are. The result fills the form for the
- * customer to check — nothing is saved by us.
+ * limit; PDFs from JPS go as they are. A photo first opens in BillRedactor so
+ * personal details can be blacked out in the copy that is sent (audit §9.3d).
+ * The result fills the form for the customer to check — nothing is saved by us.
  */
 export interface BillPreview { url: string | null; name: string; pdf: boolean }
 
@@ -18,28 +20,60 @@ export default function BillPhotoReader({ onRead }: { onRead: (r: BillReading, c
   const input = useRef<HTMLInputElement>(null)
   const [state, setState] = useState<'idle' | 'reading' | 'error'>('idle')
   const [msg, setMsg] = useState<string | null>(null)
+  const [photo, setPhoto] = useState<{ canvas: HTMLCanvasElement; name: string } | null>(null)
 
   async function handle(file: File) {
+    setMsg(null)
+    if (file.type === 'application/pdf') {
+      setState('reading')
+      try {
+        await read({ mediaType: 'application/pdf', data: await toBase64(file) }, { url: null, name: file.name, pdf: true })
+      } catch (e) {
+        fail(e)
+      }
+      return
+    }
+    try {
+      setPhoto({ canvas: await shrink(file), name: file.name })
+      setState('idle')
+    } catch (e) {
+      fail(e)
+    }
+  }
+
+  async function sendPhoto(covered: HTMLCanvasElement) {
+    if (!photo) return
     setState('reading')
     setMsg(null)
     try {
-      const payload = file.type === 'application/pdf' ? { mediaType: 'application/pdf', data: await toBase64(file) } : { mediaType: 'image/jpeg', data: await shrink(file) }
-      if (payload.data.length > 4_300_000) throw new Error('That file is too large — under 3 MB, please.')
-      const res = await fetch('/api/bills/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
-      const j = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(j.error ?? 'The bill couldn’t be read.')
-      // Kept in this browser only, so the customer can check the figures against the original.
-      const preview: BillPreview = { url: file.type === 'application/pdf' ? null : URL.createObjectURL(file), name: file.name, pdf: file.type === 'application/pdf' }
-      onRead(j.reading, j.checks ?? [], preview)
-      setState('idle')
+      const blob = await jpeg(covered)
+      // The covered copy is both what's sent and what's kept here to check the figures against.
+      await read({ mediaType: 'image/jpeg', data: await toBase64(blob) }, { url: URL.createObjectURL(blob), name: photo.name, pdf: false })
+      setPhoto(null)
     } catch (e) {
-      setState('error')
-      setMsg(errorText(e, 'the bill reader'))
+      fail(e)
     }
+  }
+
+  async function read(payload: { mediaType: string; data: string }, preview: BillPreview) {
+    if (payload.data.length > 4_300_000) throw new Error('That file is too large — under 3 MB, please.')
+    const res = await fetch('/api/bills/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+    const j = await res.json().catch(() => ({}))
+    if (!res.ok) throw new Error(j.error ?? 'The bill couldn’t be read.')
+    onRead(j.reading, j.checks ?? [], preview)
+    setState('idle')
+  }
+
+  function fail(e: unknown) {
+    setState('error')
+    setMsg(errorText(e, 'the bill reader'))
   }
 
   return (
     <div style={{ display: 'grid', gap: 8, padding: '14px 16px', borderRadius: 16, border: '1px dashed rgba(62,207,142,.4)', background: 'rgba(62,207,142,.05)' }}>
+      {photo ? (
+        <BillRedactor image={photo.canvas} busy={state === 'reading'} onSend={sendPhoto} onCancel={() => (setPhoto(null), setState('idle'), setMsg(null))} />
+      ) : (
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
         <button
           type="button"
@@ -54,10 +88,11 @@ export default function BillPhotoReader({ onRead }: { onRead: (r: BillReading, c
           <FileText size={13} aria-hidden /> A photo of the whole first page, or the PDF from JPS.
         </span>
       </div>
+      )}
       <details style={{ fontSize: 12.5 }}>
         <summary style={{ ...muted, fontSize: 12.5, cursor: 'pointer' }}>What happens to my bill?</summary>
         <p style={{ ...muted, fontSize: 12.5, margin: '6px 0 0', lineHeight: 1.55 }}>
-          The file goes securely to our bill-reading service (Anthropic’s Claude) only to read the figures, then the figures come back to this page. We don’t store or log the file. The figures stay in this browser unless you save them to your account. Prefer not to share personal details? Cover your name, address and account number before taking the photo — we only need the dates, kWh and charges.
+          The file goes securely to our bill-reading service (Anthropic’s Claude) only to read the figures, then the figures come back to this page. We don’t store or log the file. The figures stay in this browser unless you save them to your account. Prefer not to share personal details? With a photo you can black out your name, address and account number on this page before it’s sent — we only need the dates, kWh and charges. A PDF is sent as it is, so use a photo if you want to cover anything.
         </p>
       </details>
       <input
@@ -93,7 +128,7 @@ function toBase64(file: Blob): Promise<string> {
   })
 }
 
-async function shrink(file: File): Promise<string> {
+async function shrink(file: File): Promise<HTMLCanvasElement> {
   let bmp: ImageBitmap
   try {
     bmp = await createImageBitmap(file)
@@ -106,6 +141,9 @@ async function shrink(file: File): Promise<string> {
   c.height = Math.round(bmp.height * scale)
   c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height)
   bmp.close()
-  const blob: Blob = await new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('Couldn’t prepare the photo.'))), 'image/jpeg', 0.86))
-  return toBase64(blob)
+  return c
+}
+
+function jpeg(c: HTMLCanvasElement): Promise<Blob> {
+  return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('Couldn’t prepare the photo.'))), 'image/jpeg', 0.86))
 }

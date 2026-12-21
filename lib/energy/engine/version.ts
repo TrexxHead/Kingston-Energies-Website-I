@@ -130,5 +130,12 @@
  *   throttled — never a saving); estimateSavings() adds the kWh used while
  *   the sun is up and the surplus at that daytime share. Formulas for share
  *   covered and savings unchanged.
+ * 1.22.0 (2026-12-21) — time of use from the appliance list (audit §8.3):
+ *   timeOfUseSplit() splits daily energy into sun-up and after-dark parts
+ *   (day = all sun-up, evening/night = after dark, all day = 50% sun-up);
+ *   offered only when ≥60% of the energy has a time set, untagged appliances
+ *   assumed to follow the same split. The solar designer and estimator offer
+ *   it in place of their default night/daytime share; nothing changes until
+ *   the visitor applies it.
  */
-export const CALC_ENGINE_VERSION = '1.21.0'
+export const CALC_ENGINE_VERSION = '1.22.0'

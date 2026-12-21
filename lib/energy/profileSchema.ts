@@ -19,9 +19,10 @@ const clientId = z.string().min(1).max(64).regex(/^[A-Za-z0-9_-]+$/)
 
 /**
  * Descriptive appliance details (audit §8.3). Stored with the load (a JSON
- * column, so no migration) and ignored by the engine's energy maths — they
- * describe the appliance for planning: what it's rated at, when it runs,
- * how much it matters in an outage, and how many months a year it's used.
+ * column, so no migration). They don't change an appliance's daily energy —
+ * they describe it for planning: what it's rated at, when it runs, how much
+ * it matters in an outage, and how many months a year it's used. "When it
+ * runs" feeds the solar tools' daytime / after-dark split (timeOfUseSplit).
  */
 export const deviceMetaSchema = z
   .object({

@@ -7,6 +7,7 @@ import { card, label, input, muted, h2, fmt } from '@/app/my-energy/_components/
 import { useProfileSnapshot } from '@/lib/energy/useEnergyProfile'
 import { scenarioDevices } from '@/lib/energy/profileSchema'
 import { evaluateScenario } from '@/lib/energy/engine/scenario'
+import { applianceTimeOfUse } from '@/lib/energy/applianceTimeOfUse'
 import { DESIGN_DEFAULTS, LOSS_CHAIN, BATTERY_PATH_FACTOR, designSystem, type SystemType } from '@/lib/energy/engine/systemDesign'
 import { estimateSavings } from '@/lib/energy/engine/solar'
 import { installPriceRange } from '@/lib/energy/engine/installPrice'
@@ -61,6 +62,7 @@ export default function SystemDesigner() {
   const [billKwh, setBillKwh] = useState('')
   const [billNote, setBillNote] = useState<string | null>(null)
   const [nightPct, setNightPct] = useState(50)
+  const [nightFromList, setNightFromList] = useState(false)
   const [counts, setCounts] = useState<Record<string, number>>({ ac: 1, fridge: 1, pump: 0, stove: 0, microwave: 1, kettle: 0, washer: 0, iron: 0 })
   const [backup, setBackup] = useState<Backup>('night')
   const [offGrid, setOffGrid] = useState(false)
@@ -94,6 +96,9 @@ export default function SystemDesigner() {
   useEffect(() => {
     if (equipment) setSource('equipment')
   }, [equipment])
+  // When the appliances run (audit §8.3): offered, never applied without asking.
+  const tou = useMemo(() => applianceTimeOfUse(profile), [profile])
+  const touNightPct = tou?.split.ok ? Math.round(tou.split.value.afterDarkShare * 100) : null
 
   const billMonthly = Number(billKwh) > 0 ? Number(billKwh) : null
   const dailyWh = source === 'equipment' && equipment ? equipment.kwhPerDay.base * 1000 : billMonthly ? (billMonthly * 1000) / DAYS_PER_MONTH : 0
@@ -183,7 +188,7 @@ export default function SystemDesigner() {
     source === 'equipment' && equipment
       ? { label: 'Daily use', value: `${fmt(dailyWh / 1000, 1)} kWh a day from “${equipment.name} — ${equipment.scenario}” in My Energy`, source: 'entered' }
       : { label: 'Monthly use', value: `${billKwh || 0} kWh${billNote ? ` (${billNote.toLowerCase()})` : ''}`, source: 'entered' },
-    { label: 'Used at night', value: `${nightPct}%`, source: nightPct === 50 ? 'assumed' : 'entered' },
+    { label: 'Used at night', value: nightFromList ? `${nightPct}% (from when your appliances run)` : `${nightPct}%`, source: nightFromList || nightPct !== 50 ? 'entered' : 'assumed' },
     ...(source === 'equipment' && equipment
       ? [{ label: 'Running together', value: `${fmt(peakW, 0)} W from your equipment list`, source: 'entered' as const }]
       : [
@@ -379,8 +384,29 @@ export default function SystemDesigner() {
             <label htmlFor="sd-night" style={label}>
               How much of it is after dark? <strong style={{ color: 'var(--ke-accent-text)' }}>{nightPct}%</strong>
             </label>
-            <input id="sd-night" type="range" min={20} max={85} step={5} value={nightPct} onChange={(e) => setNightPct(Number(e.target.value))} className="ke-sd-range" />
+            <input id="sd-night" type="range" min={0} max={100} step={1} value={nightPct} onChange={(e) => (setNightPct(Number(e.target.value)), setNightFromList(false))} className="ke-sd-range" />
             <p style={{ ...muted, fontSize: 12.5, margin: '2px 0 0' }}>A/C at night pushes this to 60–70%. Batteries are sized for what you use after dark.</p>
+            {tou && (
+              <div data-testid="sd-tou" style={{ ...muted, fontSize: 13, margin: '8px 0 0', display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                {tou.split.ok && touNightPct != null ? (
+                  nightFromList && nightPct === touNightPct ? (
+                    <span>Using your appliance list: {touNightPct}% after dark{tou.split.value.unknown.length ? ` (${tou.split.value.unknown.length} without a time set are assumed to follow the rest)` : ''}.</span>
+                  ) : (
+                    <>
+                      <span>From when your appliances run: about {touNightPct}% after dark.</span>
+                      <button type="button" className="ke-sd-tou-btn" onClick={() => (setNightPct(touNightPct), setNightFromList(true))}>
+                        Use {touNightPct}%
+                      </button>
+                    </>
+                  )
+                ) : (
+                  <span>
+                    {tou.split.ok ? '' : tou.split.message}{' '}
+                    <Link href="/my-energy" style={{ color: 'var(--ke-accent-text)' }}>Set when they run in My Energy</Link>
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         </section>
 
@@ -575,6 +601,8 @@ const CSS = `
 .ke-sd-step button{display:grid;place-items:center;width:28px;height:28px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .2);background:transparent;color:var(--ke-ink-strong);cursor:pointer}
 .ke-sd-step b{min-width:14px;text-align:center;color:var(--ke-ink-strong)}
 .ke-sd-range{width:100%;accent-color:var(--ke-green-500)}
+.ke-sd-tou-btn{min-height:32px;padding:4px 14px;border-radius:999px;border:1px solid var(--ke-accent-text);background:transparent;color:var(--ke-accent-text);font-weight:600;font-size:13px;cursor:pointer}
+.ke-sd-tou-btn:focus-visible{outline:2px solid var(--ke-accent-text);outline-offset:2px}
 .ke-sd-cards{display:grid;gap:8px;margin-top:12px}
 .ke-sd-cards button{display:grid;gap:2px;text-align:left;padding:12px 14px;border-radius:14px;border:1px solid rgb(var(--ke-fg-rgb) / .14);background:transparent;color:var(--ke-dark-text-muted);font-size:13px;cursor:pointer}
 .ke-sd-cards button strong{color:var(--ke-ink-strong);font-size:14.5px}

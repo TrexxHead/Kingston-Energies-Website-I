@@ -36,6 +36,8 @@ import { CalcReliability, CalcWorkings } from '@/components/calc/CalcKit'
 import { LoadNotice, StaleNote } from '@/components/net/LoadNotice'
 import { classifyFailure, fetchJson, failureText, serverMessage, type FailureKind } from '@/lib/net/loadState'
 import { buildWorkings, workingsReliability } from '@/lib/energy/workings'
+import { useProfileSnapshot } from '@/lib/energy/useEnergyProfile'
+import { applianceTimeOfUse } from '@/lib/energy/applianceTimeOfUse'
 import type { SourcedInput } from '@/lib/energy/reliability'
 import { tariffFromPublic } from '@/lib/refdata/types'
 import { drivingEnergy } from '@/lib/energy/engine/ev'
@@ -118,6 +120,11 @@ export default function SolarEstimator() {
   const evEnergy = ev?.kmPerWeek && ev.specs.kwhPer100km ? drivingEnergy({ kmPerYear: weeklyToYearly(ev.kmPerWeek), evKwhPer100km: ev.specs.kwhPer100km.value, homeShare: 1 }) : null
   const evMonthlyKwh = evEnergy?.ok ? Math.round(evEnergy.value.homeWall.perMonth) : null
   const [daytimePct, setDaytimePct] = useState('40')
+  // When the saved appliances run (audit §8.3): offered beside the field, applied only on request.
+  const { profile } = useProfileSnapshot()
+  const tou = useMemo(() => applianceTimeOfUse(profile), [profile])
+  const touDayPct = tou?.split.ok ? String(Math.round(tou.split.value.daytimeShare * 100)) : null
+  const [dayFromList, setDayFromList] = useState(false)
   const tariffState = useActiveRecord('tariff', 'residential')
   const priceState = useActiveRecord('install_price')
   const tariffRecord = tariffState.record
@@ -582,7 +589,7 @@ export default function SolarEstimator() {
       { label: 'System losses', value: `${loss}%`, source: lossPct === String(SOLAR_DEFAULTS.systemLossPct) ? 'assumed' : 'entered' },
       ...(usage.trim() ? [{ label: 'Your use', value: `${usage} kWh a month`, source: 'entered' as const }] : []),
       ...(addEv && evMonthlyKwh ? [{ label: 'Home EV charging', value: `${evMonthlyKwh} kWh a month (My Garage)`, source: 'entered' as const }] : []),
-      ...(usage.trim() ? [{ label: 'Used in daytime', value: `${daytimePct}%`, source: daytimePct === '40' ? ('assumed' as const) : ('entered' as const) }] : []),
+      ...(usage.trim() ? [{ label: 'Used in daytime', value: dayFromList ? `${daytimePct}% (from when your appliances run)` : `${daytimePct}%`, source: dayFromList || daytimePct !== '40' ? ('entered' as const) : ('assumed' as const) }] : []),
       ...(tariff && savings?.ok ? [{ label: 'JPS tariff', value: tariff.name, source: 'reference' as const }] : []),
       ...(cost?.ok && priceRecord ? [{ label: 'Installed price', value: `J$${fmt(priceRecord.data.perKwpLow, 0)}–${fmt(priceRecord.data.perKwpHigh, 0)} per kWp`, source: 'reference' as const }] : []),
       ...(battery?.ok && battery.value.batteryKwh > 0 ? [{ label: 'Battery', value: `${fmt(battery.value.batteryKwh, 1)} kWh`, source: Number(batteryKwh) > 0 ? ('entered' as const) : ('assumed' as const) }] : []),
@@ -954,9 +961,29 @@ export default function SolarEstimator() {
               </div>
               <div>
                 <label htmlFor="s-day" style={label}>Used in daytime %</label>
-                <input id="s-day" style={input} inputMode="numeric" value={daytimePct} onChange={(e) => setDaytimePct(e.target.value.replace(/[^\d.]/g, ''))} />
+                <input id="s-day" style={input} inputMode="numeric" value={daytimePct} onChange={(e) => (setDaytimePct(e.target.value.replace(/[^\d.]/g, '')), setDayFromList(false))} />
               </div>
             </div>
+            {tou && (
+              <p data-testid="solar-tou" style={{ ...muted, margin: 0, display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                {touDayPct != null ? (
+                  dayFromList && daytimePct === touDayPct ? (
+                    <span>Daytime share from when your appliances run: {touDayPct}%.</span>
+                  ) : (
+                    <>
+                      <span>From when your appliances run, about {touDayPct}% is used while the sun is up.</span>
+                      <button type="button" onClick={() => (setDaytimePct(touDayPct), setDayFromList(true))} style={{ minHeight: 32, padding: '4px 14px', borderRadius: 999, border: '1px solid var(--ke-accent-text)', background: 'transparent', color: 'var(--ke-accent-text)', fontWeight: 600, fontSize: 13, cursor: 'pointer' }}>
+                        Use {touDayPct}%
+                      </button>
+                    </>
+                  )
+                ) : (
+                  <span>
+                    {tou.split.ok ? '' : tou.split.message} <a href="/my-energy" style={{ color: 'var(--ke-accent-text)' }}>Set when they run in My Energy</a>
+                  </span>
+                )}
+              </p>
+            )}
             {ev && (
               <label style={{ ...muted, display: 'flex', gap: 8, alignItems: 'flex-start' }} data-testid="solar-add-ev">
                 <input type="checkbox" checked={addEv} disabled={!evMonthlyKwh} onChange={(e) => setAddEv(e.target.checked)} style={{ marginTop: 3 }} />

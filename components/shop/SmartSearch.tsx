@@ -142,7 +142,7 @@ export default function SmartSearch({
           style={{
             width: '100%', height: 46, padding: '0 40px 0 42px', borderRadius: 999,
             border: '1.5px solid var(--color-border)', fontSize: 14, fontFamily: 'var(--font-body)',
-            outline: 'none', background: 'var(--color-surface)', color: 'var(--color-text)',
+            background: 'var(--color-surface)', color: 'var(--color-text)',
           }}
         />
         {query && (
@@ -157,7 +157,7 @@ export default function SmartSearch({
           style={{
             position: 'absolute', top: 'calc(100% + 8px)', left: 0, right: 0, zIndex: 60,
             background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 16,
-            boxShadow: '0 20px 48px rgba(0,0,0,.16)', padding: 8, maxHeight: '70vh', overflowY: 'auto',
+            boxShadow: 'var(--shadow-xl)', padding: 8, maxHeight: '70vh', overflowY: 'auto',
           }}
         >
           {query.trim() ? (

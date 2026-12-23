@@ -11,6 +11,7 @@ import { ArrowRight } from 'lucide-react'
 import Topbar from './_components/Topbar'
 import RecentlyViewed from './_components/RecentlyViewed'
 import WarrantyTracker from './_components/WarrantyTracker'
+import PasskeyPrompt from './_components/PasskeyPrompt'
 import { hubScreen, hubCard, hubH3, hubEyebrow } from './_components/ui'
 
 const PROGRESS: Record<string, { label: string; pct: number }> = {
@@ -83,6 +84,7 @@ export default async function HubPage() {
     <>
       <Topbar title={`Hello, ${firstName}`} subtitle="Your Kingston hub: orders, devices and rewards" />
       <div className="ke-screen" style={hubScreen}>
+        <PasskeyPrompt />
         {/* Stat grid */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 22 }} className="hub-stat-grid">
           {stats.map((s) => (

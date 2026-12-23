@@ -87,7 +87,7 @@ export default function ContactForm() {
 }
 
 const CSS = `
-.ke-ct{max-width:1240px;margin:0 auto;padding:clamp(104px,14vh,150px) 32px 96px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(36px,7vw,100px);align-items:start}
+.ke-ct{max-width:1240px;margin:0 auto;padding:clamp(104px,14vh,150px) var(--ke-gutter) 96px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(36px,7vw,100px);align-items:start}
 .ke-ct h1{font-family:var(--font-display);font-weight:800;font-size:clamp(42px,6vw,68px);letter-spacing:-.035em;line-height:1;margin:0}
 .ke-ct h2{font-family:var(--font-display);font-weight:700;font-size:24px;letter-spacing:-.02em;margin:0}
 .ke-ct-ways>p{font-size:17px;line-height:1.55;margin:16px 0 22px;max-width:32em}

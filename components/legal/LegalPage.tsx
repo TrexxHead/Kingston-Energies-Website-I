@@ -15,7 +15,7 @@ export function LegalPage({ title, updated, children }: { title: string; updated
   return (
     <CommerceShell>
       <JsonLd data={breadcrumbs} />
-      <article style={{ maxWidth: 760, margin: '0 auto', padding: '64px 32px 96px' }}>
+      <article style={{ maxWidth: 760, margin: '0 auto', padding: '64px var(--ke-gutter) 96px' }}>
         <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--color-primary)' }}>
           LEGAL
         </div>

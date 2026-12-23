@@ -389,7 +389,7 @@ export default function InventorySection() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search products…"
-              style={{ height: 34, padding: '0 12px 0 32px', border: '1px solid var(--color-border)', borderRadius: 999, fontSize: 12.5, outline: 'none', fontFamily: 'var(--font-body)' }}
+              style={{ height: 34, padding: '0 12px 0 32px', border: '1px solid var(--color-border)', borderRadius: 999, fontSize: 12.5, fontFamily: 'var(--font-body)' }}
             />
           </div>
           <Button size="sm" variant={showArchived ? 'primary' : 'outline'} onClick={() => setShowArchived((v) => !v)} iconRight={<Archive size={14} />}>

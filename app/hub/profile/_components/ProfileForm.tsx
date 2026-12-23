@@ -91,7 +91,6 @@ export default function ProfileForm({ initialName, initialUsername, initialEmail
             border: '1.5px solid var(--color-border)',
             borderRadius: 10,
             fontSize: 14,
-            outline: 'none',
           }}
         />
       </div>
@@ -113,7 +112,6 @@ export default function ProfileForm({ initialName, initialUsername, initialEmail
             border: '1.5px solid var(--color-border)',
             borderRadius: 10,
             fontSize: 14,
-            outline: 'none',
           }}
         />
       </div>
@@ -134,7 +132,6 @@ export default function ProfileForm({ initialName, initialUsername, initialEmail
             border: '1.5px solid var(--color-border)',
             borderRadius: 10,
             fontSize: 14,
-            outline: 'none',
           }}
         />
       </div>
@@ -153,7 +150,6 @@ export default function ProfileForm({ initialName, initialUsername, initialEmail
             border: '1.5px solid var(--color-border)',
             borderRadius: 10,
             fontSize: 14,
-            outline: 'none',
             background: 'var(--color-surface)',
             appearance: 'none',
           }}

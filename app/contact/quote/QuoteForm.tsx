@@ -90,7 +90,7 @@ export default function QuoteForm() {
       <JsonLd data={breadcrumbs} />
       <Navbar />
       <main style={{ paddingTop: 64 }} className="ke-screen">
-        <section style={{ maxWidth: 640, margin: '0 auto', padding: '64px 32px 100px' }}>
+        <section style={{ maxWidth: 640, margin: '0 auto', padding: '64px var(--ke-gutter) 100px' }}>
           <div style={{ textAlign: 'center' }}>
             <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(34px,5vw,48px)', letterSpacing: '-.025em', color: 'var(--ke-ink-strong)', margin: '16px 0 0' }}>
               {done ? 'We have your request' : 'Request a quote'}

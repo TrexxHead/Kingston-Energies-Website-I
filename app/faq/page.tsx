@@ -66,7 +66,7 @@ export default function FaqPage() {
               boxShadow: 'var(--shadow-green)',
             }}
           >
-            Still have a question? Get in touch
+            Ask us a question
             <ArrowRight size={17} />
           </Link>
         </section>

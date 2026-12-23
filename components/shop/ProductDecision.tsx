@@ -11,7 +11,7 @@ import { connectorsOf, deviceEnds } from '@/lib/shop/compat'
  * and what happens if something goes wrong. Server-rendered, no guesses.
  */
 
-const wrap: React.CSSProperties = { maxWidth: 1240, margin: '0 auto', padding: '36px 32px 8px' }
+const wrap: React.CSSProperties = { maxWidth: 1240, margin: '0 auto', padding: '36px var(--ke-gutter) 8px' }
 const h2: React.CSSProperties = { fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 24, letterSpacing: '-.02em', margin: '0 0 6px' }
 const muted: React.CSSProperties = { fontSize: 13.5, color: 'var(--color-text-muted)', margin: '0 0 16px', lineHeight: 1.55 }
 const box: React.CSSProperties = { border: '1px solid var(--color-border)', borderRadius: 16, padding: '16px 18px', background: 'var(--color-surface)' }
@@ -233,7 +233,7 @@ export function ProductFaq({ product }: { product: ShopProduct }) {
   items.push(['When will I get it?', `Kingston and St. Andrew: usually ${k1}–${k2} business days by our courier. Most other parishes: ${o1}–${o2} business days via Knutsford Express, collected at the branch you choose. Your date is shown at checkout.`])
   items.push(['Do you sell to businesses?', <>Yes — quantity discounts apply per item. <Link href="/bulk-corporate" style={{ color: 'var(--color-primary-strong)', textDecoration: 'underline' }}>Ask for a bulk quote</Link>.</>])
   return (
-    <section id="faq" style={{ ...wrap, padding: '24px 32px 64px', scrollMarginTop: 90 }}>
+    <section id="faq" style={{ ...wrap, padding: '24px var(--ke-gutter) 64px', scrollMarginTop: 90 }}>
       <h2 style={h2}>Questions about the {product.name}</h2>
       <div style={{ display: 'grid', gap: 8 }}>
         {items.map(([q, a]) => (

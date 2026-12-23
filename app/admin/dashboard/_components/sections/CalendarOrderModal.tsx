@@ -115,7 +115,7 @@ export default function CalendarOrderModal({ defaultDate, onClose, onCreated }: 
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            style={{ width: '100%', height: 42, padding: '0 13px', border: '1.5px solid var(--color-border)', borderRadius: 12, fontFamily: 'var(--font-body)', fontSize: 13.5, background: 'var(--color-surface-sunk)', color: 'var(--color-text)', outline: 'none' }}
+            style={{ width: '100%', height: 42, padding: '0 13px', border: '1.5px solid var(--color-border)', borderRadius: 12, fontFamily: 'var(--font-body)', fontSize: 13.5, background: 'var(--color-surface-sunk)', color: 'var(--color-text)' }}
           />
         </label>
         <TextInput label="Delivery address (optional)" value={shippingAddress} onChange={setShippingAddress} />

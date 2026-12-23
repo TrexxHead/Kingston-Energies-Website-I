@@ -124,7 +124,6 @@ function NewsletterBox() {
             background: 'rgb(var(--ke-fg-rgb) / .05)',
             color: 'var(--ke-ink-strong)',
             fontSize: 13,
-            outline: 'none',
           }}
         />
         <button
@@ -213,7 +212,7 @@ export default function Footer({ showCta = true }: { showCta?: boolean }) {
       </div>
 
       <div style={{ borderTop: '1px solid rgb(var(--ke-fg-rgb) / .06)' }}>
-        <div style={{ maxWidth: 1240, margin: '0 auto', padding: '16px 32px', display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ maxWidth: 1240, margin: '0 auto', padding: '16px var(--ke-gutter)', display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center', justifyContent: 'space-between' }}>
           <ThemePicker compact />
           <span style={{ fontSize: 13, color: 'rgb(var(--ke-text-rgb) / max(.62, var(--ke-text-min-a)))' }}>
             <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_COOKIE_CHOICES))} style={{ minHeight: 32, padding: 0, marginRight: 16, border: 0, background: 'none', color: 'inherit', font: 'inherit', textDecoration: 'underline', cursor: 'pointer' }}>
@@ -228,11 +227,11 @@ export default function Footer({ showCta = true }: { showCta?: boolean }) {
 }
 
 const CSS = `
-.ke-foot-cta{max-width:1240px;margin:0 auto;padding:clamp(48px,6vw,80px) 32px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 32px;border-bottom:1px solid rgb(var(--ke-fg-rgb) / .1)}
+.ke-foot-cta{max-width:1240px;margin:0 auto;padding:clamp(48px,6vw,80px) var(--ke-gutter);display:flex;flex-wrap:wrap;align-items:center;gap:8px 32px;border-bottom:1px solid rgb(var(--ke-fg-rgb) / .1)}
 .ke-foot-cta h2{font-family:var(--font-display);font-weight:800;font-size:clamp(28px,3.6vw,44px);letter-spacing:-.03em;line-height:1.05;margin:0;color:var(--ke-ink-strong)}
 .ke-foot-cta p{flex:1 1 280px;margin:0;font-size:17px;line-height:1.5;max-width:32em;color:rgb(var(--ke-text-rgb) / .8)}
 .ke-foot-cta a{display:inline-flex;align-items:center;min-height:52px;padding:0 28px;border-radius:999px;background:var(--color-primary);color:var(--color-primary-contrast);font-family:var(--font-display);font-weight:700;font-size:16px}
-.ke-foot-cols{max-width:1240px;margin:0 auto;padding:56px 32px 40px;display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1fr;gap:40px}
+.ke-foot-cols{max-width:1240px;margin:0 auto;padding:56px var(--ke-gutter) 40px;display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1fr;gap:40px}
 .ke-foot-col summary{display:flex;justify-content:space-between;align-items:center;font-family:var(--font-display);font-weight:700;font-size:15px;color:var(--ke-ink-strong);list-style:none;margin-bottom:10px}
 .ke-foot-col summary::-webkit-details-marker{display:none}
 .ke-foot-col summary svg{display:none;transition:transform .25s}

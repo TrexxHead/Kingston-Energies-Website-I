@@ -120,7 +120,7 @@ function ConfirmInner() {
   if (!orderNo && !detailFailed) {
     return (
       <CommerceShell>
-        <section style={{ maxWidth: 600, margin: '0 auto', padding: '120px 32px', textAlign: 'center' }}>
+        <section style={{ maxWidth: 600, margin: '0 auto', padding: '120px var(--ke-gutter)', textAlign: 'center' }}>
           <p style={{ fontSize: 15, color: 'var(--color-text-muted)' }}>Loading your order…</p>
         </section>
       </CommerceShell>
@@ -130,7 +130,7 @@ function ConfirmInner() {
   if (!orderNo) {
     return (
       <CommerceShell>
-        <section style={{ maxWidth: 480, margin: '0 auto', padding: '96px 32px', textAlign: 'center' }}>
+        <section style={{ maxWidth: 480, margin: '0 auto', padding: '96px var(--ke-gutter)', textAlign: 'center' }}>
           <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 28, margin: 0 }}>We couldn&apos;t find that order.</h1>
           <p style={{ fontSize: 15, color: 'var(--color-text-muted)', margin: '12px 0 0', lineHeight: 1.6 }}>
             If you just completed a purchase, check your email for the confirmation, or track it with your order number.
@@ -151,7 +151,7 @@ function ConfirmInner() {
 
   return (
     <CommerceShell>
-      <section style={{ maxWidth: 600, margin: '0 auto', padding: '72px 32px 96px', textAlign: 'center' }}>
+      <section style={{ maxWidth: 600, margin: '0 auto', padding: '72px var(--ke-gutter) 96px', textAlign: 'center' }}>
         <svg width="92" height="92" viewBox="0 0 92 92" style={{ display: 'block', margin: '0 auto' }}>
           <circle
             cx="46"

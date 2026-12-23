@@ -87,7 +87,7 @@ export default function CompatibilityCheck({ catalogId, productName }: { catalog
   const field: React.CSSProperties = { height: 42, borderRadius: 10, border: '1px solid var(--color-border-strong, #cfd8d3)', padding: '0 12px', font: 'inherit', fontSize: 14.5, background: 'var(--color-surface)' }
 
   return (
-    <section style={{ maxWidth: 1240, margin: '0 auto', padding: '8px 32px 0' }} aria-labelledby="compat-title">
+    <section style={{ maxWidth: 1240, margin: '0 auto', padding: '8px var(--ke-gutter) 0' }} aria-labelledby="compat-title">
       <div style={box}>
         <div>
           <h2 id="compat-title" style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 24, letterSpacing: '-.02em', margin: 0 }}>

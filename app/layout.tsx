@@ -45,20 +45,10 @@ export const metadata: Metadata = {
   ],
   applicationName: 'Kingston Energies',
   authors: [{ name: 'Kingston Energies' }],
-  openGraph: {
-    type: 'website',
-    siteName: 'Kingston Energies',
-    title: 'Kingston Energies: Backup Power and Solar in Jamaica',
-    description:
-      'Power banks, chargers, backup batteries and solar for Jamaican homes and businesses, from a Kingston shop.',
-    url: siteUrl,
-    locale: 'en_JM',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Kingston Energies: Backup Power and Solar in Jamaica',
-    description: 'Power banks, chargers, backup batteries and solar, from a Kingston shop.',
-  },
+  // No title, description or address here: each page's own are used, so a shared link shows that page
+  // and not the homepage. The picture is app/opengraph-image.jpg unless a page has a better one.
+  openGraph: { type: 'website', siteName: 'Kingston Energies', locale: 'en_JM' },
+  twitter: { card: 'summary_large_image' },
   robots: { index: true, follow: true },
   // Google Search Console's "HTML tag" verification method — paste the
   // content value it gives you (Settings → Ownership verification) into

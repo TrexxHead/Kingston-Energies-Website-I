@@ -5,7 +5,7 @@
 
 .kh-hero{position:relative;min-height:min(calc(100svh - var(--ke-bb-h,0px)),980px);display:flex;flex-direction:column;overflow:hidden}
 .kh-street,.kh-street img{position:absolute;inset:0;object-fit:cover;object-position:46% 100%}
-.kh-street::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgb(4 7 13/.62) 0,rgb(4 7 13/.3) 46%,transparent 62%,transparent 84%,var(--night) 100%)}
+.kh-street::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgb(4 7 13/.62) 0,rgb(4 7 13/.55) 18%,rgb(4 7 13/.3) 42%,rgb(4 7 13/.08) 56%,transparent 66%,transparent 78%,rgb(4 7 13/.12) 84%,rgb(4 7 13/.5) 92%,rgb(4 7 13/.88) 97%,var(--night) 100%)}
 .kh-out{opacity:0;transition:opacity .16s linear}
 /* Power goes in a blink: two flickers, then dark. It returns the same way. */
 .kh-hero[data-out] .kh-out{opacity:1;transition:none;animation:kh-cut .62s linear}
@@ -60,7 +60,7 @@
 .kh-path.is-wide{grid-column:1/-1;min-height:min(62vh,560px)}
 .kh-path img{object-fit:cover;z-index:-2;transition:transform .9s cubic-bezier(.2,.7,.2,1)}
 .kh-path:hover img{transform:scale(1.025)}
-.kh-path:not(.is-plain)::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,transparent 34%,rgb(4 10 8/.82))}
+.kh-path:not(.is-plain)::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,transparent 26%,rgb(4 10 8/.08) 40%,rgb(4 10 8/.38) 60%,rgb(4 10 8/.68) 80%,rgb(4 10 8/.82))}
 .kh-path.is-plain{background:#ffd58a;color:#1b1305}
 .kh-path.is-plain strong{font-size:clamp(42px,5.4vw,76px);line-height:.96;letter-spacing:-.045em;margin-bottom:8px}
 .kh-path-txt{display:grid;gap:10px;padding:clamp(22px,3vw,38px);max-width:34em;font-size:16px;line-height:1.5}
@@ -105,3 +105,6 @@
   .ke-root .kh-chips button{padding:13px;gap:10px}
 }
 @media (prefers-reduced-motion:reduce){.kh-hero[data-out] .kh-out{animation:none}.kh-path:hover img{transform:none}}
+/* Keep the switch and its caption clear of the cookie and assistant buttons in the corners. */
+@media (max-width:1330px){.kh-grid{padding-bottom:88px}}
+@media (max-width:767px){.kh-grid{padding-bottom:80px}}

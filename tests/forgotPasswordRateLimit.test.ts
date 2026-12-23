@@ -19,7 +19,7 @@ const deleteManyMock = vi.fn().mockResolvedValue({ count: 0 })
 const createMock = vi.fn().mockResolvedValue({})
 vi.mock('@/lib/prisma', () => ({
   prisma: {
-    user: { findUnique: (...args: unknown[]) => findUniqueMock(...args) },
+    user: { findFirst: (...args: unknown[]) => findUniqueMock(...args) },
     verificationToken: {
       deleteMany: (...args: unknown[]) => deleteManyMock(...args),
       create: (...args: unknown[]) => createMock(...args),

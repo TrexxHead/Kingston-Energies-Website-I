@@ -150,7 +150,6 @@ export const inputStyle: CSSProperties = {
   fontSize: 14,
   background: 'var(--color-surface)',
   color: 'var(--color-text)',
-  outline: 'none',
 }
 
 export function Radio({ name, label, checked, onChange }: { name: string; label: string; checked: boolean; onChange: () => void }) {

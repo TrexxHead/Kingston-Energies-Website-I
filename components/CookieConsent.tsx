@@ -97,11 +97,11 @@ const CSS = `
 .ke-ck{position:fixed;z-index:64;left:var(--ke-cb-side,20px);bottom:calc(var(--ke-bb-h,0px) + var(--ke-cb-gap,20px));display:grid;justify-items:start;gap:10px;pointer-events:none;transition:bottom .3s cubic-bezier(.2,.8,.2,1)}
 .ke-ck>*{pointer-events:auto}
 html[data-menu=open] .ke-ck{display:none}
-.ke-root .ke-ck-icon{position:relative;display:flex;align-items:center;height:44px;min-width:44px;padding:0 11px;border-radius:999px;border:1px solid var(--color-border-strong);background:var(--color-surface);color:var(--color-text);box-shadow:0 8px 24px -10px rgba(0,0,0,.45);font-size:13.5px;font-weight:600;cursor:pointer}
+.ke-root .ke-ck-icon{position:relative;display:flex;align-items:center;height:44px;min-width:44px;padding:0 11px;border-radius:999px;border:1px solid var(--color-border-strong);background:var(--color-surface);color:var(--color-text);box-shadow:0 8px 24px -10px rgba(8,22,16,.42);font-size:13.5px;font-weight:600;cursor:pointer}
 .ke-ck-icon span{overflow:hidden;white-space:nowrap;max-width:0;animation:ke-ck-label 6.5s ease 1s 1 both}
 @keyframes ke-ck-label{0%,100%{max-width:0;padding-left:0;opacity:0}8%,92%{max-width:130px;padding-left:8px;opacity:1}}
 .ke-ck-icon[data-new]::after{content:'';position:absolute;top:0;right:0;width:11px;height:11px;border-radius:50%;background:var(--color-primary);border:2px solid var(--color-surface)}
-.ke-ck-panel{width:min(340px,calc(100vw - 2 * var(--ke-cb-side,20px)));padding:16px;border-radius:16px;border:1px solid var(--color-border);background:var(--color-surface);box-shadow:0 16px 40px -12px rgba(0,0,0,.45);outline:none;transform-origin:22px 100%;animation:ke-ck-in .22s cubic-bezier(.2,.8,.2,1)}
+.ke-ck-panel{width:min(340px,calc(100vw - 2 * var(--ke-cb-side,20px)));padding:16px;border-radius:16px;border:1px solid var(--color-border);background:var(--color-surface);box-shadow:0 16px 40px -12px rgba(8,22,16,.42);outline:none;transform-origin:22px 100%;animation:ke-ck-in .22s cubic-bezier(.2,.8,.2,1)}
 @keyframes ke-ck-in{from{opacity:0;transform:scale(.92)}}
 .ke-ck-panel p{margin:0 0 12px;font-size:14px;line-height:1.5;color:var(--color-text)}
 .ke-root .ke-ck-panel a{color:var(--color-primary-strong);text-decoration:underline}

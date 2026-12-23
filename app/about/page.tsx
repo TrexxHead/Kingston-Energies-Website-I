@@ -43,7 +43,7 @@ export default function About() {
       <Navbar />
       <main style={{ paddingTop: 64 }}>
         {/* Hero */}
-        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '96px 32px 40px' }}>
+        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '96px var(--ke-gutter) 40px' }}>
           <Reveal>
             <h1
               style={{
@@ -69,8 +69,8 @@ export default function About() {
         {/* Story band with photo */}
         <section style={{ position: 'relative', height: '70vh', minHeight: 480, overflow: 'hidden', margin: '24px 0' }}>
           <Image src="/images/brand-card.jpg" alt="Kingston Energies" fill style={{ objectFit: 'cover', objectPosition: 'center 40%' }} sizes="100vw" />
-          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(90deg,rgb(var(--ke-bg-rgb) / .97) 0,rgb(var(--ke-bg-rgb) / .94) min(640px,100%),rgb(var(--ke-bg-rgb) / 0) max(1100px,100%))' }} />
-          <div style={{ position: 'relative', maxWidth: 1240, margin: '0 auto', padding: '0 32px', height: '100%', display: 'flex', alignItems: 'center' }}>
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(90deg,rgb(var(--ke-bg-rgb) / .97) 0,rgb(var(--ke-bg-rgb) / .94) min(640px,100%),rgb(var(--ke-bg-rgb) / .79) calc(640px + .25*(max(1100px,100%) - 640px)),rgb(var(--ke-bg-rgb) / .47) calc(640px + .5*(max(1100px,100%) - 640px)),rgb(var(--ke-bg-rgb) / .15) calc(640px + .75*(max(1100px,100%) - 640px)),rgb(var(--ke-bg-rgb) / 0) max(1100px,100%))' }} />
+          <div style={{ position: 'relative', maxWidth: 1240, margin: '0 auto', padding: '0 var(--ke-gutter)', height: '100%', display: 'flex', alignItems: 'center' }}>
             <Reveal style={{ maxWidth: 560 }}>
               <div style={{ ...overline, letterSpacing: '.3em' }}>EST. KINGSTON&nbsp;·&nbsp;JAMAICA</div>
               <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(30px,5vw,52px)', lineHeight: 1.05, letterSpacing: '-.02em', color: 'var(--ke-ink-strong)', margin: '18px 0 0' }}>
@@ -88,7 +88,7 @@ export default function About() {
         </section>
 
         {/* Values bento */}
-        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '56px 32px' }}>
+        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '56px var(--ke-gutter)' }}>
           <Reveal>
             <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(28px,4.5vw,44px)', letterSpacing: '-.02em', color: 'var(--ke-ink-strong)', margin: '16px 0 40px' }}>
               What you can expect
@@ -113,7 +113,7 @@ export default function About() {
         </section>
 
         {/* Roadmap phases */}
-        <section id="roadmap" style={{ maxWidth: 1240, margin: '0 auto', padding: '40px 32px 64px', scrollMarginTop: 80 }}>
+        <section id="roadmap" style={{ maxWidth: 1240, margin: '0 auto', padding: '40px var(--ke-gutter) 64px', scrollMarginTop: 80 }}>
           <Reveal>
             <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(28px,4.5vw,44px)', letterSpacing: '-.02em', color: 'var(--ke-ink-strong)', margin: '16px 0 40px' }}>
               Where we are going
@@ -133,7 +133,7 @@ export default function About() {
         </section>
 
         {/* Where each service stands today — same source as every other page (lib/serviceStatus.ts). */}
-        <section aria-labelledby="ab-status" style={{ maxWidth: 1240, margin: '0 auto', padding: '0 32px 64px' }}>
+        <section aria-labelledby="ab-status" style={{ maxWidth: 1240, margin: '0 auto', padding: '0 var(--ke-gutter) 64px' }}>
           <h2 id="ab-status" style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 24, color: 'var(--ke-ink-strong)', margin: '0 0 16px' }}>Where things stand today</h2>
           <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
             {(Object.keys(SERVICE_STATUS) as ServiceId[]).map((id) => (
@@ -147,7 +147,7 @@ export default function About() {
 
         {/* CTA */}
         <section data-ke-mode="dark" style={{ background: 'var(--gradient-deep)' }}>
-          <div style={{ maxWidth: 1240, margin: '0 auto', padding: 'clamp(64px,10vw,120px) 32px', textAlign: 'center' }}>
+          <div style={{ maxWidth: 1240, margin: '0 auto', padding: 'clamp(64px,10vw,120px) var(--ke-gutter)', textAlign: 'center' }}>
             <Reveal>
               <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(32px,5vw,56px)', letterSpacing: '-.025em', color: 'var(--ke-ink-strong)', lineHeight: 1.05, margin: 0 }}>
                 Need a hand choosing?

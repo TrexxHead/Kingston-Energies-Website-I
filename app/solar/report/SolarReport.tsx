@@ -56,8 +56,8 @@ export default function SolarReport() {
               return (
                 <g key={i}>
                   <rect x={10 + i * 49} y={140 - h} width={36} height={h} rx={3} fill="#2f8f5b" />
-                  <text x={28 + i * 49} y={134 - h} fontSize="10" textAnchor="middle" fill="#333">{k(m)}</text>
-                  <text x={28 + i * 49} y={158} fontSize="10" textAnchor="middle" fill="#666">{MONTHS[i]}</text>
+                  <text x={28 + i * 49} y={134 - h} fontSize="10" textAnchor="middle" fill="#26332d">{k(m)}</text>
+                  <text x={28 + i * 49} y={158} fontSize="10" textAnchor="middle" fill="#5b6862">{MONTHS[i]}</text>
                 </g>
               )
             })}
@@ -156,14 +156,14 @@ body{background:#fff !important}
 .rp-head p{margin:0;color:#555;font-size:13px}
 .rp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .rp-fact{padding:8px 10px;border:1px solid #e3e7e5;border-radius:8px;display:grid;gap:2px}
-.rp-fact span{font-size:11px;color:#666}
+.rp-fact span{font-size:11px;color:#5b6862}
 .rp-fact strong{font-size:13.5px}
 .rp-table{width:100%;border-collapse:collapse;font-size:13px}
 .rp-table th,.rp-table td{border-bottom:1px solid #e3e7e5;padding:7px 6px;text-align:left}
 .rp-table th{color:#555;font-weight:600}
-.rp-fine{font-size:11.5px;color:#666;margin:6px 0 0}
-.rp-list{font-size:12.5px;color:#333;padding-left:18px;margin:0}
-.rp-foot{margin-top:22px;padding-top:10px;border-top:1px solid #e3e7e5;font-size:11px;color:#666}
+.rp-fine{font-size:11.5px;color:#5b6862;margin:6px 0 0}
+.rp-list{font-size:12.5px;color:#26332d;padding-left:18px;margin:0}
+.rp-foot{margin-top:22px;padding-top:10px;border-top:1px solid #e3e7e5;font-size:11px;color:#5b6862}
 @media print{.no-print,.ke-no-print{display:none !important}.rp{padding:0}@page{size:A4;margin:16mm}}
 @media (max-width:560px){.rp-grid{grid-template-columns:1fr}}
 `

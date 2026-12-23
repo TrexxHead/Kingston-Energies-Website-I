@@ -7,6 +7,7 @@ import { useSession } from 'next-auth/react'
 import Topbar from '../_components/Topbar'
 import SignOutButton from '../profile/_components/SignOutButton'
 import ChangePassword from './_components/ChangePassword'
+import Passkeys from './_components/Passkeys'
 import DeleteAccount from './_components/DeleteAccount'
 import ThemePicker from '@/components/theme/ThemePicker'
 import SquashSwitch from '@/components/motion/SquashSwitch'
@@ -82,7 +83,7 @@ export default function SettingsPage() {
         <div style={{ ...hubCard, marginBottom: 16 }}>
           <h3 style={hubH3}>Appearance</h3>
           <p style={{ fontSize: 12.5, color: 'var(--color-text-muted)', margin: '0 0 12px', lineHeight: 1.6 }}>
-            Default keeps each page as designed. Light, Dark or Match my device apply across the whole site on this device.
+            Applies across the whole site, on this device.
           </p>
           <ThemePicker semantic />
         </div>
@@ -97,6 +98,8 @@ export default function SettingsPage() {
             <Field label="Signed in as" value={session?.user?.email ?? 'N/A'} />
             <Field label="Name" value={session?.user?.name ?? 'N/A'} />
           </div>
+
+          <Passkeys />
 
           <div style={{ marginTop: 20, paddingTop: 18, borderTop: '1px solid var(--color-border)' }}>
             <h3 style={{ ...hubH3, fontSize: 14 }}>Change password</h3>
@@ -129,8 +132,8 @@ function Field({ label, value }: { label: string; value: string }) {
         border: '1px solid var(--color-border)',
       }}
     >
-      <span style={{ fontSize: 12.5, color: 'var(--color-text-muted)' }}>{label}</span>
-      <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 13.5 }}>{value}</span>
+      <span style={{ flex: 'none', fontSize: 12.5, color: 'var(--color-text-muted)' }}>{label}</span>
+      <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 13.5, minWidth: 0, overflowWrap: 'anywhere', textAlign: 'right' }}>{value}</span>
     </div>
   )
 }

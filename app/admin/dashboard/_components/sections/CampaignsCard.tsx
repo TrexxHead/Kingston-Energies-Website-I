@@ -272,7 +272,7 @@ export default function CampaignsCard() {
                 <TextInput label="Subject" value={form.subject} onChange={(v) => setForm({ ...form, subject: v })} placeholder="⚡ 20% off this weekend" />
                 <label style={{ display: 'block' }}>
                   <span style={{ display: 'block', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, marginBottom: 6 }}>Message</span>
-                  <textarea value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} rows={5} placeholder="Write your email…" style={{ width: '100%', padding: '10px 12px', border: '1.5px solid var(--color-border)', borderRadius: 11, fontFamily: 'var(--font-body)', fontSize: 13.5, resize: 'vertical', outline: 'none' }} />
+                  <textarea value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} rows={5} placeholder="Write your email…" style={{ width: '100%', padding: '10px 12px', border: '1.5px solid var(--color-border)', borderRadius: 11, fontFamily: 'var(--font-body)', fontSize: 13.5, resize: 'vertical' }} />
                 </label>
               </>
             )}

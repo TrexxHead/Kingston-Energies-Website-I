@@ -98,7 +98,7 @@ const CSS = `
 .ke-em__title{margin:6px 0 6px 10px;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--ke-accent-text)}
 .ke-em__link{display:flex;gap:12px;align-items:flex-start;padding:9px 10px;border-radius:12px;text-decoration:none}
 .ke-em .ke-em__link,.ke-em .ke-em__link:visited,.ke-em .ke-em__link:hover{color:var(--ke-ink-strong)}
-.ke-em__link:hover,.ke-em__link:focus-visible{background:rgb(var(--ke-fg-rgb) / .06);outline:none}
+.ke-em__link:hover,.ke-em__link:focus-visible{background:rgb(var(--ke-fg-rgb) / .06)}
 .ke-em__link.is-current{background:rgba(110,200,90,.1)}
 .ke-em__link strong{display:block;font-size:14px;font-weight:600}
 .ke-em__link small{display:block;margin-top:1px;font-size:12.5px;color:rgb(var(--ke-text-rgb) / max(.6, var(--ke-text-min-a)));line-height:1.35}

@@ -106,7 +106,6 @@ export default function DevicesPage() {
                 border: '1px solid var(--color-border)',
                 fontFamily: 'var(--font-mono)',
                 fontSize: 13.5,
-                outline: 'none',
                 textTransform: 'uppercase',
               }}
             />

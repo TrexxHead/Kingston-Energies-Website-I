@@ -101,7 +101,6 @@ function Field({ label, value, onChange }: { label: string; value: string; onCha
           border: '1px solid var(--color-border)',
           borderRadius: 10,
           fontSize: 14,
-          outline: 'none',
         }}
       />
     </label>

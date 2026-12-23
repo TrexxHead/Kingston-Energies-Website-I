@@ -21,6 +21,14 @@ Nothing existing is changed or removed: 21 new tables (energy profile, vehicles,
 - **Preview / any database that already has some of these tables** — `npx prisma db push` (adds only what's missing), then `prisma/enable-rls.sql` in the SQL editor. To have Claude run it from a cloud session: add `DATABASE_URL` (pooled, port 6543) and `DIRECT_URL` (direct, port 5432) as environment variables in the cloud environment's settings, allow the Supabase host in its network access, and start a new session. Never paste connection strings into chat.
 - Verified: the SQL applied to a database built from `main`'s schema leaves no difference from this branch's schema (`prisma migrate diff … --exit-code` = 0); a second run fails on the first statement and changes nothing.
 
+## 1c. Sign-in: Google, Microsoft, e-mailed codes, passkeys
+Each way of signing in appears only once it is set up, so nothing shows a button that fails. Put keys in Vercel → Settings → Environment Variables, never in chat, then redeploy.
+- **Passkeys** — no account needed. Supabase → SQL Editor → paste `prisma/sql/passkeys.sql` → Run (adds one table; safe to run twice). A passkey belongs to the web address it was made on, so ones made on a preview don't work on the live site.
+- **E-mailed codes** — `EMAIL_API_KEY` and `EMAIL_FROM` (Resend, also used for order e-mails). `EMAIL_FROM` must be on a domain verified in Resend.
+- **Google** (free) — Google Cloud console → APIs & Services → OAuth consent screen (External, then Publish) → Credentials → OAuth client ID → Web application. Redirect address: `https://kingstonenergies.com/api/auth/callback/google`. Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`.
+- **Microsoft** (free) — entra.microsoft.com → App registrations → New registration → "Accounts in any organizational directory and personal Microsoft accounts". Redirect address (Web): `https://kingstonenergies.com/api/auth/callback/azure-ad`. Then Certificates & secrets → New client secret (note its expiry date; sign-in stops when it lapses). Set `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`. Also needs e-mail: Microsoft doesn't vouch for the address it sends, so the first sign-in is confirmed by a code.
+- If the live site answers on `www.`, add the same redirect addresses with `www.` too.
+
 ## 2a. Kingston Energies map (self-hosted — no account needed)
 
 The default tab on `/energy-map`. Nothing to sign up for and no keys: every file is served from this site (`public/maps/`).

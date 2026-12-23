@@ -101,7 +101,7 @@ function TrackInner() {
   if (loading) {
     return (
       <CommerceShell footerCta={false}>
-        <section style={{ maxWidth: 680, margin: '0 auto', padding: '80px 32px', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+        <section style={{ maxWidth: 680, margin: '0 auto', padding: '80px var(--ke-gutter)', textAlign: 'center', color: 'var(--color-text-muted)' }}>
           Loading your order…
         </section>
       </CommerceShell>
@@ -111,7 +111,7 @@ function TrackInner() {
   if (failure && !data) {
     return (
       <CommerceShell footerCta={false}>
-        <section style={{ maxWidth: 680, margin: '0 auto', padding: '80px 32px' }}>
+        <section style={{ maxWidth: 680, margin: '0 auto', padding: '80px var(--ke-gutter)' }}>
           <LoadNotice status={failure === 'offline' ? 'offline' : 'failed'} failure={failure} what="your order" onRetry={() => load()} semantic testId="track-state" />
         </section>
       </CommerceShell>
@@ -164,7 +164,7 @@ function TrackInner() {
 
   return (
     <CommerceShell footerCta={false}>
-      <section style={{ maxWidth: 680, margin: '0 auto', padding: '56px 32px 96px' }}>
+      <section style={{ maxWidth: 680, margin: '0 auto', padding: '56px var(--ke-gutter) 96px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
           <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--color-primary)' }}>ORDER&nbsp;{data.orderNo}</div>
           {live && (

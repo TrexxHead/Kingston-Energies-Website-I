@@ -49,7 +49,7 @@ export default function BulkCorporatePage() {
       <JsonLd data={breadcrumbs} />
       <Navbar />
       <main style={{ paddingTop: 64 }}>
-        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '96px 32px 48px' }}>
+        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '96px var(--ke-gutter) 48px' }}>
           <Reveal>
             <h1
               style={{
@@ -80,7 +80,7 @@ export default function BulkCorporatePage() {
           </Reveal>
         </section>
 
-        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '0 32px 72px' }}>
+        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '0 var(--ke-gutter) 72px' }}>
           <div className="kp-4col" style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 18 }}>
             {POINTS.map((p, i) => {
               const Icon = p.icon
@@ -99,7 +99,7 @@ export default function BulkCorporatePage() {
           </div>
         </section>
 
-        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '0 32px 96px' }}>
+        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '0 var(--ke-gutter) 96px' }}>
           <Reveal>
             <div style={{ background: 'var(--ke-dark-card)', border: '1px solid var(--ke-dark-hairline)', borderRadius: 24, padding: 'clamp(28px,4vw,48px)' }}>
               <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 'clamp(24px,3vw,32px)', color: 'var(--ke-ink-strong)', margin: '12px 0 24px' }}>
@@ -118,7 +118,7 @@ export default function BulkCorporatePage() {
         </section>
 
         <section style={{ background: 'var(--gradient-deep)' }}>
-          <div style={{ maxWidth: 1240, margin: '0 auto', padding: 'clamp(64px,10vw,120px) 32px', textAlign: 'center' }}>
+          <div style={{ maxWidth: 1240, margin: '0 auto', padding: 'clamp(64px,10vw,120px) var(--ke-gutter)', textAlign: 'center' }}>
             <Reveal>
               <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(32px,5vw,56px)', letterSpacing: '-.025em', color: 'var(--ke-ink-strong)', lineHeight: 1.05, margin: '16px 0 0' }}>
                 Tell us the quantity.

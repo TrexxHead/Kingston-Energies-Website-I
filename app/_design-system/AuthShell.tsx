@@ -20,7 +20,7 @@ export default function AuthShell({ title, subtitle, children, footer }: AuthShe
       className={`${keFontVariables} ke-root`}
       style={{
         fontFamily: 'var(--font-body)',
-        minHeight: '100vh',
+        minHeight: '100svh',
         background: 'var(--ke-dark-bg)',
         display: 'flex',
         alignItems: 'center',

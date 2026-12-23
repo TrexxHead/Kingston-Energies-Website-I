@@ -352,6 +352,28 @@ export async function sendVerificationEmail(input: VerificationEmailInput): Prom
   }
 }
 
+/** A sign-in code. Throws if it can't be sent, so the page never says "check your inbox" when nothing went out. */
+export async function sendSignInCode(to: string, code: string): Promise<void> {
+  if (!isEmailConfigured()) throw new Error('no e-mail provider configured')
+  await deliver({
+    to,
+    subject: `${code} is your Kingston Energies code`,
+    html: wrapEmailHtml(
+      'Your sign-in code',
+      `<p style="margin:0 0 12px;font-size:15px">Enter this code on the page you left open:</p>
+       <p style="margin:0 0 16px;font-size:34px;font-weight:800;letter-spacing:.18em;font-family:Consolas,Menlo,monospace">${code}</p>
+       <p style="margin:0;font-size:13px;color:#56655e">It works once, for 10 minutes. We will never call or message you to ask for it. If you didn’t ask for a code, you can ignore this email.</p>`,
+    ),
+  })
+}
+
+export async function sendPasskeyAdded(to: string, device: string): Promise<void> {
+  if (!isEmailConfigured()) return
+  const body = `<p style="margin:0 0 12px;font-size:15px">A passkey (${device}) was added to your account. You can now sign in with it.</p>
+    <p style="margin:0;font-size:13px;color:#56655e">Wasn’t you? Remove it under <a href="${siteUrl}/hub/settings">Settings</a>, change your password if you use one, and tell us.</p>`
+  await deliver({ to, subject: 'A passkey was added to your account', html: wrapEmailHtml('Passkey added', body) }).catch((e) => console.error('[email] passkey notice not sent:', e))
+}
+
 export async function sendPasswordResetEmail(input: PasswordResetEmailInput): Promise<void> {
   const subject = 'Reset your Kingston Energies password'
   const html = renderPasswordResetHtml(input)

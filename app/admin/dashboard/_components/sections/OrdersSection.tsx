@@ -1541,7 +1541,6 @@ const detailSelect = {
   fontSize: 13,
   background: 'var(--color-surface)',
   color: 'var(--color-text)',
-  outline: 'none',
   appearance: 'none',
 } as const
 

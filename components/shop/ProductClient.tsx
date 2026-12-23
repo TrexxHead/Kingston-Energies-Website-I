@@ -381,7 +381,7 @@ export default function ProductClient({
       {before}
 
       {(capMah || careTips.length > 0) && (
-        <section className="kp-2col" style={{ maxWidth: 1240, margin: '0 auto', padding: '0 32px 8px', display: 'grid', gridTemplateColumns: capMah ? '1fr 1fr' : '1fr', gap: 32 }}>
+        <section className="kp-2col" style={{ maxWidth: 1240, margin: '0 auto', padding: '0 var(--ke-gutter) 8px', display: 'grid', gridTemplateColumns: capMah ? '1fr 1fr' : '1fr', gap: 32 }}>
           {capMah && (
             <div>
               <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 24, letterSpacing: '-.02em', margin: '0 0 6px' }}>Charges your devices</h2>
@@ -420,7 +420,7 @@ export default function ProductClient({
 
       {after}
 
-      <section id="reviews" style={{ maxWidth: 1240, margin: '0 auto', padding: '40px 32px 72px', scrollMarginTop: 90 }}>
+      <section id="reviews" style={{ maxWidth: 1240, margin: '0 auto', padding: '40px var(--ke-gutter) 72px', scrollMarginTop: 90 }}>
         <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: 40, display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 20, flexWrap: 'wrap' }}>
           <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 30, letterSpacing: '-.02em', margin: 0 }}>Reviews</h2>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
@@ -467,7 +467,7 @@ export default function ProductClient({
               onChange={(e) => setRevText(e.target.value)}
               placeholder="What should other customers know?"
               rows={3}
-              style={{ width: '100%', marginTop: 14, padding: '12px 14px', border: '1.5px solid var(--color-border)', borderRadius: 12, fontFamily: 'var(--font-body)', fontSize: 14, outline: 'none', resize: 'vertical' }}
+              style={{ width: '100%', marginTop: 14, padding: '12px 14px', border: '1.5px solid var(--color-border)', borderRadius: 12, fontFamily: 'var(--font-body)', fontSize: 14, resize: 'vertical' }}
             />
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 14 }}>
               <Button size="sm" onClick={submitReview} disabled={submitting}>

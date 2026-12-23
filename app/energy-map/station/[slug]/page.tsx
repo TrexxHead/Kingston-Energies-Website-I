@@ -54,7 +54,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const title = `${s.name} — EV charging in ${parishName(s.parish)}`
   const description = `${s.closed ? 'Closed. ' : ''}EV charger at ${where}${s.operator?.name ? `, run by ${s.operator.name}` : ''}. Connectors: ${connectorsText(s) || 'not confirmed'}. Status, access, hours and directions on the Jamaica Energy Map.`
   const url = `${SITE_URL}/energy-map/station/${stationSlug(s)}`
-  return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, type: 'website' } }
+  return { title, description, alternates: { canonical: url }, openGraph: { title, description, url, type: 'website', siteName: 'Kingston Energies', locale: 'en_JM', images: ['/opengraph-image.jpg'] } }
 }
 
 export default async function StationPage({ params }: { params: Promise<{ slug: string }> }) {

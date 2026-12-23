@@ -108,7 +108,7 @@ export default function PeopleDirectory() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search by name, email or ID…"
-          style={{ width: '100%', height: 38, padding: '0 12px 0 34px', borderRadius: 11, border: '1.5px solid var(--color-border)', background: 'var(--color-surface-sunk)', fontSize: 13, color: 'var(--color-text)', outline: 'none' }}
+          style={{ width: '100%', height: 38, padding: '0 12px 0 34px', borderRadius: 11, border: '1.5px solid var(--color-border)', background: 'var(--color-surface-sunk)', fontSize: 13, color: 'var(--color-text)' }}
         />
       </div>
 

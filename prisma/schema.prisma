@@ -55,6 +55,7 @@ model User {
   energyVehicles   EnergyVehicle[]
   solarProjects    SolarProject[]
   calculationRuns  CalculationRun[]
+  passkeys         Passkey[]
 }
 
 // Server-side cart snapshots — powers abandoned-cart tracking and conversion
@@ -151,6 +152,22 @@ model Account {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([provider, providerAccountId])
+}
+
+/// A device's passkey (Face ID, fingerprint, PIN). Only the public key is held here.
+model Passkey {
+  id         String    @id // the credential id, base64url
+  userId     String
+  publicKey  Bytes
+  counter    BigInt    @default(0)
+  transports String[]
+  name       String
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model Session {

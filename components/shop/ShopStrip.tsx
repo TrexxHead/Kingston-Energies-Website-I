@@ -33,6 +33,7 @@ const CSS = `
   .ke-strip ul{display:flex;gap:22px;list-style:none;margin:0;padding:0 44px 0 20px;overflow-x:auto;scrollbar-width:none}
   .ke-strip ul::-webkit-scrollbar{display:none}
   .ke-root .ke-strip a{display:flex;align-items:center;min-height:46px;white-space:nowrap;font-size:14.5px;font-weight:600;color:var(--color-text-secondary);text-decoration:none}
-  .ke-root .ke-strip a[aria-current]{color:var(--color-text);box-shadow:inset 0 -2px var(--color-primary)}
+  .ke-root .ke-strip a[aria-current]{position:relative;color:var(--color-text)}
+  .ke-strip a[aria-current]::after{content:'';position:absolute;inset:auto -6px 0;height:2.5px;border-radius:2px;background:var(--color-primary)}
 }
 `

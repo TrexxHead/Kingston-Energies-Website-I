@@ -216,7 +216,6 @@ export default function Camille() {
                 background: 'rgb(var(--ke-fg-rgb) / .05)',
                 color: 'var(--ke-dark-text)',
                 fontSize: 14,
-                outline: 'none',
               }}
             />
             <button

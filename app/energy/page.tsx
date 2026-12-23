@@ -210,7 +210,7 @@ html{scroll-snap-type:y proximity}
 .ke-bd-vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .9s ease}
 .ke-bd-vid.on{opacity:1}
 .ke-en-panel{position:relative;min-height:100svh;display:flex;flex-direction:column;align-items:center;overflow:hidden;scroll-snap-align:start;isolation:isolate}
-.ke-en-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(4,9,8,.55) 0%,rgba(4,9,8,.12) 34%,rgba(4,9,8,0) 55%,rgba(4,9,8,.6) 100%);z-index:0}
+.ke-en-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(4,9,8,.55) 0%,rgba(4,9,8,.44) 12%,rgba(4,9,8,.17) 30%,rgba(4,9,8,.03) 44%,rgba(4,9,8,0) 55%,rgba(4,9,8,.09) 68%,rgba(4,9,8,.38) 85%,rgba(4,9,8,.6) 100%);z-index:0}
 .ke-en-copy{position:relative;z-index:1;text-align:center;padding:14vh 20px 0;max-width:820px}
 .ke-en-over{font-family:var(--font-mono);font-size:12px;letter-spacing:.3em;color:var(--ke-ink-strong);opacity:.85}
 .ke-en h1,.ke-en-copy h2{font-family:var(--font-display);font-weight:800;letter-spacing:-.03em;line-height:1.02;margin:14px 0 0;color:var(--ke-ink-strong);text-shadow:0 2px 30px rgba(0,0,0,.3)}
@@ -249,7 +249,7 @@ html{scroll-snap-type:y proximity}
 @media (prefers-reduced-motion:reduce){.ke-en-down{animation:none!important}html{scroll-snap-type:none}.ke-bd-img{transition:none;transform:none!important}.ke-en-sunset{height:auto}.ke-en-sticky{position:relative}}
 .ke-en-note{max-width:1100px;margin:0 auto;padding:0 20px 40px;font-size:12.5px;color:var(--ke-dark-text-muted);text-align:center}
 .ke-en-flow-hero{position:relative;isolation:isolate;height:min(70vh,620px);width:100vw;margin-left:calc(50% - 50vw);display:flex;align-items:flex-end;justify-content:center;padding-bottom:36px;overflow:hidden}
-.ke-en-flow-fade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,9,8,0) 30%,var(--ke-dark-bg) 100%)}
+.ke-en-flow-fade{position:absolute;inset:0;background:linear-gradient(180deg,rgb(var(--ke-bg-rgb) / 0) 24%,rgb(var(--ke-bg-rgb) / .1) 42%,rgb(var(--ke-bg-rgb) / .48) 64%,rgb(var(--ke-bg-rgb) / .88) 86%,var(--ke-dark-bg) 100%)}
 .ke-en-flow-hero h2{position:relative;z-index:1}
 .ke-en-flow{max-width:1100px;margin:0 auto;padding:0 20px 80px;text-align:center}
 .ke-en-flow h2,.ke-en-tools h2{font-family:var(--font-display);font-weight:800;font-size:clamp(32px,5vw,54px);letter-spacing:-.03em;color:var(--ke-ink-strong);margin:0}

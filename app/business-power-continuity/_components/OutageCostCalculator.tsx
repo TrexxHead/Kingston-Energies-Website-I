@@ -178,7 +178,7 @@ function F({ id, l, v, on, hint }: { id: string; l: string; v: string; on: (e: {
 }
 
 const CSS = `
-.ke-oc{max-width:1240px;margin:0 auto;padding:24px 32px 64px;scroll-margin-top:80px}
+.ke-oc{max-width:1240px;margin:0 auto;padding:24px var(--ke-gutter) 64px;scroll-margin-top:80px}
 .ke-oc-in{display:grid;grid-template-columns:1.1fr .9fr;gap:28px;align-items:start}
 .ke-oc h2{font-family:var(--font-display);font-weight:800;font-size:clamp(26px,3.6vw,38px);color:var(--ke-ink-strong);margin:0}
 .ke-oc-muted{color:rgb(var(--ke-text-rgb) / .68);margin:8px 0 16px}

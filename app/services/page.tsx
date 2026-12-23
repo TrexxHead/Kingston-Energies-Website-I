@@ -85,7 +85,7 @@ export default function Services() {
       <Navbar />
       <main style={{ paddingTop: 64 }}>
         {/* Hero */}
-        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '96px 32px 48px' }}>
+        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '96px var(--ke-gutter) 48px' }}>
           <Reveal>
             <h1
               style={{
@@ -109,7 +109,7 @@ export default function Services() {
         </section>
 
         {/* Services grid */}
-        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '0 32px 72px' }}>
+        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '0 var(--ke-gutter) 72px' }}>
           <div className="kp-3col" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 18 }}>
             {SERVICES.map((s, i) => {
               const Icon = s.icon
@@ -150,7 +150,7 @@ export default function Services() {
 
         {/* CTA */}
         <section style={{ background: 'var(--gradient-deep)' }}>
-          <div style={{ maxWidth: 1240, margin: '0 auto', padding: 'clamp(64px,10vw,120px) 32px', textAlign: 'center' }}>
+          <div style={{ maxWidth: 1240, margin: '0 auto', padding: 'clamp(64px,10vw,120px) var(--ke-gutter)', textAlign: 'center' }}>
             <Reveal>
               <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(32px,5vw,56px)', letterSpacing: '-.025em', color: 'var(--ke-ink-strong)', lineHeight: 1.05, margin: '16px 0 0' }}>
                 Tell us what you need.

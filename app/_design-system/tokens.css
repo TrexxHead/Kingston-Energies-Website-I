@@ -74,6 +74,7 @@
   --color-text-secondary:var(--ke-gray-600);
   --color-link:var(--ke-blue-500);
 
+  --ke-gutter:32px; /* the page's side margin; one value everywhere so headings line up */
   --gradient-brand:linear-gradient(115deg,var(--ke-green-400) 0%,var(--ke-blue-400) 100%);
   --gradient-sun:linear-gradient(135deg,var(--ke-sun-300) 0%,var(--ke-sun-400) 100%);
   --gradient-ink:linear-gradient(150deg,var(--ke-teal-700) 0%,var(--ke-ink) 100%);
@@ -472,11 +473,12 @@ html[data-ke-mode="light"] body { background:var(--ke-dark-bg); }
 /* Snugger horizontal padding on phones — trims the oversized 32px gutters
    used across content sections down to something that fits small screens. */
 @media (max-width:640px){
-  .ke-screen{ padding-left:16px !important; padding-right:16px !important; }
-  .ke-screen section{ padding-left:16px !important; padding-right:16px !important; }
+  :root{ --ke-gutter:20px }
+  .ke-screen{ padding-left:var(--ke-gutter) !important; padding-right:var(--ke-gutter) !important; }
+  .ke-screen section{ padding-left:var(--ke-gutter) !important; padding-right:var(--ke-gutter) !important; }
   /* Shop and product pages are all sections: one gutter, not two. */
   .ke-screen:has(> .ke-shop), .ke-screen:has(> .ke-pp){ padding-left:0 !important; padding-right:0 !important; }
-  .ke-nav-inner{ padding-left:16px !important; padding-right:16px !important; gap:14px !important; }
+  .ke-nav-inner{ padding-left:var(--ke-gutter) !important; padding-right:var(--ke-gutter) !important; gap:14px !important; }
   .hub-stat-grid{ grid-template-columns:repeat(2,1fr) !important; }
 }
 @media (max-width:400px){

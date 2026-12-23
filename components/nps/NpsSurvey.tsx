@@ -111,7 +111,6 @@ export default function NpsSurvey({ source, orderNo, question }: NpsSurveyProps)
               borderRadius: 10,
               fontSize: 13,
               fontFamily: 'var(--font-body)',
-              outline: 'none',
               resize: 'vertical',
             }}
           />

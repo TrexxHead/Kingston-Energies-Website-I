@@ -22,6 +22,8 @@
     "@next/third-parties": "15.5.22",
     "@prisma/client": "^5.7.0",
     "@radix-ui/react-slot": "^1.4.0",
+    "@simplewebauthn/browser": "^13.3.0",
+    "@simplewebauthn/server": "^13.3.3",
     "@supabase/ssr": "^0.12.0",
     "@supabase/supabase-js": "^2.110.2",
     "@upstash/redis": "^1.38.1",

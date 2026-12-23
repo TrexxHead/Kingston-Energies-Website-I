@@ -22,9 +22,11 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { id } = await params
   const product = await getShopProduct(id)
   if (!product) return { title: 'Product not found' }
+  const description = `${product.name}: ${product.spec}. ${fmt(product.price)} at Kingston Energies.`
   return {
     title: product.name,
-    description: `${product.name}: ${product.spec}. ${fmt(product.price)} at Kingston Energies.`,
+    description,
+    openGraph: { type: 'website', siteName: 'Kingston Energies', locale: 'en_JM', title: product.name, description, images: [product.image ?? '/opengraph-image.jpg'] },
   }
 }
 

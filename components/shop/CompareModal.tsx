@@ -151,7 +151,7 @@ export default function CompareModal({ onClose }: { onClose: () => void }) {
                 type="button"
                 aria-pressed={view === 'table'}
                 onClick={() => setView('table')}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, height: 32, padding: '0 12px', borderRadius: 999, border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, background: view === 'table' ? 'var(--color-surface)' : 'transparent', color: 'var(--color-text)', boxShadow: view === 'table' ? '0 1px 3px rgba(0,0,0,.12)' : 'none' }}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, height: 32, padding: '0 12px', borderRadius: 999, border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, background: view === 'table' ? 'var(--color-surface)' : 'transparent', color: 'var(--color-text)', boxShadow: view === 'table' ? 'var(--shadow-sm)' : 'none' }}
               >
                 <Table2 size={13} /> Table
               </button>
@@ -159,7 +159,7 @@ export default function CompareModal({ onClose }: { onClose: () => void }) {
                 type="button"
                 aria-pressed={view === 'detail'}
                 onClick={() => setView('detail')}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, height: 32, padding: '0 12px', borderRadius: 999, border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, background: view === 'detail' ? 'var(--color-surface)' : 'transparent', color: 'var(--color-text)', boxShadow: view === 'detail' ? '0 1px 3px rgba(0,0,0,.12)' : 'none' }}
+                style={{ display: 'flex', alignItems: 'center', gap: 6, height: 32, padding: '0 12px', borderRadius: 999, border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, background: view === 'detail' ? 'var(--color-surface)' : 'transparent', color: 'var(--color-text)', boxShadow: view === 'detail' ? 'var(--shadow-sm)' : 'none' }}
               >
                 <SlidersHorizontal size={13} /> Details
               </button>

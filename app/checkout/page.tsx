@@ -130,7 +130,7 @@ function CheckoutInner() {
     if (hydrated && empty && !placing) router.replace('/cart')
   }, [hydrated, empty, placing, router])
 
-  if (!hydrated || empty) return <CommerceShell footerCta={false}><p role="status" style={{ minHeight: '60vh', padding: '96px 32px', textAlign: 'center', fontSize: 16 }}>Opening checkout…</p></CommerceShell>
+  if (!hydrated || empty) return <CommerceShell footerCta={false}><p role="status" style={{ minHeight: '60vh', padding: '96px var(--ke-gutter)', textAlign: 'center', fontSize: 16 }}>Opening checkout…</p></CommerceShell>
 
   const selected = methods[payment]
 
@@ -257,7 +257,7 @@ function CheckoutInner() {
 
   return (
     <CommerceShell footerCta={false}>
-      <section style={{ maxWidth: 720, margin: '0 auto', padding: '56px 32px 96px' }}>
+      <section style={{ maxWidth: 720, margin: '0 auto', padding: '56px var(--ke-gutter) 96px' }}>
         <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(32px,5vw,44px)', letterSpacing: '-.025em', lineHeight: 1, color: 'var(--color-text)', margin: '14px 0 0' }}>
           {HEADLINES[step]}
         </h1>

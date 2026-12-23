@@ -65,7 +65,7 @@ export default function TransactionsTab() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search order, customer, expense…"
-            style={{ width: '100%', height: 34, padding: '0 12px 0 32px', border: '1px solid var(--color-border)', borderRadius: 999, fontSize: 12.5, outline: 'none', fontFamily: 'var(--font-body)' }}
+            style={{ width: '100%', height: 34, padding: '0 12px 0 32px', border: '1px solid var(--color-border)', borderRadius: 999, fontSize: 12.5, fontFamily: 'var(--font-body)' }}
           />
         </div>
         <input

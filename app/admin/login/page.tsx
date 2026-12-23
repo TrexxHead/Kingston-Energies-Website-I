@@ -1,5 +1,6 @@
 'use client'
 
+import { signInMessage } from '@/lib/auth/messages'
 import PasswordInput from '@/components/ui/PasswordInput'
 import { signIn, signOut, getSession, useSession } from 'next-auth/react'
 import { useEffect, useState } from 'react'
@@ -35,7 +36,7 @@ export default function AdminLogin() {
     })
 
     if (result?.error) {
-      setError(result.error === 'SIGN_IN_UNAVAILABLE' ? 'Sign-in isn’t working right now, and it’s not your password. Please try again in a few minutes.' : 'Invalid email or password')
+      setError(signInMessage(result.error, 'Invalid email or password'))
       setSubmitting(false)
       return
     }

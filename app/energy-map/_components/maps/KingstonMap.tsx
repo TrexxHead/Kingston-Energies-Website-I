@@ -528,7 +528,7 @@ export default KingstonMap
 const CSS = `
 .ke-map{position:relative;height:clamp(440px,72vh,760px);border-radius:24px;overflow:hidden;isolation:isolate;background:#a7d3ee;box-shadow:0 1px 0 rgba(255,255,255,.06) inset,0 18px 50px -20px rgba(0,0,0,.6);font-family:var(--font-body),system-ui,sans-serif}
 .ke-map[data-theme=dark]{background:#0e2230}
-.ke-map.is-fs{height:100vh;border-radius:0}
+.ke-map.is-fs{height:100dvh;border-radius:0}
 .ke-map[data-theme=light]{--g-bg:rgba(255,255,255,.82);--g-fg:#1f1f23;--g-muted:#5f5f66;--g-line:rgba(0,0,0,.08);--g-hover:rgba(0,0,0,.05);--g-shadow:0 8px 28px rgba(0,0,0,.16),0 1px 3px rgba(0,0,0,.08)}
 .ke-map[data-theme=dark]{--g-bg:rgba(24,30,27,.78);--g-fg:#eef3f0;--g-muted:#a3aea8;--g-line:rgba(255,255,255,.09);--g-hover:rgba(255,255,255,.07);--g-shadow:0 8px 28px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.3)}
 .ke-map__canvas{position:absolute;inset:0}
@@ -570,7 +570,7 @@ const CSS = `
 .ke-cluster__inner{display:grid;place-items:center;min-width:40px;height:40px;padding:0 8px;border-radius:999px;background:var(--g-bg);color:var(--g-fg);font-weight:700;font-size:14px;box-shadow:0 0 0 3px var(--ring),0 6px 16px rgba(0,0,0,.28);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:transform .18s cubic-bezier(.2,.8,.2,1)}
 .ke-cluster:hover .ke-cluster__inner{transform:scale(1.08)}
 .ke-cluster:focus-visible{outline:2px solid #29abe2;outline-offset:3px;border-radius:999px}
-.ke-me{width:18px;height:18px;border-radius:50%;background:#2f80ed;border:3px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 2px 6px rgba(0,0,0,.3);position:relative}
+.ke-me{width:18px;height:18px;border-radius:50%;background:#2f80ed;border:3px solid #fff;box-shadow:0 0 0 1px rgba(11,52,79,.16),0 2px 6px rgba(11,52,79,.42);position:relative}
 .ke-me::after{content:"";position:absolute;inset:-14px;border-radius:50%;background:rgba(47,128,237,.28);animation:ke-pulse 2.2s ease-out infinite;z-index:-1}
 .ke-map .maplibregl-ctrl-bottom-right{display:flex;align-items:flex-end;gap:6px;padding:0 10px 10px 0}
 .ke-map .maplibregl-ctrl-bottom-right .maplibregl-ctrl{margin:0}

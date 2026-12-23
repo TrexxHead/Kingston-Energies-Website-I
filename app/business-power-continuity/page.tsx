@@ -51,7 +51,7 @@ export default function BusinessPowerContinuityPage() {
       <JsonLd data={breadcrumbs} />
       <Navbar />
       <main style={{ paddingTop: 64 }}>
-        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '96px 32px 48px' }}>
+        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '96px var(--ke-gutter) 48px' }}>
           <Reveal>
             <h1
               style={{
@@ -85,7 +85,7 @@ export default function BusinessPowerContinuityPage() {
           </Reveal>
         </section>
 
-        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '0 32px 72px' }}>
+        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '0 var(--ke-gutter) 72px' }}>
           <div className="kp-3col" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 18 }}>
             {STEPS.map((s, i) => {
               const Icon = s.icon
@@ -107,7 +107,7 @@ export default function BusinessPowerContinuityPage() {
           </div>
         </section>
 
-        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '0 32px 96px' }}>
+        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '0 var(--ke-gutter) 96px' }}>
           <Reveal>
             <div style={{ background: 'rgb(var(--ke-fg-rgb) / .03)', border: '1px solid var(--ke-dark-hairline)', borderRadius: 20, padding: 28, display: 'flex', gap: 16, alignItems: 'flex-start' }}>
               <Clock size={20} color="var(--ke-sun-300)" style={{ flexShrink: 0, marginTop: 2 }} />
@@ -123,7 +123,7 @@ export default function BusinessPowerContinuityPage() {
         <OutageCostCalculator />
 
         <section style={{ background: 'var(--gradient-deep)' }}>
-          <div style={{ maxWidth: 1240, margin: '0 auto', padding: 'clamp(64px,10vw,120px) 32px', textAlign: 'center' }}>
+          <div style={{ maxWidth: 1240, margin: '0 auto', padding: 'clamp(64px,10vw,120px) var(--ke-gutter)', textAlign: 'center' }}>
             <Reveal>
               <div style={{ ...overline, color: 'rgb(var(--ke-text-rgb) / max(.6, var(--ke-text-min-a)))' }}>TAKES ABOUT 3 MINUTES</div>
               <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(32px,5vw,56px)', letterSpacing: '-.025em', color: 'var(--ke-ink-strong)', lineHeight: 1.05, margin: '16px 0 0' }}>

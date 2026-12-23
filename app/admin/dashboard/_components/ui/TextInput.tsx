@@ -23,7 +23,6 @@ const controlStyle: CSSProperties = {
   fontSize: 13.5,
   background: 'var(--color-surface-sunk)',
   color: 'var(--color-text)',
-  outline: 'none',
   transition: 'border-color .15s ease, box-shadow .15s ease, background .15s ease',
 }
 

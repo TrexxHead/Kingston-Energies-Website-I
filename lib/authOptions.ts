@@ -28,6 +28,10 @@ export const authOptions: NextAuthOptions = {
               { username: { equals: identifier, mode: 'insensitive' } },
             ],
           },
+        }).catch((e) => {
+          // Not the visitor's mistake, so never "invalid password"; the detail stays in the log.
+          console.error('[auth] sign-in lookup failed:', e)
+          throw new Error('SIGN_IN_UNAVAILABLE')
         })
 
         if (!user || !user.password) {

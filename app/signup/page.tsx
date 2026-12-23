@@ -1,9 +1,10 @@
 'use client'
 
+import PasswordInput from '@/components/ui/PasswordInput'
 import { useState } from 'react'
 import Link from 'next/link'
 import AuthShell from '../_design-system/AuthShell'
-import GoogleButton from '../_design-system/GoogleButton'
+import GoogleButton, { GOOGLE_SIGN_IN } from '../_design-system/GoogleButton'
 import ResendVerificationLink from '../_design-system/ResendVerificationLink'
 import {
   authLabelStyle,
@@ -80,13 +81,17 @@ export default function SignupPage() {
         </>
       }
     >
-      <GoogleButton />
+      {GOOGLE_SIGN_IN && (
+        <>
+          <GoogleButton />
 
-      <div style={authDividerStyle}>
-        <div style={{ flex: 1, height: 1, background: 'var(--ke-dark-hairline)' }} />
-        or
-        <div style={{ flex: 1, height: 1, background: 'var(--ke-dark-hairline)' }} />
-      </div>
+          <div style={authDividerStyle}>
+            <div style={{ flex: 1, height: 1, background: 'var(--ke-dark-hairline)' }} />
+            or
+            <div style={{ flex: 1, height: 1, background: 'var(--ke-dark-hairline)' }} />
+          </div>
+        </>
+      )}
 
       {error && <div style={authErrorStyle}>{error}</div>}
 
@@ -126,9 +131,8 @@ export default function SignupPage() {
 
         <div>
           <label htmlFor="su-4" style={authLabelStyle}>Password</label>
-          <input
+          <PasswordInput
             id="su-4"
-            type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required

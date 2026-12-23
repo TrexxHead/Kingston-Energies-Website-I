@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ChevronDown, Gauge, Menu, MessageCircle, PackageSearch, ShoppingBag, X } from 'lucide-react'
 import WhatsAppButton from '@/components/WhatsAppButton'
 import { TOOL_GROUPS, SOLUTION_GROUPS, LEARN_GROUPS } from './energyNav'
@@ -22,14 +23,21 @@ const SECTIONS = [
 /** The menu below 1180px, where the header links don't fit: main pages, then each group folded shut. */
 export default function MobileMenu({ signedIn = false }: { signedIn?: boolean }) {
   const [open, setOpen] = useState(false)
+  const btn = useRef<HTMLButtonElement>(null)
+  const sheet = useRef<HTMLDivElement>(null)
   const pathname = usePathname()
   useEffect(() => setOpen(false), [pathname])
   useEffect(() => {
     if (!open) return
+    sheet.current?.focus()
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     document.documentElement.dataset.menu = 'open' // hides the assistant while the menu is up
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setOpen(false)
+      btn.current?.focus()
+    }
     window.addEventListener('keydown', onKey)
     return () => {
       document.body.style.overflow = prev
@@ -41,11 +49,13 @@ export default function MobileMenu({ signedIn = false }: { signedIn?: boolean })
   return (
     <div className="ke-mm">
       <style>{CSS}</style>
-      <button type="button" className="ke-mm__btn" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+      <button ref={btn} type="button" className="ke-mm__btn" aria-label={open ? 'Close menu' : 'Open menu'} aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         {open ? <X size={20} aria-hidden /> : <Menu size={20} aria-hidden />}
       </button>
-      {open && (
-        <div className="ke-mm__sheet" role="dialog" aria-modal="true" aria-label="Menu">
+      {/* In <body>, not the header: the header's blur makes it the frame for fixed children, which cut the menu to the header's height. */}
+      {open && createPortal(
+        <div className="ke-mm">
+        <div ref={sheet} tabIndex={-1} className="ke-mm__sheet" role="dialog" aria-label="Menu">
           <ul className="ke-mm__main">
             {MAIN.map((l) => (
               <li key={l.href}>
@@ -73,6 +83,8 @@ export default function MobileMenu({ signedIn = false }: { signedIn?: boolean })
             <a href="tel:+18763389958">Call 876-338-9958</a>
           </div>
         </div>
+        </div>,
+        document.body,
       )}
     </div>
   )
@@ -89,7 +101,7 @@ const CSS = `
 @media (max-width:440px){.ke-nav-word{font-size:13px!important;letter-spacing:.12em!important}}
 @media (max-width:340px){.ke-nav-word{display:none}}
 .ke-mm__btn{display:grid;place-items:center;width:40px;height:40px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .16);background:transparent;color:var(--ke-ink-strong);cursor:pointer}
-.ke-mm__sheet{position:fixed;left:0;right:0;top:calc(var(--ke-ann-h, 0px) + 64px);bottom:0;z-index:60;overflow-y:auto;padding:14px 20px calc(96px + env(safe-area-inset-bottom));background:rgb(var(--ke-bg-rgb) / .98);border-top:1px solid rgb(var(--ke-fg-rgb) / .08);animation:ke-mm-in .16s ease-out}
+.ke-mm__sheet{position:fixed;left:0;right:0;top:calc(var(--ke-ann-h, 0px) + 64px);bottom:0;z-index:60;overflow-y:auto;overscroll-behavior:contain;outline:none;padding:14px 20px calc(96px + env(safe-area-inset-bottom));background:rgb(var(--ke-bg-rgb));border-top:1px solid rgb(var(--ke-fg-rgb) / .08);animation:ke-mm-in .16s ease-out}
 @keyframes ke-mm-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1}}
 .ke-mm ul{list-style:none;margin:0;padding:0}
 .ke-mm__main{display:grid;gap:2px;padding-bottom:12px;border-bottom:1px solid rgb(var(--ke-fg-rgb) / .08)}

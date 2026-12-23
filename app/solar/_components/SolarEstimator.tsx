@@ -657,7 +657,7 @@ export default function SolarEstimator() {
             {gState === 'loading' ? (
               'Loading satellite imagery…'
             ) : (
-              <>
+              <div>
                 {gState === 'rejected' ? `${provider === 'apple' ? 'Apple' : 'Google'} refused the map key, so this satellite imagery isn’t available right now.` : 'Satellite imagery couldn’t load.'}
                 {gReason && <small style={{ display: 'block', marginTop: 6, opacity: 0.85 }}>Why: {gReason}</small>}
                 {providers.filter((p) => p !== provider).map((p) => (
@@ -666,7 +666,7 @@ export default function SolarEstimator() {
                   </button>
                 ))}
                 <small style={{ display: 'block', marginTop: 6, opacity: 0.85 }}>The map view still works — tap Map above.</small>
-              </>
+              </div>
             )}
           </div>
         )}
@@ -1266,7 +1266,7 @@ const CSS = `
 .ke-solar-tools button[aria-pressed=true]{background:#1f1f23;color:#fff}
 .ke-solar-tools button.is-primary{background:#2f80ed;color:#fff}
 .ke-solar-tools button:disabled{opacity:.4;cursor:default}
-.ke-solar-hint{position:absolute;left:50%;transform:translateX(-50%);bottom:76px;z-index:4;margin:0;padding:8px 16px;border-radius:999px;background:rgba(31,31,35,.86);color:var(--ke-ink-strong);font-size:13.5px;font-weight:500;max-width:calc(100% - 28px);text-align:center}
+.ke-solar-hint{position:absolute;left:50%;transform:translateX(-50%);bottom:76px;z-index:4;margin:0;padding:8px 16px;border-radius:999px;background:rgba(31,31,35,.86);color:#fff;font-size:13.5px;font-weight:500;max-width:calc(100% - 28px);text-align:center}
 .ke-solar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
 .ke-chip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .2);background:transparent;color:var(--ke-dark-text);font-weight:600;font-size:13.5px;cursor:pointer}
 .ke-chip[aria-pressed=true]{background:var(--ke-green-400);border-color:var(--ke-green-400);color:#0d1714}
@@ -1292,9 +1292,9 @@ const CSS = `
 .ke-solar-src{position:absolute;left:14px;top:66px;z-index:5;display:flex;gap:2px;padding:3px;border-radius:10px;background:rgb(255 255 255 / .88);box-shadow:0 6px 20px rgba(0,0,0,.18)}
 .ke-solar-src button{height:26px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:#1f1f23;font-size:12px;font-weight:600;cursor:pointer}
 .ke-solar-src button[aria-pressed=true]{background:#1f1f23;color:#fff}
-.ke-solar-alt{display:block;margin:10px auto 0;padding:8px 14px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .5);background:transparent;color:var(--ke-ink-strong);font-weight:600;font-size:13px;cursor:pointer}
+.ke-solar-alt{display:block;margin:10px auto 0;padding:8px 14px;border-radius:999px;border:1px solid rgb(255 255 255 / .5);background:transparent;color:#fff;font-weight:600;font-size:13px;cursor:pointer}
 .ke-solar-gmsg{position:absolute;inset:0;z-index:1;display:grid;place-items:center;background:#1b2a24;color:#fff;font-size:14px;padding:20px;text-align:center}
 @media (max-width:600px){.ke-solar-views{top:66px;right:8px}}
 @keyframes ke-shimmer{from{background-position:150% 0}to{background-position:-50% 0}}
-@media (max-width:600px){.ke-solar-tools{left:8px;right:8px;bottom:8px;justify-content:center}.ke-solar-hint{bottom:112px}}
+@media (max-width:600px){.ke-solar-tools{left:8px;right:8px;bottom:8px;gap:2px;justify-content:center}.ke-solar-tools button{padding:0 8px;gap:5px;font-size:12.5px}.ke-solar-gmsg{padding:130px 24px 76px}}
 `

@@ -1,11 +1,12 @@
 'use client'
 
+import PasswordInput from '@/components/ui/PasswordInput'
 import { Suspense, useState } from 'react'
 import { signIn, getSession } from 'next-auth/react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import AuthShell from '../_design-system/AuthShell'
-import GoogleButton from '../_design-system/GoogleButton'
+import GoogleButton, { GOOGLE_SIGN_IN } from '../_design-system/GoogleButton'
 import ResendVerificationLink from '../_design-system/ResendVerificationLink'
 import {
   authLabelStyle,
@@ -62,7 +63,7 @@ function LoginForm() {
       setError(ACCOUNT_DELETED_MESSAGE)
       setSubmitting(false)
     } else if (result?.error) {
-      setError('Invalid email or password')
+      setError(result.error === 'SIGN_IN_UNAVAILABLE' ? 'Sign-in isn’t working right now, and it’s not your password. Please try again in a few minutes.' : 'Invalid email or password')
       setSubmitting(false)
     } else {
       // Route admins straight to the dashboard; everyone else back to where
@@ -88,13 +89,17 @@ function LoginForm() {
         </>
       }
     >
-      <GoogleButton />
+      {GOOGLE_SIGN_IN && (
+        <>
+          <GoogleButton />
 
-      <div style={authDividerStyle}>
-        <div style={{ flex: 1, height: 1, background: 'var(--ke-dark-hairline)' }} />
-        or
-        <div style={{ flex: 1, height: 1, background: 'var(--ke-dark-hairline)' }} />
-      </div>
+          <div style={authDividerStyle}>
+            <div style={{ flex: 1, height: 1, background: 'var(--ke-dark-hairline)' }} />
+            or
+            <div style={{ flex: 1, height: 1, background: 'var(--ke-dark-hairline)' }} />
+          </div>
+        </>
+      )}
 
       {!error && !unverified && verifyBanner && VERIFY_BANNERS[verifyBanner] && (
         <div
@@ -139,10 +144,9 @@ function LoginForm() {
               Forgot password?
             </Link>
           </div>
-          <input
+          <PasswordInput
             id="login-pw"
             autoComplete="current-password"
-            type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required

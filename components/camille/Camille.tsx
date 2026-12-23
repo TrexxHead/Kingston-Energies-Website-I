@@ -125,7 +125,7 @@ export default function Camille() {
 
   return (
     <div className="ke-root ke-no-print" data-jordyn style={{ fontFamily: 'var(--font-body)' }}>
-      <style>{`html[data-menu=open] [data-testid=jordyn-launcher]{display:none!important}@media (max-width:767px){:root{--ke-cb-size:50px;--ke-cb-gap:14px}}`}</style>
+      <style>{`html[data-menu=open] [data-testid=jordyn-launcher]{display:none!important}@media (max-width:767px){:root{--ke-cb-size:50px;--ke-cb-gap:14px;--ke-cb-side:14px}}`}</style>
       {/* Launcher */}
       <button
         hidden={typing && !open}
@@ -136,7 +136,7 @@ export default function Camille() {
         style={{
           position: 'fixed',
           bottom: 'calc(var(--ke-bb-h, 0px) + var(--ke-cb-gap, 22px))',
-          right: 'var(--ke-cb-gap, 22px)',
+          right: 'var(--ke-cb-side, 22px)',
           zIndex: 80,
           width: 'var(--ke-cb-size, 60px)',
           height: 'var(--ke-cb-size, 60px)',
@@ -160,7 +160,7 @@ export default function Camille() {
           style={{
             position: 'fixed',
             bottom: 'calc(var(--ke-bb-h, 0px) + var(--ke-cb-gap, 22px) + var(--ke-cb-size, 60px) + 10px)',
-            right: 'var(--ke-cb-gap, 22px)',
+            right: 'var(--ke-cb-side, 22px)',
             zIndex: 80,
             width: 'min(380px, calc(100vw - 32px))',
             height: 'min(560px, calc(100dvh - var(--ke-bb-h, 0px) - 150px))',

@@ -1,5 +1,6 @@
 'use client'
 
+import PasswordInput from '@/components/ui/PasswordInput'
 import { useState } from 'react'
 
 export default function ChangePassword() {
@@ -89,8 +90,7 @@ function Field({ label, value, onChange }: { label: string; value: string; onCha
   return (
     <label style={{ display: 'block' }}>
       <span style={{ fontSize: 12.5, color: 'var(--color-text-muted)', display: 'block', marginBottom: 5 }}>{label}</span>
-      <input
-        type="password"
+      <PasswordInput
         value={value}
         onChange={(e) => onChange(e.target.value)}
         required

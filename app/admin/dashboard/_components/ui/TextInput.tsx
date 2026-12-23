@@ -1,5 +1,6 @@
 'use client'
 
+import PasswordInput from '@/components/ui/PasswordInput'
 import type { CSSProperties, FocusEvent } from 'react'
 
 interface TextInputProps {
@@ -64,6 +65,8 @@ export default function TextInput({ label, value, onChange, type = 'text', place
             </option>
           ))}
         </select>
+      ) : type === 'password' ? (
+        <PasswordInput value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} onFocus={onFocus} onBlur={onBlur} autoComplete="new-password" style={controlStyle} />
       ) : (
         <input type={type} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} onFocus={onFocus} onBlur={onBlur} style={controlStyle} />
       )}

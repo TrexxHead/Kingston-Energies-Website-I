@@ -7,6 +7,7 @@ import './_design-system/load-states.css'
 import './_design-system/motion.css'
 import Providers from '@/components/Providers'
 import Camille from '@/components/camille/DeferredCamille'
+import OwnPolicyLoader from '@/components/nav/OwnPolicyLoader'
 import CookieConsent from '@/components/CookieConsent'
 import { OfflineBanner } from '@/components/net/LoadNotice'
 import CampaignClickCapture from '@/components/CampaignClickCapture'
@@ -21,7 +22,7 @@ import { siteGraph } from '@/lib/structuredData'
 import { keFontVariables } from './_design-system/fonts'
 
 // Colour mode is set before first paint by themeInitScript (lib/theme.ts); ThemeController keeps it in step
-// on client navigation. Default keeps each page as designed (audit §23.3).
+// on client navigation. Unless the visitor chooses, it follows their device (audit §23.3).
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
 
@@ -90,6 +91,7 @@ export default function RootLayout({
           <Camille />
           <CampaignClickCapture />
           <CookieConsent />
+          <OwnPolicyLoader />
           <OfflineBanner />
           <GoogleAnalytics />
           <WebVitals />

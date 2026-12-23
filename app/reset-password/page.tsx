@@ -1,5 +1,6 @@
 'use client'
 
+import PasswordInput from '@/components/ui/PasswordInput'
 import { Suspense, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -103,11 +104,11 @@ function ResetForm() {
       <form onSubmit={handleSubmit}>
         <div style={{ marginBottom: 14 }}>
           <label style={authLabelStyle}>New password</label>
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} style={authInputStyle} />
+          <PasswordInput value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} style={authInputStyle} />
         </div>
         <div style={{ marginBottom: 14 }}>
           <label style={authLabelStyle}>Confirm new password</label>
-          <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} required minLength={8} style={authInputStyle} />
+          <PasswordInput value={confirm} onChange={(e) => setConfirm(e.target.value)} required minLength={8} style={authInputStyle} />
         </div>
         <button type="submit" disabled={submitting} style={authSubmitStyle}>
           {submitting ? 'Resetting…' : 'Reset password'}

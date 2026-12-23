@@ -2,6 +2,9 @@
 
 import { signIn } from 'next-auth/react'
 
+/** True when the Google keys were set at build time (next.config.js); without them the button only leads to an error. */
+export const GOOGLE_SIGN_IN = process.env.NEXT_PUBLIC_GOOGLE_SIGN_IN === '1'
+
 export default function GoogleButton() {
   return (
     <button

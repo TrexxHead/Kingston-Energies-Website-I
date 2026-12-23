@@ -76,3 +76,8 @@ main :is(p, li, dd, td, small, label) a:not([class]):hover { text-decoration-thi
    back; any component that styles its own list still wins. */
 main ul:where(:not([class], [role], [style])) { list-style: disc; padding-left: 1.3em; }
 main ol:where(:not([class], [role], [style])) { list-style: decimal; padding-left: 1.5em; }
+
+/* iPhones zoom the page in when a box with text under 16px is tapped. */
+@media (max-width:767px) and (pointer:coarse){
+  .ke-root input:not([type=checkbox],[type=radio],[type=range]),.ke-root select,.ke-root textarea{font-size:16px!important}
+}

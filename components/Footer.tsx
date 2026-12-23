@@ -7,6 +7,7 @@ import Image from 'next/image'
 import WhatsAppButton from './WhatsAppButton'
 import { ENERGY_GROUPS } from './nav/energyNav'
 import { ChevronDown, Mail, Phone } from 'lucide-react'
+import { OPEN_COOKIE_CHOICES } from '@/lib/consent'
 import { analytics } from '@/lib/analytics'
 
 function InstagramGlyph({ size = 14 }: { size?: number }) {
@@ -215,6 +216,9 @@ export default function Footer({ showCta = true }: { showCta?: boolean }) {
         <div style={{ maxWidth: 1240, margin: '0 auto', padding: '16px 32px', display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center', justifyContent: 'space-between' }}>
           <ThemePicker compact />
           <span style={{ fontSize: 13, color: 'rgb(var(--ke-text-rgb) / max(.62, var(--ke-text-min-a)))' }}>
+            <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_COOKIE_CHOICES))} style={{ minHeight: 32, padding: 0, marginRight: 16, border: 0, background: 'none', color: 'inherit', font: 'inherit', textDecoration: 'underline', cursor: 'pointer' }}>
+              Cookie choices
+            </button>
             © {new Date().getFullYear()} Kingston Energies
           </span>
         </div>

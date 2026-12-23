@@ -41,7 +41,7 @@ export function derateFor(storedShare: number): number {
 }
 
 export const DESIGN_DEFAULTS = {
-  /** Jamaica yields about 5–7 kWh/kWp/day; the course designs on 5 (notebook §14.6). */
+  /** The course designs on 5 (notebook §14.6); Kingston's long-term average is 5.2 (NASA POWER, 2001–2025). */
   peakSunHours: 5,
   moduleWatts: 550,
   /** Lithium iron phosphate (LFP) usable depth of discharge. */
@@ -113,7 +113,7 @@ export function designSystem(i: SystemDesignInput): CalcResult<SystemDesign> {
   const warnings: string[] = []
   const psh = i.peakSunHours ?? D.peakSunHours
   if (!(psh > 1 && psh < 9)) return refuse('invalid_input', ['peakSunHours'], 'Peak sun hours should be about 3–7 in Jamaica.')
-  if (i.peakSunHours == null) assumptions.push({ id: 'psh', description: 'Design peak sun hours for Jamaica (yields run about 5–7 kWh per kWp a day)', value: psh, unit: 'h' })
+  if (i.peakSunHours == null) assumptions.push({ id: 'psh', description: 'Design peak sun hours for Jamaica (Kingston averages 5.2: NASA POWER, 2001–2025)', value: psh, unit: 'h' })
   const moduleW = i.moduleWatts ?? D.moduleWatts
   if (!(moduleW >= 200 && moduleW <= 800)) return refuse('invalid_input', ['moduleWatts'], 'Panel wattage should be about 300–700 W.')
   if (i.moduleWatts == null) assumptions.push({ id: 'module', description: 'Panel size (a current mono half-cut module); your installer may use another', value: moduleW, unit: 'W' })

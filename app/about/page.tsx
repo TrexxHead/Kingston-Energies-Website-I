@@ -69,7 +69,7 @@ export default function About() {
         {/* Story band with photo */}
         <section style={{ position: 'relative', height: '70vh', minHeight: 480, overflow: 'hidden', margin: '24px 0' }}>
           <Image src="/images/brand-card.jpg" alt="Kingston Energies" fill style={{ objectFit: 'cover', objectPosition: 'center 40%' }} sizes="100vw" />
-          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(90deg,rgb(var(--ke-bg-rgb) / .94) 8%,rgb(var(--ke-bg-rgb) / .5) 55%,rgb(var(--ke-bg-rgb) / .3) 100%)' }} />
+          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(90deg,rgb(var(--ke-bg-rgb) / .97) 0,rgb(var(--ke-bg-rgb) / .94) min(640px,100%),rgb(var(--ke-bg-rgb) / 0) max(1100px,100%))' }} />
           <div style={{ position: 'relative', maxWidth: 1240, margin: '0 auto', padding: '0 32px', height: '100%', display: 'flex', alignItems: 'center' }}>
             <Reveal style={{ maxWidth: 560 }}>
               <div style={{ ...overline, letterSpacing: '.3em' }}>EST. KINGSTON&nbsp;·&nbsp;JAMAICA</div>

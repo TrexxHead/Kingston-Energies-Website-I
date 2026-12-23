@@ -1,14 +1,14 @@
 'use client'
 
 import { useEffect, useId, useState } from 'react'
-import { Monitor, Moon, Palette, Sun } from 'lucide-react'
+import { Monitor, Moon, Sun } from 'lucide-react'
 import { readThemePref, saveThemePref, THEME_EVENT, THEME_OPTIONS, type ThemePref } from '@/lib/theme'
 
-const ICON = { default: Palette, light: Sun, dark: Moon, system: Monitor } as const
+const ICON = { light: Sun, dark: Moon, system: Monitor } as const
 
 /** Colour mode choice (audit §23.3): a labelled radio group, works with keyboard and screen readers. */
 export default function ThemePicker({ compact = false, semantic = false }: { compact?: boolean; semantic?: boolean }) {
-  const [pref, setPref] = useState<ThemePref>('default')
+  const [pref, setPref] = useState<ThemePref>('system')
   const id = useId()
   useEffect(() => {
     setPref(readThemePref())

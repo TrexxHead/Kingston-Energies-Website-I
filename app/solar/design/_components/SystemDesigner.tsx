@@ -461,7 +461,7 @@ export default function SystemDesigner() {
             </div>
           </div>
           <p style={{ ...muted, fontSize: 12.5, margin: '8px 0 0' }}>
-            Jamaica gets about 5–7 kWh per installed kW a day; we design on 5 to be safe. <Link href="/solar" style={{ color: 'var(--ke-accent-text)' }}><MapPin size={12} aria-hidden style={{ display: 'inline', verticalAlign: '-1px' }} /> Check your roof fits</Link>
+            Kingston averages 5.2 hours of full sun a day (NASA, 2001–2025), so we start from 5. Losses are taken off after that. <Link href="/solar" style={{ color: 'var(--ke-accent-text)' }}><MapPin size={12} aria-hidden style={{ display: 'inline', verticalAlign: '-1px' }} /> Check your roof fits</Link>
             {d ? ` — you’ll need room for ${d.array.modules} panels (about ${fmt(d.array.modules * 2.6, 0)} m² of clear roof).` : ''}
           </p>
         </section>

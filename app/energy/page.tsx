@@ -220,6 +220,8 @@ html{scroll-snap-type:y proximity}
 .ke-en-ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:26px}
 .ke-en a.ke-en-btn{display:inline-flex;align-items:center;justify-content:center;min-width:220px;height:46px;padding:0 24px;border-radius:999px;background:rgba(18,26,23,.88);color:#fff;font-weight:600;font-size:15px;text-decoration:none;backdrop-filter:blur(8px);transition:transform .15s,background .15s}
 .ke-en a.ke-en-btn.ghost{background:rgba(244,246,243,.86);color:#0d1714}
+.ke-en .ke-en-flow a.ke-en-btn{background:var(--ke-ink-strong);color:rgb(var(--ke-bg-rgb))}
+.ke-en .ke-en-flow a.ke-en-btn.ghost{background:transparent;color:var(--ke-ink-strong);box-shadow:inset 0 0 0 1px rgb(var(--ke-fg-rgb) / .3)}
 .ke-en a.ke-en-btn:hover{transform:translateY(-1px)}
 .ke-en-stats{position:relative;z-index:1;margin:auto 0 0;display:flex;gap:clamp(18px,5vw,64px);justify-content:center;flex-wrap:wrap;padding:14px 20px 4vh;text-align:center;text-shadow:0 1px 12px rgba(0,0,0,.6)}
 .ke-en-stats dt{font-family:var(--font-display);font-weight:700;font-size:clamp(20px,2.6vw,28px);color:var(--ke-ink-strong)}
@@ -248,7 +250,7 @@ html{scroll-snap-type:y proximity}
 .ke-en-note{max-width:1100px;margin:0 auto;padding:0 20px 40px;font-size:12.5px;color:var(--ke-dark-text-muted);text-align:center}
 .ke-en-flow-hero{position:relative;isolation:isolate;height:min(70vh,620px);width:100vw;margin-left:calc(50% - 50vw);display:flex;align-items:flex-end;justify-content:center;padding-bottom:36px;overflow:hidden}
 .ke-en-flow-fade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,9,8,0) 30%,var(--ke-dark-bg) 100%)}
-.ke-en-flow-hero h2{position:relative;z-index:1;text-shadow:0 2px 24px rgba(0,0,0,.4)}
+.ke-en-flow-hero h2{position:relative;z-index:1}
 .ke-en-flow{max-width:1100px;margin:0 auto;padding:0 20px 80px;text-align:center}
 .ke-en-flow h2,.ke-en-tools h2{font-family:var(--font-display);font-weight:800;font-size:clamp(32px,5vw,54px);letter-spacing:-.03em;color:var(--ke-ink-strong);margin:0}
 .ke-en-flow>p{color:rgb(var(--ke-text-rgb) / .72);font-size:17px;line-height:1.6;max-width:640px;margin:16px auto 0}

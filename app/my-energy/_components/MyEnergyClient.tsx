@@ -13,6 +13,8 @@ import EnergyOverview from './EnergyOverview'
 import EnergyDashboard from './EnergyDashboard'
 import GoalStart, { GoalNext, GOAL_KEY, isGoal, type MyEnergyGoal } from './GoalStart'
 import { card, label, input, muted, h2, Btn, BasisChip } from './ui'
+import OriginMenu from '@/components/motion/OriginMenu'
+import HoldButton from '@/components/motion/HoldButton'
 
 
 const MODEL_TEXT: Record<ProfileDevice['load']['kind'], string> = {
@@ -67,7 +69,6 @@ export default function MyEnergyClient() {
 
   async function removeProperty() {
     if (!property) return
-    if (!window.confirm(`Delete “${property.name}” and all its equipment, scenarios and saved results? This cannot be undone.`)) return
     if (signedIn) {
       const res = await fetch(`/api/energy/properties/${encodeURIComponent(property.clientId)}`, { method: 'DELETE' })
       if (!res.ok && res.status !== 404) {
@@ -206,9 +207,18 @@ export default function MyEnergyClient() {
               </Btn>
             ))}
             {property && (
-              <Btn variant="danger" onClick={removeProperty} ariaLabel={`Delete ${property.name}`}>
-                <Trash2 size={14} aria-hidden /> Delete
-              </Btn>
+              <OriginMenu
+                label={`More options for ${property.name}`}
+                testId="property-more"
+                actions={[{ label: 'Delete', render: (close) => (
+                  <>
+                    <p style={{ ...muted, fontSize: 12.5, margin: 0, padding: '8px 12px 4px', maxWidth: 230 }}>Deletes “{property.name}” with its equipment, scenarios and saved results. This can’t be undone.</p>
+                    <HoldButton className="is-item" ariaLabel={`Hold to delete ${property.name}`} onConfirm={() => { close(); removeProperty() }} testId="property-delete">
+                      <Trash2 size={15} aria-hidden /> Hold to delete
+                    </HoldButton>
+                  </>
+                ) }]}
+              />
             )}
           </div>
         )}

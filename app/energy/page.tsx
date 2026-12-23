@@ -7,6 +7,7 @@ import Footer from '@/components/Footer'
 import JsonLd from '@/components/JsonLd'
 import { buildBreadcrumbs } from '@/lib/structuredData'
 import Backdrop from './_components/Backdrop'
+import Magnetic from '@/components/motion/Magnetic'
 import HeroSunset from './_components/HeroSunset'
 import OutageScene from './_components/OutageScene'
 
@@ -14,7 +15,7 @@ const IMG = '/images/energy'
 
 export const metadata = {
   title: 'Solar & energy for Jamaican homes',
-  description: 'Solar panels, battery backup and EV charging, designed online from your JPS bill, surveyed, quoted, installed, inspected and tracked step by step.',
+  description: 'Solar panels, battery backup and EV charging, planned online from your JPS bill, with every figure shown. Installation isn’t open yet.',
 }
 
 const breadcrumbs = buildBreadcrumbs([{ name: 'Home', path: '/' }, { name: 'Solar & Energy' }])
@@ -44,7 +45,7 @@ const PANELS: Panel[] = [
     primary: { href: '/solar/design', label: 'Design your system' },
     secondary: { href: '/solar', label: 'Check your roof' },
     stats: [
-      ['5–7 kWh', 'per installed kW a day in Jamaica'],
+      ['5.2 hours', 'of full sun on an average day in Kingston (NASA, 2001–2025)'],
       ['Losses included', 'sized the way a qualified designer does'],
       ['Free', 'online design with every figure shown'],
     ],
@@ -112,7 +113,6 @@ export default function EnergyHome() {
         <div data-ke-mode="dark" style={{ display: 'contents' }}>
         <HeroSunset day={`${IMG}/home-day.webp`} dusk={`${IMG}/home-dusk.webp`} dayVideo={`${IMG}/home-day.mp4`} duskVideo={`${IMG}/home-dusk.mp4`}>
           <div className="ke-en-copy">
-            <div className="ke-en-over">KINGSTON ENERGIES · SOLAR &amp; ENERGY</div>
             <h1 id="en-hero">Power that stays on.</h1>
             <p>{canOrder('solar_install') ? 'Solar, battery backup and EV charging for Jamaican homes — designed online from your JPS bill, then surveyed, installed, inspected and tracked step by step.' : 'Solar, battery backup and EV charging for Jamaican homes. Design your system online from your JPS bill today, free; installation opens soon — register your interest and you’ll hear first.'}</p>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '0 0 14px' }}>
@@ -120,7 +120,7 @@ export default function EnergyHome() {
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'rgb(var(--ke-text-rgb) / .8)', fontSize: 12.5 }}>Installation: <ServiceStatusBadge id="solar_install" /></span>
             </div>
             <div className="ke-en-ctas">
-              <Link href="/solar/design" className="ke-en-btn">Design your system</Link>
+              <Magnetic><Link href="/solar/design" className="ke-en-btn"><span className="ke-mag-label">Design your system</span></Link></Magnetic>
               <Link href="/guides/going-solar" className="ke-en-btn ghost">How it works</Link>
             </div>
           </div>
@@ -240,15 +240,11 @@ html{scroll-snap-type:y proximity}
 /* Battery backup: grid on → outage */
 .ke-en-out{opacity:0;transition:opacity 1.6s ease}
 .ke-en-out.on{opacity:1}
-.ke-en button.ke-en-grid{position:absolute;z-index:2;right:clamp(16px,4vw,48px);bottom:clamp(120px,18vh,170px);display:inline-flex;align-items:center;gap:10px;height:44px;padding:0 18px 0 14px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .22);background:rgba(10,16,14,.62);color:var(--ke-ink-strong);font:600 14px var(--font-body);backdrop-filter:blur(10px);cursor:pointer;white-space:nowrap}
-.ke-en-grid .dot{width:10px;height:10px;border-radius:50%;background:#f2c14e;box-shadow:0 0 0 4px rgba(242,193,78,.18)}
-.ke-en-grid.is-out .dot{background:#93c93f;box-shadow:0 0 0 4px rgba(147,201,63,.2);animation:ke-en-pulse 1.8s ease-in-out infinite}
-.ke-en-grid .hint{font-weight:500;color:rgb(var(--ke-fg-rgb) / max(.62, var(--ke-text-min-a)));padding-left:10px;border-left:1px solid rgb(var(--ke-fg-rgb) / .2)}
-@keyframes ke-en-pulse{50%{box-shadow:0 0 0 8px rgba(147,201,63,0)}}
-@media (max-width:640px){.ke-en button.ke-en-grid{left:50%;right:auto;transform:translateX(-50%);bottom:auto;top:calc(14vh + 330px)}.ke-en-grid .hint{display:none}}
+.ke-en .ke-en-grid{position:absolute;z-index:2;right:clamp(16px,4vw,48px);bottom:clamp(120px,18vh,170px);display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 10px 0 20px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .22);background:rgba(10,16,14,.62);color:var(--ke-ink-strong);font:600 14px var(--font-body);backdrop-filter:blur(10px);cursor:pointer;white-space:nowrap}
+@media (max-width:640px){.ke-en .ke-en-grid{left:50%;right:auto;transform:translateX(-50%);bottom:auto;top:calc(14vh + 330px)}}
 .ke-en-down{position:absolute;bottom:4vh;left:50%;transform:translateX(-50%);z-index:1;color:var(--ke-ink-strong);font-size:22px;text-decoration:none;animation:ke-en-bob 2s ease-in-out infinite}
 @keyframes ke-en-bob{50%{transform:translate(-50%,6px)}}
-@media (prefers-reduced-motion:reduce){.ke-en-down,.ke-en-grid .dot{animation:none!important}html{scroll-snap-type:none}.ke-bd-img{transition:none;transform:none!important}.ke-en-sunset{height:auto}.ke-en-sticky{position:relative}}
+@media (prefers-reduced-motion:reduce){.ke-en-down{animation:none!important}html{scroll-snap-type:none}.ke-bd-img{transition:none;transform:none!important}.ke-en-sunset{height:auto}.ke-en-sticky{position:relative}}
 .ke-en-note{max-width:1100px;margin:0 auto;padding:0 20px 40px;font-size:12.5px;color:var(--ke-dark-text-muted);text-align:center}
 .ke-en-flow-hero{position:relative;isolation:isolate;height:min(70vh,620px);width:100vw;margin-left:calc(50% - 50vw);display:flex;align-items:flex-end;justify-content:center;padding-bottom:36px;overflow:hidden}
 .ke-en-flow-fade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(4,9,8,0) 30%,var(--ke-dark-bg) 100%)}

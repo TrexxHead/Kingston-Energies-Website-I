@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { fmt, type ShopProduct } from '@/lib/catalog'
 import { deliveryBusinessDays, estimatedArrival, FREE_DELIVERY_THRESHOLD, viaKnutsford } from '@/lib/delivery'
-import { NOT_CONFIRMED, type PowerFit, type SpecRow } from '@/lib/catalogue/specSheet'
+import { type PowerFit, type SpecRow } from '@/lib/catalogue/specSheet'
 import { COMPARE_ROWS, compareSummary } from '@/lib/shop/compare'
 import { connectorsOf, deviceEnds } from '@/lib/shop/compat'
 
@@ -31,7 +31,7 @@ export function SectionNav({ hasPowers }: { hasPowers: boolean }) {
   return (
     <nav aria-label="On this page" style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 22 }}>
       {SECTIONS.filter(([id]) => hasPowers || id !== 'powers').map(([id, label]) => (
-        <a key={id} href={`#${id}`} style={{ fontSize: 12.5, padding: '5px 11px', borderRadius: 999, border: '1px solid var(--color-border)', color: 'var(--color-text)', textDecoration: 'none' }}>
+        <a key={id} href={`#${id}`} style={{ display: 'inline-flex', alignItems: 'center', minHeight: 36, fontSize: 14, padding: '0 14px', borderRadius: 999, border: '1px solid var(--color-border)', color: 'var(--color-text)', textDecoration: 'none' }}>
           {label}
         </a>
       ))}
@@ -92,32 +92,40 @@ export function Delivery({ price }: { price: number }) {
   )
 }
 
-export function Specifications({ rows, productName }: { rows: SpecRow[]; productName: string }) {
+export function Specifications({ rows, productName, manualUrl }: { rows: SpecRow[]; productName: string; manualUrl?: string }) {
   if (!rows.length) return null
-  const known = rows.filter((r) => r.value).length
+  const known = rows.filter((r) => r.value)
+  const open = rows.filter((r) => !r.value).map((r) => r.label.charAt(0).toLowerCase() + r.label.slice(1))
   return (
     <section id="specs" style={{ ...wrap, scrollMarginTop: 90 }}>
-      <h2 style={h2}>Verified specifications</h2>
-      <p style={muted}>
-        {known === 0
-          ? `We haven’t verified this product’s figures against the manufacturer’s documents yet, so each row says “${NOT_CONFIRMED}” rather than repeat a listing claim. Ask us if you need one before buying.`
-          : `Checked against the manufacturer’s documents or a label photo. ${known < rows.length ? `${rows.length - known} of ${rows.length} still to confirm — we show “${NOT_CONFIRMED}” rather than guess.` : 'All confirmed.'}`}
-      </p>
-      <table data-testid="spec-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 14 }}>
-        <caption style={{ position: 'absolute', left: -9999 }}>{productName} specifications</caption>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.key} style={{ borderTop: '1px solid var(--color-border)' }}>
-              <th scope="row" style={{ textAlign: 'left', fontWeight: 500, padding: '11px 12px 11px 0', color: 'var(--color-text-muted)', width: '45%' }}>{r.label}</th>
-              <td style={{ padding: '11px 0', fontWeight: r.value ? 600 : 400, color: r.value ? 'var(--color-text)' : 'var(--color-text-muted)' }}>
-                {r.value ?? NOT_CONFIRMED}
-                {!r.value && r.state === 'conflicting' && <span style={{ fontSize: 12 }}> (sources disagree — being checked)</span>}
-                {!r.value && r.state === 'expired' && <span style={{ fontSize: 12 }}> (re-checking)</span>}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <h2 style={h2}>{known.length ? 'Confirmed specifications' : 'Specifications'}</h2>
+      {known.length > 0 && (
+        <>
+          <p style={muted}>Checked against the maker’s documents or the label.</p>
+          <table data-testid="spec-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 15 }}>
+            <caption style={{ position: 'absolute', left: -9999 }}>{productName} specifications</caption>
+            <tbody>
+              {known.map((r) => (
+                <tr key={r.key} style={{ borderTop: '1px solid var(--color-border)' }}>
+                  <th scope="row" style={{ textAlign: 'left', fontWeight: 500, padding: '11px 12px 11px 0', color: 'var(--color-text-muted)', width: '45%' }}>{r.label}</th>
+                  <td style={{ padding: '11px 0', fontWeight: 600 }}>{r.value}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+      {open.length > 0 && (
+        <p data-testid="spec-open" style={{ ...muted, margin: '14px 0 24px', maxWidth: '68ch' }}>
+          {known.length ? 'Not confirmed with the maker yet' : 'We are still confirming this product’s figures with the maker'}: {open.join(', ')}. Need one before you buy?{' '}
+          <Link href="/contact" style={{ color: 'var(--color-primary-strong)', textDecoration: 'underline' }}>Ask us</Link>.
+        </p>
+      )}
+      {manualUrl && (
+        <p style={{ ...muted, margin: '14px 0 0' }}>
+          <a href={manualUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--color-primary-strong)', textDecoration: 'underline', fontWeight: 600 }}>Open the manufacturer’s user guide (PDF)</a> for setup, charging and safety.
+        </p>
+      )}
     </section>
   )
 }
@@ -213,7 +221,8 @@ export function ProductFaq({ product }: { product: ShopProduct }) {
     items.push(['How many times will it charge my phone?', <>It depends on your phone’s battery. The estimates above use real phone battery sizes and allow for about a third being lost to heat and voltage conversion.</>])
   }
   if (product.cat === 'stations') {
-    items.push(['Will it run my fridge?', <>That depends on your fridge’s running and starting power and how long the outage lasts. <Link href="#powers" style={{ color: 'var(--color-primary-strong)', textDecoration: 'underline' }}>Use the calculator above</Link> with the figures from your fridge’s label.</>])
+    if (!connectorsOf(product).includes('AC outlet')) items.push(['Will it run my fridge, fan or router?', 'No. It has no wall outlet: it charges things that plug in by USB, such as phones, tablets and laptops.'])
+    else items.push(['Will it run my fridge?', <>That depends on your fridge’s running and starting power and how long the outage lasts. <Link href="#powers" style={{ color: 'var(--color-primary-strong)', textDecoration: 'underline' }}>Use the calculator above</Link> with the figures from your fridge’s label.</>])
     items.push(['Can I charge it with solar?', 'Only within its solar input limits (listed in the specifications once verified). Ask us before pairing a panel you already own.'])
   }
   if (product.cat === 'chargers' || product.cat === 'components') {

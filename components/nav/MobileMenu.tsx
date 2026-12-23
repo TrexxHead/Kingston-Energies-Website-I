@@ -3,15 +3,15 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { Menu, X } from 'lucide-react'
+import { ChevronDown, Gauge, Menu, MessageCircle, PackageSearch, ShoppingBag, X } from 'lucide-react'
+import WhatsAppButton from '@/components/WhatsAppButton'
 import { TOOL_GROUPS, SOLUTION_GROUPS, LEARN_GROUPS } from './energyNav'
 
 const MAIN = [
-  { href: '/shop', label: 'Shop' },
-  { href: '/tools', label: 'All energy tools' },
-  { href: '/my-energy', label: 'My Energy' },
-  { href: '/about', label: 'About' },
-  { href: '/contact', label: 'Contact us' },
+  { href: '/shop', label: 'Shop', Icon: ShoppingBag },
+  { href: '/my-energy', label: 'My Energy', Icon: Gauge },
+  { href: '/track', label: 'Track an order', Icon: PackageSearch },
+  { href: '/contact', label: 'Contact us', Icon: MessageCircle },
 ]
 const SECTIONS = [
   { head: 'Energy Tools', groups: TOOL_GROUPS },
@@ -19,8 +19,8 @@ const SECTIONS = [
   { head: 'Learn', groups: LEARN_GROUPS },
 ]
 
-/** Phone menu (the desktop links are hidden on small screens): main pages plus the grouped My Energy tools. */
-export default function MobileMenu() {
+/** The menu below 1180px, where the header links don't fit: main pages, then each group folded shut. */
+export default function MobileMenu({ signedIn = false }: { signedIn?: boolean }) {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
   useEffect(() => setOpen(false), [pathname])
@@ -28,10 +28,12 @@ export default function MobileMenu() {
     if (!open) return
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
+    document.documentElement.dataset.menu = 'open' // hides the assistant while the menu is up
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
     window.addEventListener('keydown', onKey)
     return () => {
       document.body.style.overflow = prev
+      delete document.documentElement.dataset.menu
       window.removeEventListener('keydown', onKey)
     }
   }, [open])
@@ -47,18 +49,15 @@ export default function MobileMenu() {
           <ul className="ke-mm__main">
             {MAIN.map((l) => (
               <li key={l.href}>
-                <Link href={l.href} onClick={() => setOpen(false)}>{l.label}</Link>
+                <Link href={l.href} onClick={() => setOpen(false)}><l.Icon size={19} aria-hidden /> {l.label}</Link>
               </li>
             ))}
           </ul>
           {SECTIONS.map((sec) => (
-            <div key={sec.head}>
-              <p className="ke-mm__head">{sec.head}</p>
-              {sec.groups.map((g) => (
-            <div key={g.title} className="ke-mm__group">
-              <p className="ke-mm__title">{g.title}</p>
-              <ul>
-                {g.links.map((l) => (
+            <details key={sec.head} className="ke-mm__sec">
+              <summary>{sec.head} <ChevronDown size={18} aria-hidden /></summary>
+              <ul className="ke-mm__group">
+                {sec.groups.flatMap((g) => g.links).filter((l) => !MAIN.some((m) => m.href === l.href)).map((l) => (
                   <li key={l.href}>
                     <Link href={l.href} aria-current={pathname === l.href ? 'page' : undefined} onClick={() => setOpen(false)}>
                       <l.Icon size={17} aria-hidden /> {l.label}
@@ -66,10 +65,13 @@ export default function MobileMenu() {
                   </li>
                 ))}
               </ul>
-            </div>
-              ))}
-            </div>
+            </details>
           ))}
+          <div className="ke-mm__foot">
+            <Link href={signedIn ? '/hub' : '/login'} onClick={() => setOpen(false)}>{signedIn ? 'My account' : 'Sign in'}</Link>
+            <WhatsAppButton style={{ height: 48 }} />
+            <a href="tel:+18763389958">Call 876-338-9958</a>
+          </div>
         </div>
       )}
     </div>
@@ -78,19 +80,31 @@ export default function MobileMenu() {
 
 const CSS = `
 .ke-mm{display:none}
-@media (max-width:767px){.ke-mm{display:block}.ke-nav-inner{gap:14px!important;padding:0 16px!important}}
-@media (max-width:440px){.ke-nav-word{font-size:11.5px!important;letter-spacing:.12em!important}.ke-nav-cta{display:none!important}.ke-nav-back{display:none!important}}
-@media (max-width:379px){.ke-nav-word{font-size:10.5px!important;letter-spacing:.08em!important}}
+.ke-nav-links{display:flex;gap:22px;margin-left:8px;white-space:nowrap;align-items:center}
+.ke-nav-link{display:inline-flex;align-items:center;min-height:40px;font-size:14px;color:rgb(var(--ke-text-rgb) / .78)}
+.ke-nav-link:hover,.ke-nav-link.is-active{color:var(--ke-ink-strong)}
+.ke-nav-link.is-active{box-shadow:inset 0 -2px var(--ke-green-500)}
+@media (max-width:1179px){.ke-nav-links{display:none}.ke-mm{display:block}}
+@media (max-width:767px){.ke-nav-inner{gap:12px!important;padding:0 16px!important}.ke-nav-cart,.ke-nav-signin{display:none!important}}
+@media (max-width:440px){.ke-nav-word{font-size:13px!important;letter-spacing:.12em!important}}
+@media (max-width:340px){.ke-nav-word{display:none}}
 .ke-mm__btn{display:grid;place-items:center;width:40px;height:40px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .16);background:transparent;color:var(--ke-ink-strong);cursor:pointer}
 .ke-mm__sheet{position:fixed;left:0;right:0;top:calc(var(--ke-ann-h, 0px) + 64px);bottom:0;z-index:60;overflow-y:auto;padding:14px 20px calc(96px + env(safe-area-inset-bottom));background:rgb(var(--ke-bg-rgb) / .98);border-top:1px solid rgb(var(--ke-fg-rgb) / .08);animation:ke-mm-in .16s ease-out}
 @keyframes ke-mm-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1}}
 .ke-mm ul{list-style:none;margin:0;padding:0}
 .ke-mm__main{display:grid;gap:2px;padding-bottom:12px;border-bottom:1px solid rgb(var(--ke-fg-rgb) / .08)}
 .ke-mm .ke-mm__main a,.ke-mm .ke-mm__main a:visited{color:var(--ke-ink-strong)}
-.ke-mm__main a{display:block;padding:12px 4px;color:var(--ke-ink-strong);font-family:var(--font-display);font-weight:600;font-size:17px;text-decoration:none}
-.ke-mm__head{margin:18px 0 4px;font-family:var(--font-display);font-weight:700;font-size:17px;color:var(--ke-ink-strong)}
-.ke-mm__title{margin:12px 0 4px;font-family:var(--font-mono);font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--ke-accent-text)}
-.ke-mm__group a{display:flex;gap:12px;align-items:center;padding:10px 4px;color:rgb(var(--ke-text-rgb) / .86);font-size:15px;text-decoration:none}
-.ke-mm__group a svg{color:var(--ke-accent-text);flex:none}
-.ke-mm__group a[aria-current=page]{color:var(--ke-ink-strong);font-weight:600}
+.ke-mm__main a{display:flex;align-items:center;gap:12px;min-height:50px;font-family:var(--font-display);font-weight:600;font-size:18px;text-decoration:none}
+.ke-mm__main svg,.ke-mm__group svg{color:var(--ke-accent-text);flex:none}
+.ke-mm__sec{border-bottom:1px solid rgb(var(--ke-fg-rgb) / .08)}
+.ke-mm__sec summary{display:flex;align-items:center;justify-content:space-between;min-height:54px;font-family:var(--font-display);font-weight:600;font-size:18px;color:var(--ke-ink-strong);cursor:pointer;list-style:none}
+.ke-mm__sec summary::-webkit-details-marker{display:none}
+.ke-mm__sec summary svg{transition:transform .25s}
+.ke-mm__sec[open] summary svg{transform:rotate(180deg)}
+.ke-mm .ke-mm__group{padding-bottom:12px}
+.ke-mm .ke-mm__group a{display:flex;gap:12px;align-items:center;min-height:46px;color:rgb(var(--ke-text-rgb) / .86);font-size:16px;text-decoration:none}
+.ke-mm .ke-mm__group a[aria-current=page]{color:var(--ke-ink-strong);font-weight:600}
+.ke-mm__foot{display:grid;gap:10px;padding-top:20px}
+.ke-mm .ke-mm__foot>a{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:999px;font-weight:600;font-size:16px}
+.ke-mm .ke-mm__foot>a:not([style]){border:1px solid rgb(var(--ke-fg-rgb) / .22);color:var(--ke-ink-strong)}
 `

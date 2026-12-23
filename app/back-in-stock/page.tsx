@@ -7,7 +7,7 @@ import { getShopProducts } from '@/lib/products'
 import BackInStockList from './BackInStockList'
 
 export const metadata = {
-  title: 'Back in stock: Kingston Energies',
+  title: 'Back in stock',
   description: 'Sold out for now — join the waitlist and we’ll email you the moment it’s back.',
 }
 
@@ -31,7 +31,6 @@ export default async function BackInStockPage() {
       <main style={{ paddingTop: 64 }}>
         <section style={{ maxWidth: 1240, margin: '0 auto', padding: '96px 32px 48px' }}>
           <Reveal>
-            <div style={overline}>BACK IN STOCK</div>
             <h1
               style={{
                 fontFamily: 'var(--font-display)',

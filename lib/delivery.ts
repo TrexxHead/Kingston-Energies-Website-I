@@ -4,6 +4,7 @@
  * /legal/delivery. Kingston and St. Andrew are always priced identically.
  */
 
+import { isHoliday } from './holidays'
 import { FREE_DELIVERY_THRESHOLD } from './pricing'
 
 export type DeliveryMethod = 'standard' | 'express' | 'pickup'
@@ -85,14 +86,15 @@ export function deliveryBusinessDays(method: DeliveryMethod, parish: string): [n
   return viaKnutsford(parish) ? [1, 2] : [1, 3]
 }
 
-/** Adds business days (Mon–Fri) to a date. Public holidays aren't known here, so the range says "about". */
+/** Adds business days (Mon–Fri, not a Jamaican public holiday) to a date. */
 export function addBusinessDays(from: Date, days: number): Date {
   const d = new Date(from)
   let left = days
   while (left > 0) {
     d.setDate(d.getDate() + 1)
     const wd = d.getDay()
-    if (wd !== 0 && wd !== 6) left--
+    const day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    if (wd !== 0 && wd !== 6 && !isHoliday(day)) left--
   }
   return d
 }

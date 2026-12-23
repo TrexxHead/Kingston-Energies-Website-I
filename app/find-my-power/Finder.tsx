@@ -80,7 +80,6 @@ export default function Finder({ products }: { products: ShopProduct[] }) {
 
   return (
     <section style={{ maxWidth: 760, margin: '0 auto', padding: '96px 24px 120px' }}>
-      <div style={overline}>FIND MY POWER</div>
       <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(34px,6vw,52px)', lineHeight: 1.05, letterSpacing: '-.03em', color: 'var(--ke-ink-strong)', margin: '18px 0 8px' }}>
         {step === 'goal' ? 'What are you trying to solve?' : step === 'details' ? 'A few details.' : result?.picks.length ? 'Here’s what fits.' : 'An honest answer.'}
       </h1>

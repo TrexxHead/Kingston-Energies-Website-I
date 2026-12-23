@@ -26,7 +26,7 @@ export const CAPACITY_BANDS: Band[] = [
   { id: 'lt10', label: 'Under 10,000 mAh', test: (n) => n < 10000 },
   { id: '10-15', label: '10,000–15,000 mAh', test: (n) => n >= 10000 && n < 15000 },
   { id: '15-25', label: '15,000–25,000 mAh', test: (n) => n >= 15000 && n < 25000 },
-  { id: '25+', label: '25,000 mAh +', test: (n) => n >= 25000 },
+  { id: '25+', label: '25,000 mAh or more', test: (n) => n >= 25000 },
 ]
 
 export const WATT_BANDS: Band[] = [

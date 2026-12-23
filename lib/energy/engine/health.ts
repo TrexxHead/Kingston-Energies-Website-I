@@ -5,7 +5,8 @@ import { type CalcResult, type Assumption, refuse, isPositive } from './result'
  *
  * Expected output for each day = system size × PVGIS typical kWh per kWp
  * for that month ÷ days in the month, less panel ageing. "Typical" is a
- * long-term average, not that day's weather, so:
+ * long-term average. Where the day's actual sunlight is known (`sun`), it
+ * scales that day's expected output. Either way:
  *  - each window (7 / 30 / 90 days) gets an expected RANGE from PVGIS's
  *    year-to-year spread for those months, widened for shorter windows
  *    (daily weather treated as independent: spread × √(month days ÷ n));
@@ -49,6 +50,8 @@ export interface HealthInput {
   zeroExport?: boolean
   /** The battery is often full by early afternoon. */
   batteryOftenFull?: boolean
+  /** Each day's sunlight ÷ the usual for its month (YYYY-MM-DD → ratio). Days without one use the typical. */
+  sun?: Record<string, number>
   /** Days the owner knows the system was off (outage, maintenance). */
   excluded?: string[]
 }
@@ -78,20 +81,22 @@ export interface HealthResult {
   next: string
   inspect: 'no' | 'if_no_change' | 'yes'
   deviationPct: number | null
+  /** Usable days whose expected output allows for that day's actual sunlight. */
+  weatherDays: number
 }
 
 const iso = (d: Date) => d.toISOString().slice(0, 10)
 const daysInMonth = (y: number, m: number) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate()
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
-export function expectedForDay(date: string, kwp: number, t: TypicalYield, ageYears = 0): { kwh: number; spread: number; sun: number | null; month: number } {
+export function expectedForDay(date: string, kwp: number, t: TypicalYield, ageYears = 0, sunRatio = 1): { kwh: number; spread: number; sun: number | null; month: number } {
   const d = new Date(`${date}T12:00:00Z`)
   const m = d.getUTCMonth()
   const dim = daysInMonth(d.getUTCFullYear(), m)
   const ageing = Math.max(0, 1 - HEALTH.degradationPerYear * Math.max(0, ageYears))
   const base = t.monthly[m] / dim
   const spread = t.monthlySd && t.monthly[m] > 0 ? t.monthlySd[m] / t.monthly[m] : HEALTH.fallbackMonthlySpread
-  return { kwh: kwp * base * ageing, spread, sun: t.monthlyIrradiation ? t.monthlyIrradiation[m] / dim : null, month: m }
+  return { kwh: kwp * base * ageing * sunRatio, spread, sun: t.monthlyIrradiation ? (t.monthlyIrradiation[m] / dim) * sunRatio : null, month: m }
 }
 
 export function systemHealth(i: HealthInput): CalcResult<HealthResult> {
@@ -112,7 +117,7 @@ export function systemHealth(i: HealthInput): CalcResult<HealthResult> {
   const usable: { date: string; kwh: number; exp: ReturnType<typeof expectedForDay> }[] = []
   for (const date of dates) {
     const kwh = clean.get(date)!
-    const exp = expectedForDay(date, i.kwp, i.typical, age)
+    const exp = expectedForDay(date, i.kwp, i.typical, age, isPositive(i.sun?.[date]) ? i.sun![date] : 1)
     if (excluded.has(date) || kwh < exp.kwh * HEALTH.downtimeShare) downtime.push(date)
     else usable.push({ date, kwh, exp })
   }
@@ -170,6 +175,10 @@ export function systemHealth(i: HealthInput): CalcResult<HealthResult> {
   if (downtime.length)
     explanations.push(`${downtime.length} day${downtime.length === 1 ? '' : 's'} with almost no output (or marked as off) — set aside as downtime: a power cut with a grid-tied inverter, the inverter switched off, or missing data. Not counted as low performance.`)
   if (age > 0) explanations.push(`Expected output allows ${(HEALTH.degradationPerYear * 100).toFixed(1)}% a year for panel ageing (${age} year${age === 1 ? '' : 's'}).`)
+  const weatherDays = usable.filter((u) => isPositive(i.sun?.[u.date])).length
+  const lastWeek = usable.filter((u) => u.date >= daysAgo(6))
+  const weekKnown = lastWeek.length > 0 && lastWeek.filter((u) => isPositive(i.sun?.[u.date])).length / lastWeek.length >= 0.7
+  if (weatherDays) explanations.push(`Expected output allows for how sunny it actually was on ${weatherDays} of ${usable.length} days (NASA satellite data for the parish).${weatherDays < usable.length ? ' The rest use the long-term average: NASA publishes about a week behind.' : ''}`)
   const curtailmentPossible = !!(i.zeroExport && i.batteryOftenFull)
 
   let verdict: HealthVerdict
@@ -209,7 +218,10 @@ export function systemHealth(i: HealthInput): CalcResult<HealthResult> {
       : 'Check for new shade, dirt or an alarm in the app. If the next two weeks are still below range, book an inspection.'
   } else if (w7.status === 'below') {
     verdict = curtailmentPossible ? 'curtailed' : 'short_dip'
-    next = 'A low week on its own is usually weather. Check again next week; if it was a sudden drop on clear days, look at the app for alarms.'
+    if (weekKnown && verdict === 'short_dip') inspect = 'if_no_change'
+    next = weekKnown
+      ? 'The sunlight those days doesn’t explain it. Look at the app for alarms, and at the panels for new shade or dirt, then check again next week.'
+      : 'A low week on its own is usually weather. Check again next week; if it was a sudden drop on clear days, look at the app for alarms.'
   } else {
     verdict = 'healthy'
     next = 'Keep the routine below — a glance at the app daily and a comparison each month.'
@@ -219,13 +231,13 @@ export function systemHealth(i: HealthInput): CalcResult<HealthResult> {
   else if (i.zeroExport) explanations.push('Zero-export systems can throttle on light-use days once the battery is full; busy days give the fairest test.')
   if (startedInWinter && (verdict === 'recent_low' || verdict === 'persistent_low'))
     explanations.push('It dropped as the sun got lower for winter — new shade to the south (a tree, a tank, a building) is a likely cause; if so it should recover from March.')
-  if (verdict === 'short_dip' || verdict === 'recent_low') explanations.push('Typical output is a long-term average; a cloudy spell can pull a week 30–50% under it.')
+  if ((verdict === 'short_dip' && !weekKnown) || (verdict === 'recent_low' && !weatherDays)) explanations.push('Typical output is a long-term average; a cloudy spell can pull a week 30–50% under it.')
 
   const ref = w30.status !== 'not_enough' ? w30 : w7
   const HEAD: Record<HealthVerdict, string> = {
     insufficient: 'Not enough days to judge yet',
     healthy: 'Working as expected',
-    short_dip: 'A low week — most likely weather',
+    short_dip: weekKnown ? 'A low week, even allowing for the weather' : 'A low week — most likely weather',
     recent_low: 'Below the expected range this month',
     persistent_low: 'Consistently below the expected range',
     curtailed: 'Low, but likely throttled by a full battery',
@@ -233,7 +245,7 @@ export function systemHealth(i: HealthInput): CalcResult<HealthResult> {
     high: 'Higher than possible — check the figures',
   }
   const assumptions: Assumption[] = [
-    { id: 'health.typical', description: 'Expected output is PVGIS’s long-term typical for that month at this place, tilt and direction — not that day’s weather.', value: 1 },
+    { id: 'health.typical', description: 'Expected output is PVGIS’s long-term typical for that month at this place, tilt and direction' + (weatherDays ? ', scaled by that day’s sunlight against the usual for the month where NASA has it.' : ' — not that day’s weather.'), value: 1 },
     { id: 'health.range', description: `Expected range is ±${HEALTH.bandSpreads} × the year-to-year spread for those months${i.typical.monthlySd ? ' (PVGIS)' : ` (assumed ${HEALTH.fallbackMonthlySpread * 100}%)`}, widened for shorter windows.`, value: HEALTH.bandSpreads },
     { id: 'health.downtime', description: `Days under ${HEALTH.downtimeShare * 100}% of expected count as downtime.`, value: HEALTH.downtimeShare },
     { id: 'health.ageing', description: `Panels lose ${(HEALTH.degradationPerYear * 100).toFixed(1)}% a year.`, value: HEALTH.degradationPerYear },
@@ -251,6 +263,7 @@ export function systemHealth(i: HealthInput): CalcResult<HealthResult> {
       next,
       inspect,
       deviationPct: verdict === 'insufficient' || ref.index == null ? null : (ref.index - 1) * 100,
+      weatherDays,
     },
     basis: 'customer_entered',
     assumptions,

@@ -5,6 +5,7 @@ import { CalendarPlus } from 'lucide-react'
 import { card, label, input, muted, h2, Btn } from '@/app/my-energy/_components/ui'
 import WhatsAppButton from '@/components/WhatsAppButton'
 import { WINDOWS, WINDOW_LABEL, type BookingWindow, type DaySlots } from '@/lib/bookings/config'
+import HoldButton from '@/components/motion/HoldButton'
 
 interface Data {
   booking: { bookingNo: string; serviceName: string; date: string; window: BookingWindow; status: string; depositAmount: number; depositStatus: string }
@@ -140,7 +141,7 @@ export default function ManageBooking({ token }: { token: string }) {
             <textarea id="bm-reason" style={{ ...input, height: 72, paddingTop: 10 }} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <Btn variant="danger" disabled={busy} onClick={() => send({ action: 'cancel', reason: reason || undefined }, 'Cancelled. We’ve let the team know.')}>{busy ? 'Cancelling…' : 'Yes, cancel it'}</Btn>
+            <HoldButton disabled={busy} onConfirm={() => send({ action: 'cancel', reason: reason || undefined }, 'Cancelled. We’ve let the team know.')}>{busy ? 'Cancelling…' : 'Hold to cancel the visit'}</HoldButton>
             <Btn variant="ghost" onClick={() => setMode('view')}>Keep my booking</Btn>
           </div>
         </section>

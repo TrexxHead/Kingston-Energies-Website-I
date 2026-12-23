@@ -23,6 +23,8 @@ import QuoteRequest from './QuoteRequest'
 import DesignInsights from './DesignInsights'
 import type { DesignSnapshot } from '@/lib/solarProjects'
 import { DAYS_PER_MONTH } from '@/lib/energy/engine/units'
+import Glide from '@/components/motion/Glide'
+import TiltRange from '@/components/motion/TiltRange'
 
 /**
  * “Design your system” — one flow from a household to a system, a price and
@@ -314,6 +316,7 @@ export default function SystemDesigner() {
         <section style={card} aria-labelledby="sd-1">
           <Step n={1} id="sd-1" title="How much power do you use?" />
           <div className="ke-sd-seg" role="radiogroup" aria-label="Where your usage comes from">
+            <Glide bg="color-mix(in srgb, var(--ke-green-400) 14%, transparent)" border="var(--ke-green-400)" />
             <button type="button" role="radio" aria-checked={source === 'bill'} onClick={() => setSource('bill')}>
               <Receipt size={15} aria-hidden /> From my JPS bill
             </button>
@@ -384,7 +387,7 @@ export default function SystemDesigner() {
             <label htmlFor="sd-night" style={label}>
               How much of it is after dark? <strong style={{ color: 'var(--ke-accent-text)' }}>{nightPct}%</strong>
             </label>
-            <input id="sd-night" type="range" min={0} max={100} step={1} value={nightPct} onChange={(e) => (setNightPct(Number(e.target.value)), setNightFromList(false))} className="ke-sd-range" />
+            <TiltRange id="sd-night" format={(v) => `${v}% after dark`} min={0} max={100} step={1} value={nightPct} onChange={(e) => (setNightPct(Number(e.target.value)), setNightFromList(false))} className="ke-sd-range" />
             <p style={{ ...muted, fontSize: 12.5, margin: '2px 0 0' }}>A/C at night pushes this to 60–70%. Batteries are sized for what you use after dark.</p>
             {tou && (
               <div data-testid="sd-tou" style={{ ...muted, fontSize: 13, margin: '8px 0 0', display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
@@ -454,7 +457,7 @@ export default function SystemDesigner() {
               <label htmlFor="sd-psh" style={label}>
                 Peak sun hours <strong style={{ color: 'var(--ke-accent-text)' }}>{psh}</strong>
               </label>
-              <input id="sd-psh" type="range" min={4} max={6.5} step={0.5} value={psh} onChange={(e) => setPsh(Number(e.target.value))} className="ke-sd-range" />
+              <TiltRange id="sd-psh" format={(v) => `${v} hours`} min={4} max={6.5} step={0.5} value={psh} onChange={(e) => setPsh(Number(e.target.value))} className="ke-sd-range" />
             </div>
           </div>
           <p style={{ ...muted, fontSize: 12.5, margin: '8px 0 0' }}>

@@ -1,3 +1,5 @@
+import { isWrongSpec } from '@/lib/catalogue/verifiedSpecs'
+import { REAL_REVIEW } from '@/lib/reviews'
 import { prisma } from '@/lib/prisma'
 import { resolveVariants } from '@/lib/shop/variants'
 import { CATALOG, type ShopProduct, type SpecItem, type Category } from '@/lib/catalog'
@@ -92,7 +94,7 @@ function overlay(base: ShopProduct, db: DbProduct): ShopProduct {
     inStock: db.stock > 0,
     image: db.images[0] ?? base.image,
     gallery,
-    spec: db.spec ?? base.spec,
+    spec: isWrongSpec(base.id, db.spec) ? base.spec : (db.spec ?? base.spec),
     badge: db.badge ?? base.badge,
     warranty: db.warranty ?? base.warranty,
     features: db.features.length ? db.features : base.features,
@@ -148,6 +150,7 @@ export async function getShopProducts(): Promise<ShopProduct[]> {
   try {
     const grouped = await prisma.review.groupBy({
       by: ['productId'],
+      where: REAL_REVIEW,
       _avg: { rating: true },
       _count: { _all: true },
     })

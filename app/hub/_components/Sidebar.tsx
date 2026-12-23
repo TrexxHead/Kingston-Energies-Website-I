@@ -16,7 +16,6 @@ import {
   UserRound,
   LifeBuoy,
   Settings,
-  Leaf,
   Bell,
   ExternalLink,
   Menu,
@@ -29,7 +28,6 @@ import {
   ChevronRight,
   Sun,
 } from 'lucide-react'
-import { formatCo2 } from '@/lib/impact'
 import { HUB_MAIN_NAV, HUB_TOOLS_NAV, HUB_FOOTER_NAV, type HubNavItem } from './hubNav'
 
 const ICONS: Record<string, typeof LayoutDashboard> = {
@@ -67,7 +65,6 @@ const PILL_SPRING = { type: 'spring', stiffness: 500, damping: 34 } as const
  */
 export default function Sidebar() {
   const pathname = usePathname()
-  const [co2, setCo2] = useState<string | null>(null)
   const [unread, setUnread] = useState(0)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
@@ -106,21 +103,6 @@ export default function Sidebar() {
       .catch(() => {})
     return () => { cancelled = true }
   }, [pathname])
-
-  useEffect(() => {
-    let cancelled = false
-    fetch('/api/hub/summary')
-      .then((r) => r.json())
-      .then((d) => {
-        if (!cancelled) setCo2(formatCo2(Number(d.co2Kg) || 0))
-      })
-      .catch(() => {
-        if (!cancelled) setCo2(formatCo2(0))
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
 
   return (
     <>
@@ -232,31 +214,6 @@ export default function Sidebar() {
             <NavRow key={item.href} item={item} pathname={pathname} collapsed={collapsed} />
           ))}
         </nav>
-
-        {/* CO2 saved card — proportional to items purchased. Hidden when
-            collapsed, there's no room for it at 64px. */}
-        {!collapsed && (
-          <div
-            style={{
-              margin: '18px 4px',
-              padding: '16px 16px 18px',
-              borderRadius: 14,
-              background: 'linear-gradient(160deg, rgba(147,201,63,.16), rgba(147,201,63,.04))',
-              border: '1px solid rgba(147,201,63,.22)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 7, color: 'rgb(var(--ke-fg-rgb) / .7)' }}>
-              <Leaf size={14} color="var(--ke-green-400)" />
-              <span style={{ fontSize: 11.5 }}>
-                Lifetime CO<sub>2</sub> saved
-              </span>
-            </div>
-            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 26, marginTop: 6 }}>
-              {co2 ?? 'N/A'}
-            </div>
-            <div style={{ fontSize: 10.5, color: 'rgb(var(--ke-fg-rgb) / max(.62, var(--ke-text-min-a)))', marginTop: 4 }}>Estimated from your orders</div>
-          </div>
-        )}
 
         <nav style={{ display: 'flex', flexDirection: 'column', gap: 3, marginTop: collapsed ? 8 : 0 }}>
           {HUB_FOOTER_NAV.map((item) => (

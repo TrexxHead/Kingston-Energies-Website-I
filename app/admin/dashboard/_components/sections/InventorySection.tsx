@@ -12,6 +12,7 @@ import TextInput from '../ui/TextInput'
 import { cardStyle, h3Style } from '../ui/card'
 import { fmt } from '../mockData'
 import ProcurementCard from './ProcurementCard'
+import HoldButton from '@/components/motion/HoldButton'
 
 type Category = 'POWERBANKS' | 'CHARGERS' | 'STATIONS' | 'ACCESSORIES' | 'COMPONENTS'
 
@@ -320,7 +321,6 @@ export default function InventorySection() {
   const removeSpec = (i: number) => setSpecs((prev) => prev.filter((_, idx) => idx !== i))
 
   const deleteProduct = async (p: Product) => {
-    if (!confirm(`Permanently delete ${p.name}? This can't be undone.`)) return
     await fetch(`/api/admin/products/${p.id}`, { method: 'DELETE' })
     loadProducts()
   }
@@ -474,7 +474,7 @@ export default function InventorySection() {
                     <button type="button" aria-label="Archive" title="Archive (hide without deleting)" onClick={() => setArchived(p, true)} style={iconBtn}><Archive size={13} /></button>
                   </>
                 )}
-                <button type="button" aria-label="Delete" title="Delete permanently" onClick={() => deleteProduct(p)} style={iconBtn}><Trash2 size={13} /></button>
+                <HoldButton className="on-surface" ariaLabel={`Hold to permanently delete ${p.name}`} onConfirm={() => deleteProduct(p)}><Trash2 size={13} aria-hidden /> Hold to delete</HoldButton>
               </span>
             </div>
           )

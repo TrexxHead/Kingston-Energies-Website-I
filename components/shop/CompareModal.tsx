@@ -10,6 +10,7 @@ import { analytics } from '@/lib/analytics'
 import { Button } from './ui'
 import ProductBenchmarkDetail from './ProductBenchmarkDetail'
 import { COMPARE_ROWS, compareSummary } from '@/lib/shop/compare'
+import Glide from '@/components/motion/Glide'
 
 const ROWS = COMPARE_ROWS
 
@@ -145,6 +146,7 @@ export default function CompareModal({ onClose }: { onClose: () => void }) {
           </h2>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div role="group" aria-label="View" style={{ display: 'flex', gap: 4, background: 'var(--ke-gray-50,#f6f7f6)', borderRadius: 999, padding: 3 }}>
+              <Glide bg="var(--color-surface)" border="var(--color-border)" />
               <button
                 type="button"
                 aria-pressed={view === 'table'}

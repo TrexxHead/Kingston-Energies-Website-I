@@ -130,7 +130,7 @@ function CheckoutInner() {
     if (hydrated && empty && !placing) router.replace('/cart')
   }, [hydrated, empty, placing, router])
 
-  if (!hydrated || empty) return null
+  if (!hydrated || empty) return <CommerceShell footerCta={false}><p role="status" style={{ minHeight: '60vh', padding: '96px 32px', textAlign: 'center', fontSize: 16 }}>Opening checkout…</p></CommerceShell>
 
   const selected = methods[payment]
 
@@ -256,9 +256,8 @@ function CheckoutInner() {
   }
 
   return (
-    <CommerceShell>
+    <CommerceShell footerCta={false}>
       <section style={{ maxWidth: 720, margin: '0 auto', padding: '56px 32px 96px' }}>
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--color-primary)' }}>SECURE&nbsp;CHECKOUT</div>
         <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(32px,5vw,44px)', letterSpacing: '-.025em', lineHeight: 1, color: 'var(--color-text)', margin: '14px 0 0' }}>
           {HEADLINES[step]}
         </h1>
@@ -285,6 +284,7 @@ function CheckoutInner() {
             <div data-testid="running-total" style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 18px', justifyContent: 'space-between', marginTop: 18, padding: '12px 16px', borderRadius: 14, background: 'var(--color-primary-soft)', fontSize: 13.5, color: 'var(--color-text-muted)' }}>
               <span>Items {fmt(subtotal)}{discounts > 0 && <> · Savings −{fmt(discounts)}</>} · {deliveryMethod === 'pickup' ? 'Pickup free' : `Delivery ${fee === 0 ? 'free' : fmt(fee)}`}</span>
               <strong style={{ color: 'var(--color-text)' }}>Total {fmt(total)}</strong>
+              <span style={{ flexBasis: '100%' }}>{items.map((i) => `${i.name}${i.qty > 1 ? ` × ${i.qty}` : ''}`).join(', ')}</span>
             </div>
           )
         })()}
@@ -352,6 +352,7 @@ function CheckoutInner() {
                     {PICKUP_LOCATIONS.map((loc, i) => (
                       <Radio key={loc.name} name="pickupLoc" label={`${loc.name}: ${loc.address}`} checked={pickupLocation === i} onChange={() => setPickupLocation(i)} />
                     ))}
+                    <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: 'var(--color-text-muted)' }}>These are pickup points, not shops. Come once we’ve messaged you that your order is ready.</p>
                   </div>
                 </div>
               ) : (

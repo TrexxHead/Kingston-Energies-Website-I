@@ -118,8 +118,10 @@ function LoginForm() {
 
       <form onSubmit={handleSubmit}>
         <div style={{ marginBottom: 14 }}>
-          <label style={authLabelStyle}>Email or username</label>
+          <label htmlFor="login-id" style={authLabelStyle}>Email or username</label>
           <input
+            id="login-id"
+            autoComplete="username"
             type="text"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -132,12 +134,14 @@ function LoginForm() {
 
         <div>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <label style={authLabelStyle}>Password</label>
+            <label htmlFor="login-pw" style={authLabelStyle}>Password</label>
             <Link href="/forgot-password" style={{ fontSize: 12.5, color: 'var(--ke-accent-text)' }}>
               Forgot password?
             </Link>
           </div>
           <input
+            id="login-pw"
+            autoComplete="current-password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}

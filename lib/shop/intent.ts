@@ -118,6 +118,11 @@ export function parseShopQuery(raw: string): ShopIntent {
 /** True when the query was understood as a need rather than a product name. */
 export const isIntent = (i: ShopIntent) => i.understood.length > 0
 
+/** Appliances that charge over USB; everything else named in APPLIANCES needs a wall outlet or its own supply. */
+const USB_OK = new Set(['laptop', 'lights'])
+/** True when the appliance the customer named can't run from a product without a wall outlet. */
+export const needsOutlet = (i: ShopIntent) => i.appliance != null && !USB_OK.has(i.appliance)
+
 /** Apply an intent to the catalogue: filter, then rank by name match on any words left. */
 export function applyIntent(products: ShopProduct[], intent: ShopIntent): ShopProduct[] {
   const kept = products.filter((p) => {
@@ -125,6 +130,8 @@ export function applyIntent(products: ShopProduct[], intent: ShopIntent): ShopPr
     if (intent.categories && !intent.categories.includes(p.cat)) return false
     const isPanel = /solar panel/i.test(p.name)
     if (intent.need === 'backup' && isPanel) return false
+    // Never answer "for my fridge" with something that has no wall outlet.
+    if (needsOutlet(intent) && !connectorsOf(p).includes('AC outlet')) return false
     if (intent.need === 'solar' && p.cat === 'stations' && !isPanel && !/solar/i.test(p.spec)) return false
     if (intent.minMah != null) {
       const mah = listedMah(p)
@@ -152,6 +159,6 @@ export function intentReason(p: ShopProduct, intent: ShopIntent): string | null 
     if (intent.device.magsafe && cs.includes('MagSafe')) return `MagSafe — snaps onto ${intent.device.device}`
     if (cs.includes('USB-C') && intent.device.connector === 'Lightning') return `USB-C charger — pair it with a USB-C to Lightning cable`
   }
-  if (intent.need === 'backup' && p.cat === 'stations') return 'Check how long it would run your devices on the product page'
+  if (intent.need === 'backup' && p.cat === 'stations') return !connectorsOf(p).includes('AC outlet') ? 'Charges phones, tablets and laptops. It has no wall outlet' : 'Check how long it would run your devices on the product page'
   return null
 }

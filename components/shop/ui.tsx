@@ -68,6 +68,7 @@ export function FeatureIcon({ tone = 'green', size = 48, children }: { tone?: Fe
 interface ButtonProps {
   variant?: 'primary' | 'outline' | 'ghost'
   size?: 'sm' | 'lg'
+  type?: 'button' | 'submit'
   block?: boolean
   onClick?: () => void
   disabled?: boolean
@@ -79,6 +80,7 @@ interface ButtonProps {
 export function Button({
   variant = 'primary',
   size = 'lg',
+  type = 'button',
   block = false,
   onClick,
   disabled = false,
@@ -112,7 +114,7 @@ export function Button({
 
   return (
     <button
-      type="button"
+      type={type}
       onClick={onClick}
       disabled={disabled}
       style={{ ...base, ...variants[variant] }}

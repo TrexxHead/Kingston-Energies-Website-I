@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import Link from 'next/link'
 import { CloudLightning, Phone, ExternalLink } from 'lucide-react'
 import { OFFICIAL } from '@/lib/storm/guidance'
+import SquashSwitch from '@/components/motion/SquashSwitch'
 
 /**
  * Storm mode (audit §18.4): a simplified, battery- and data-light version
@@ -46,9 +47,10 @@ export default function StormModeShell({ children }: { children: ReactNode }) {
     <Ctx.Provider value={on}>
       <div className={on ? 'ke-storm-mode' : undefined} data-storm-mode={on ? 'on' : 'off'}>
         <div className="ke-sm-bar">
-          <button type="button" className="ke-sm-toggle" aria-pressed={on} onClick={toggle} data-testid="storm-mode-toggle">
-            <CloudLightning size={18} aria-hidden /> {on ? 'Storm mode is on — turn off' : 'Storm mode'}
-          </button>
+          <SquashSwitch checked={on} onChange={toggle} labelledBy="sm-switch" size={32} testId="storm-mode-toggle" />
+          <span id="sm-switch" className="ke-sm-toggle">
+            <CloudLightning size={18} aria-hidden /> Storm mode
+          </span>
           {!on && <span className="ke-sm-hint">Simpler, larger and lighter on battery and data for use during an outage.</span>}
         </div>
         {on && (

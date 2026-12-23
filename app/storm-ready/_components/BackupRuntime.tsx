@@ -16,6 +16,7 @@ import { CalcLayout, CalcInputs, CalcAdvanced, CalcResult, CalcReliability, Calc
 import { buildWorkings } from '@/lib/energy/workings'
 import { reliability, type SourcedInput } from '@/lib/energy/reliability'
 import { OUTAGE_SCENARIOS, PRIORITIES, PRIORITY_LABEL, PRIORITY_HINT, looksMedical, outageChecks, priorityPlan, suggestPriority, type Priority } from '@/lib/energy/engine/outage'
+import Glide from '@/components/motion/Glide'
 
 /**
  * "How long will my backup last?" — the visitor's own devices (from My
@@ -383,6 +384,7 @@ export default function BackupRuntime() {
             <CalcInputs title="The outage you’re planning for" id="br-outage-title" eyebrow="Your plan">
               <div style={{ display: 'grid', gap: 8 }} data-testid="br-outage">
                 <div className="ke-sr-chips" role="radiogroup" aria-label="Outage length">
+                  <Glide />
                   {[...OUTAGE_SCENARIOS, { id: 'custom', label: 'Custom', hours: 0 }].map((o) => (
                     <button key={o.id} type="button" role="radio" aria-checked={outageId === o.id} data-testid={`br-out-${o.id}`} onClick={() => setOutageId(o.id)}>
                       {o.label}

@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Cookie } from 'lucide-react'
 import { CONSENT_KEY as KEY, dispatchConsentChange } from '@/lib/consent'
 
 /**
@@ -57,7 +56,7 @@ export default function CookieConsent() {
         bottom: 'calc(var(--ke-bb-h, 0px) + var(--ke-cb-gap, 20px))',
         zIndex: 70,
         // Leaves room for the assistant launcher on the right.
-        width: 'min(340px, calc(100vw - var(--ke-cb-size, 60px) - 3 * var(--ke-cb-gap, 20px)))',
+        width: 'min(360px, calc(100vw - var(--ke-cb-size, 60px) - 3 * var(--ke-cb-gap, 20px)))',
         // Solid, not frosted glass: over the dark pages the glass turned grey and the text failed contrast (audit §23.5a).
         background: 'var(--color-surface)',
         border: '1px solid rgba(16,24,20,.08)',
@@ -69,28 +68,22 @@ export default function CookieConsent() {
         transition: 'opacity .35s cubic-bezier(.16,1,.3,1), transform .35s cubic-bezier(.16,1,.3,1)',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: 8 }}>
-        <span style={{ width: 30, height: 30, borderRadius: 9, background: 'var(--color-primary-soft)', color: 'var(--color-primary-strong)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          <Cookie size={16} />
-        </span>
-        <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14, color: 'var(--color-text)' }}>Cookies</span>
-      </div>
-      <p style={{ fontSize: 12.5, lineHeight: 1.5, color: 'var(--color-text-secondary)', margin: '0 0 12px' }}>
-        We use cookies to keep you signed in, remember your cart and improve the site.{' '}
-        <Link href="/legal/privacy" style={{ color: 'var(--color-primary-strong)', textDecoration: 'underline' }}>Learn more</Link>.
+      <p style={{ fontSize: 14, lineHeight: 1.5, color: 'var(--color-text)', margin: '0 0 12px' }}>
+        Cookies keep you signed in and remember your cart. May we also use them to see how the site is used?{' '}
+        <Link href="/legal/privacy" style={{ color: 'var(--color-primary-strong)', textDecoration: 'underline' }}>Privacy</Link>.
       </p>
       <div style={{ display: 'flex', gap: 8 }}>
         <button
           type="button"
           onClick={() => choose('accepted')}
-          style={{ flex: 1, height: 40, borderRadius: 999, border: 'none', background: 'var(--color-primary)', color: 'var(--color-primary-contrast)', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, cursor: 'pointer' }}
+          style={{ flex: 1, height: 44, borderRadius: 999, border: '1.5px solid var(--color-text)', background: 'transparent', color: 'var(--color-text)', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14, cursor: 'pointer' }}
         >
           Accept
         </button>
         <button
           type="button"
           onClick={() => choose('declined')}
-          style={{ flex: 1, height: 40, borderRadius: 999, border: '1px solid var(--color-border)', background: 'transparent', color: 'var(--color-text-secondary)', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, cursor: 'pointer' }}
+          style={{ flex: 1, height: 44, borderRadius: 999, border: '1.5px solid var(--color-text)', background: 'transparent', color: 'var(--color-text)', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14, cursor: 'pointer' }}
         >
           Essential only
         </button>

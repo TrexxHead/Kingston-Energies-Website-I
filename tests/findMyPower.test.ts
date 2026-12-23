@@ -25,14 +25,28 @@ describe('Find My Power recommendations (audit §5.4)', () => {
     expect(none.picks).toEqual([])
     expect(none.noFit?.reason).toMatch(/closest/i)
   })
-  it('refuses to recommend for a fridge the only station cannot run (87 W listed vs ~140 W typical)', () => {
+  it('refuses to recommend for a fridge: nothing stocked has an AC outlet', () => {
     const r = recommend({ ...base, goal: 'outage', devices: ['fridge'], needAc: 'yes' }, catalog)
+    expect(r.picks).toEqual([])
+    expect(r.noFit?.reason).toMatch(/AC outlet/)
+  })
+  it('a stocked station with too little AC output is still refused for a fridge', () => {
+    const small: ShopProduct = { ...catalog.find((p) => p.id === 'st300')!, id: 'small-ac', name: 'Small AC station', spec: 'AC + USB-C', outputWatts: 87 }
+    const r = recommend({ ...base, goal: 'outage', devices: ['fridge'], needAc: 'yes' }, [...catalog, small])
     expect(r.picks).toEqual([])
     expect(r.noFit?.reason).toMatch(/87 W/)
   })
-  it('a Wi-Fi router outage need goes to an AC power station', () => {
+  it('a phone-only outage gets USB picks, including the Anker, described as USB only', () => {
+    const r = recommend({ ...base, goal: 'outage', devices: ['usbc_phone', 'tablet'], needAc: 'unsure', portable: false, duration: 'days', atOnce: 2 }, catalog)
+    expect(r.picks.length).toBeGreaterThan(0)
+    const anker = r.picks.find((p) => p.product.id === 'st300')
+    expect(anker?.performance).toMatch(/USB ports/)
+    expect(anker?.limits.join(' ')).toMatch(/No AC outlet/)
+  })
+  it('a Wi-Fi router needs a wall outlet, which the USB-only Anker does not have', () => {
     const r = recommend({ ...base, goal: 'outage', devices: ['router'], needAc: 'unsure', portable: false }, catalog)
-    expect(r.picks[0]?.product.id).toBe('st300')
+    expect(r.picks).toEqual([])
+    expect(r.noFit?.reason).toMatch(/AC outlet/)
   })
   it('Lightning iPhones get the Lightning cable as an accessory unless the pack is MagSafe', () => {
     const r = recommend({ ...base, devices: ['lightning_phone'] }, catalog)

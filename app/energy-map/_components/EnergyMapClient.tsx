@@ -20,6 +20,8 @@ import { useMyVehicle, VehicleChip } from '@/components/garage/useMyVehicle'
 import { ChargeEstimate, FitBadge } from '@/components/garage/ChargeEstimate'
 import { stationFit } from '@/lib/vehicles/connectors'
 import { plugsIn } from '@/lib/vehicles/vehicle'
+import Glide from '@/components/motion/Glide'
+import Handoff, { Bone } from '@/components/motion/Handoff'
 
 // MapLibre touches window/WebGL — load it in the browser only.
 const KingstonMap = dynamic(() => import('./maps/KingstonMap'), { ssr: false, loading: () => <div style={{ height: 'min(60vh, 520px)', borderRadius: 20, background: '#0b2634' }} /> })
@@ -318,6 +320,7 @@ export default function EnergyMapClient() {
       {/* Map — two independent views behind one tab bar */}
       <section aria-label="Map" style={{ display: 'grid', gap: 10 }}>
         <div role="tablist" aria-label="Choose a map" style={{ display: 'inline-flex', gap: 4, padding: 4, borderRadius: 999, background: 'var(--ke-dark-card)', border: '1px solid var(--ke-dark-hairline)', justifySelf: 'start', flexWrap: 'wrap' }}>
+          <Glide />
           {MAP_TABS.map((t) => (
             <button
               key={t.id}
@@ -383,7 +386,19 @@ export default function EnergyMapClient() {
       {/* Registry list */}
       <section aria-labelledby="list-title" style={{ display: 'grid', gap: 12 }}>
         <h2 id="list-title" style={h2}>{degraded ? 'Last-known locations' : 'Verified locations'}</h2>
-        {loading && <p style={muted}>Loading…</p>}
+        <Handoff ready={!loading} label="Loading charging locations" style={{ display: 'grid', gap: 12 }} skeleton={
+          <div style={{ display: 'grid', gap: 12 }}>
+            {[0, 1, 2].map((i) => (
+              <div key={i} style={card}>
+                <Bone hand="name" w="46%" h={22} />
+                <Bone hand="where" w="68%" h={14} style={{ marginTop: 8 }} />
+                <Bone hand="status" w="36%" h={16} style={{ marginTop: 14 }} />
+                <Bone hand="plugs" h={40} style={{ marginTop: 14 }} />
+              </div>
+            ))}
+          </div>
+        }>
+        <div style={{ display: 'grid', gap: 12 }}>
         {degraded && (
           <div role="status" data-testid="map-degraded" style={{ ...card, borderColor: '#f4b942', display: 'grid', gap: 8 }}>
             <strong style={{ color: 'var(--ke-amber-text)' }}>Live station data is unavailable right now</strong>
@@ -407,8 +422,8 @@ export default function EnergyMapClient() {
           <article id={`station-${s.id}`} key={s.id} style={{ ...card, outline: selected === s.id ? '2px solid var(--ke-green-400)' : 'none' }} aria-labelledby={`st-${s.id}`}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
               <div>
-                <h3 id={`st-${s.id}`} style={{ ...h2, fontSize: 18 }}>{s.name}</h3>
-                <p style={{ ...muted, margin: '4px 0 0' }}>
+                <h3 id={`st-${s.id}`} data-hand="name" style={{ ...h2, fontSize: 18 }}>{s.name}</h3>
+                <p data-hand="where" style={{ ...muted, margin: '4px 0 0' }}>
                   {[s.operator?.name, PARISHES.find((p) => p.id === s.parish)?.name, s.address].filter(Boolean).join(' · ')}
                   {me ? ` · ${distanceKm(me, s).toFixed(1)} km away (straight line)` : ''}
                 </p>
@@ -417,14 +432,14 @@ export default function EnergyMapClient() {
                 {s.access === 'unknown' ? <CircleHelp size={14} aria-hidden /> : s.access !== 'public' && <Lock size={14} aria-hidden />} {ACCESS_LABEL[s.access] ?? s.access}
               </span>
             </div>
-            <p style={{ margin: '10px 0', color: 'var(--ke-ink-strong)', fontWeight: 600, fontSize: 14 }}>{s.statusSummary}</p>
+            <p data-hand="status" style={{ margin: '10px 0', color: 'var(--ke-ink-strong)', fontWeight: 600, fontSize: 14 }}>{s.statusSummary}</p>
             {vehicle && !s.closed && (
               <div style={{ display: 'grid', gap: 6, margin: '0 0 12px', padding: '10px 12px', borderRadius: 12, background: 'rgb(var(--ke-fg-rgb) / .03)' }}>
                 {hasPorts && <FitBadge vehicle={vehicle} groups={s.connectorGroups} />}
                 <ChargeEstimate vehicle={vehicle} groups={s.connectorGroups} price={s.price ?? s.connectorGroups.find((g) => g.price)?.price ?? null} />
               </div>
             )}
-            <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 10 }}>
+            <ul data-hand="plugs" style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 10 }}>
               {s.connectorGroups.map((g, i) => (
                 <li key={g.id ?? i} style={{ display: 'grid', gridTemplateColumns: 'minmax(140px,200px) 1fr', gap: 10 }}>
                   <span style={{ color: 'var(--ke-ink-strong)', fontSize: 13.5 }}>
@@ -496,6 +511,8 @@ export default function EnergyMapClient() {
             )}
           </article>
         ))}
+        </div>
+        </Handoff>
       </section>
 
       {/* Google results — visually and textually separate from the registry */}

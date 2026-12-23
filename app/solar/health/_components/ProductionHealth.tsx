@@ -15,6 +15,7 @@ import { classifyFailure, fetchJson, serverMessage, type FailureKind } from '@/l
 import { aspectText } from '@/lib/energy/engine/solar'
 import { CalcReliability, CalcWorkings } from '@/components/calc/CalcKit'
 import { buildWorkings, workingsReliability } from '@/lib/energy/workings'
+import Glide from '@/components/motion/Glide'
 
 /**
  * Health from daily production (audit §12): import the inverter app's CSV,
@@ -109,6 +110,22 @@ export default function ProductionHealth() {
   const fromShot = useMemo(() => (shot.reading ? toReadings(shot.reading, /^\d{4}-\d{2}$/.test(shotMonth) ? shotMonth : null) : null), [shot.reading, shotMonth])
   const readings: DailyReading[] = source === 'csv' ? (csv?.readings ?? []) : source === 'shot' ? (fromShot?.readings ?? []) : parseTyped(typed, typedStart)
 
+  // Each day's actual sunlight for the years the readings cover (NASA POWER).
+  // Optional: without it the check falls back to the long-term average.
+  const years = useMemo(() => [...new Set(readings.map((r) => r.date.slice(0, 4)))].sort().slice(-3).join(','), [readings])
+  const [sun, setSun] = useState<{ ratios: Record<string, number>; attribution: string } | null>(null)
+  const [sunFailed, setSunFailed] = useState(false)
+  useEffect(() => {
+    setSun(null)
+    setSunFailed(false)
+    if (!parish || !years) return
+    const ctrl = new AbortController()
+    Promise.all(years.split(',').map((y) => fetchJson<{ ratios: Record<string, number>; attribution: string }>(`/api/solar/daily-sun?parish=${parish}&year=${y}`, { signal: ctrl.signal, timeoutMs: 25_000 })))
+      .then((all) => setSun({ ratios: Object.assign({}, ...all.map((a) => a.ratios)), attribution: all[0].attribution }))
+      .catch(() => !ctrl.signal.aborted && setSunFailed(true))
+    return () => ctrl.abort()
+  }, [parish, years])
+
   const result = useMemo(
     () =>
       readings.length && typical.y && kwp.trim()
@@ -120,9 +137,10 @@ export default function ProductionHealth() {
             zeroExport,
             batteryOftenFull: batteryFull,
             excluded,
+            sun: sun?.ratios,
           })
         : null,
-    [readings, typical.y, kwp, age, zeroExport, batteryFull, excluded], // eslint-disable-line react-hooks/exhaustive-deps
+    [readings, typical.y, kwp, age, zeroExport, batteryFull, excluded, sun], // eslint-disable-line react-hooks/exhaustive-deps
   )
 
   // "How this was worked out" (audit §24.2).
@@ -130,6 +148,7 @@ export default function ProductionHealth() {
   const healthWorkings = buildWorkings({
     method: [
       'Expected each day = system size × the typical kWh per kWp for that month at your parish and angle (EU PVGIS) ÷ days in the month, less panel ageing.',
+      sun ? 'Where NASA has published it, that day’s sunlight ÷ the usual for the month scales the day’s expected output, so a cloudy week isn’t read as a fault.' : '',
       'Each 7, 30 and 90-day window gets an expected range from PVGIS’s year-to-year spread, wider for shorter windows because one week’s weather varies more than a season’s.',
       'Days with almost no output are set aside as downtime (outage, inverter off, missing data), not counted as low output.',
       'Performance ratio = kWh made ÷ (kWp × sunlight on the panels); about 0.75–0.85 is normal.',
@@ -145,7 +164,7 @@ export default function ProductionHealth() {
       ...(zeroExport ? [{ label: 'Zero export', value: 'yes', source: 'entered' as const }] : []),
       ...(batteryFull ? [{ label: 'Battery often full', value: 'yes', source: 'entered' as const }] : []),
     ],
-    sources: [typical.attribution ? { name: 'Typical output for your parish', publisher: typical.attribution } : null],
+    sources: [typical.attribution ? { name: 'Typical output for your parish', publisher: typical.attribution } : null, sun ? { name: 'Day-by-day sunlight for your parish', publisher: sun.attribution } : null],
     assumptions: result?.ok ? result.assumptions.map((a) => a.description) : [],
   })
 
@@ -209,6 +228,7 @@ export default function ProductionHealth() {
         <label className="ke-hc-check">
           <input type="checkbox" checked={batteryFull} onChange={(e) => setBatteryFull(e.target.checked)} /> The battery is often full by early afternoon
         </label>
+        {sunFailed && <p role="status" style={{ ...muted, margin: '10px 0 0', fontSize: 13.5 }}>Day-by-day sunlight didn’t load, so days are compared with the long-term average, not their own weather.</p>}
         {typical.state === 'error' && (
           <div style={{ marginTop: 10 }}>
             <LoadNotice status={typical.kind === 'offline' ? 'offline' : 'failed'} failure={typical.kind} message={typical.msg} what="typical sun data (PVGIS) for your parish" then="Your readings can’t be compared until it loads." onRetry={() => setTypicalAttempt((a) => a + 1)} testId="ph-typical-state" />
@@ -219,6 +239,7 @@ export default function ProductionHealth() {
       <section style={card} aria-labelledby="ph-data">
         <h2 id="ph-data" style={h2}>Daily production</h2>
         <div className="ke-hc-tabs" role="tablist" aria-label="How to add production">
+          <Glide />
           {(
             [
               ['csv', 'Import CSV', Upload],

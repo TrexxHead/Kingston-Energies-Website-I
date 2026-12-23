@@ -9,7 +9,7 @@ import {
   Search, Check, Archive, ArchiveRestore, CheckCheck, type LucideIcon,
 } from 'lucide-react'
 import { NOTIFICATION_CATEGORIES, type NotificationCategory } from '@/lib/notifications'
-import Skeleton from '@/components/Skeleton'
+import Handoff, { Bone } from '@/components/motion/Handoff'
 
 interface Note {
   id: string
@@ -132,19 +132,20 @@ export default function NotificationsClient() {
       </div>
 
       {/* List */}
-      {loading ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <Handoff ready={!loading} label="Loading your notifications" skeleton={
+        <div className="ke-bones-surface" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {[0, 1, 2].map((i) => (
             <div key={i} style={{ display: 'flex', gap: 13, padding: 16, borderRadius: 14, background: 'var(--color-surface)', border: '1px solid var(--color-border)' }}>
-              <Skeleton width={36} height={36} radius={10} />
+              <Bone hand="icon" w={36} h={36} r={10} style={{ flex: 'none' }} />
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <Skeleton width="40%" height={13} />
-                <Skeleton width="80%" height={12} />
+                <Bone hand="title" w="40%" h={16} />
+                <Bone hand="body" w="80%" h={16} />
               </div>
             </div>
           ))}
         </div>
-      ) : loadFailure ? (
+      }>
+      {loadFailure ? (
         <LoadNotice status={loadFailure.kind === 'offline' ? 'offline' : 'failed'} failure={loadFailure.kind} message={loadFailure.msg} what="your notifications" onRetry={() => load()} semantic testId="notifications-state" />
       ) : filtered.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '48px 24px', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 16 }}>
@@ -170,16 +171,16 @@ export default function NotificationsClient() {
                   border: `1px solid ${!n.read && !n.archived ? 'rgba(45,138,90,.3)' : 'var(--color-border)'}`,
                 }}
               >
-                <span style={{ width: 36, height: 36, borderRadius: 10, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: `color-mix(in srgb, ${m.tone} 12%, transparent)`, color: m.tone }}>
+                <span data-hand="icon" style={{ width: 36, height: 36, borderRadius: 10, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: `color-mix(in srgb, ${m.tone} 12%, transparent)`, color: m.tone }}>
                   <Icon size={18} />
                 </span>
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div data-hand="title" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                     {!n.read && !n.archived && <span style={{ width: 7, height: 7, borderRadius: 999, background: 'var(--ke-green-500,#4bab6b)', flexShrink: 0 }} />}
                     <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14 }}>{n.title}</span>
                     <span style={{ marginLeft: 'auto', fontFamily: 'var(--font-mono)', fontSize: 10.5, color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>{relTime(n.at)}</span>
                   </div>
-                  {n.body && <p style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: '4px 0 0', lineHeight: 1.45 }}>{n.body}</p>}
+                  {n.body && <p data-hand="body" style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: '4px 0 0', lineHeight: 1.45 }}>{n.body}</p>}
                   <div style={{ display: 'flex', gap: 14, marginTop: 10, alignItems: 'center' }}>
                     {n.href && (
                       <Link href={n.href} onClick={() => !n.read && patch(n.id, { read: true })} style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, color: 'var(--color-primary-strong)' }}>
@@ -201,6 +202,7 @@ export default function NotificationsClient() {
           })}
         </div>
       )}
+      </Handoff>
     </div>
   )
 }

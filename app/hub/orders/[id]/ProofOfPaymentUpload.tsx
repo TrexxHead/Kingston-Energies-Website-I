@@ -3,35 +3,39 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { UploadCloud, CheckCircle2 } from 'lucide-react'
+import ProgressButton from '@/components/motion/ProgressButton'
+import { postWithProgress } from '@/lib/net/upload'
 
 export default function ProofOfPaymentUpload({ orderId, initiallyUploaded }: { orderId: string; initiallyUploaded: boolean }) {
   const router = useRouter()
   const [file, setFile] = useState<File | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState<number | null>(null)
+  const [sent, setSent] = useState(false)
+  const busy = progress != null
   const [error, setError] = useState<string | null>(null)
   const [uploaded, setUploaded] = useState(initiallyUploaded)
 
   const submit = async () => {
     if (!file) return
-    setBusy(true)
+    setProgress(0)
+    setSent(false)
     setError(null)
     try {
       const form = new FormData()
       form.append('file', file)
-      const res = await fetch(`/api/orders/${orderId}/proof`, { method: 'POST', body: form })
-      const data = await res.json().catch(() => ({}))
+      const res = await postWithProgress(`/api/orders/${orderId}/proof`, form, setProgress)
       if (!res.ok) {
-        setError(data.error ?? 'Could not upload that file.')
-        setBusy(false)
+        setError(res.data.error ?? 'Could not upload that file.')
         return
       }
+      setSent(true)
       setUploaded(true)
       setFile(null)
       router.refresh()
     } catch {
       setError('Network error. Please try again.')
     } finally {
-      setBusy(false)
+      setProgress(null)
     }
   }
 
@@ -60,26 +64,9 @@ export default function ProofOfPaymentUpload({ orderId, initiallyUploaded }: { o
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           style={{ fontSize: 12.5, flex: '1 1 200px' }}
         />
-        <button
-          type="button"
-          onClick={submit}
-          disabled={!file || busy}
-          style={{
-            height: 38,
-            padding: '0 18px',
-            borderRadius: 999,
-            border: 'none',
-            background: 'var(--color-primary)',
-            color: 'var(--color-primary-contrast)',
-            fontFamily: 'var(--font-display)',
-            fontWeight: 600,
-            fontSize: 13,
-            cursor: !file || busy ? 'default' : 'pointer',
-            opacity: !file || busy ? 0.6 : 1,
-          }}
-        >
-          {busy ? 'Uploading…' : uploaded ? 'Upload another' : 'Upload'}
-        </button>
+        <ProgressButton progress={progress} done={sent} doneText="Received" workingText="Saving…" busyLabel="Uploading your proof of payment" onClick={submit} disabled={!file} testId="proof-upload">
+          {uploaded ? 'Upload another' : 'Upload'}
+        </ProgressButton>
       </div>
 
       {error && <p style={{ fontSize: 12.5, color: 'var(--ke-red-600, #dc2626)', marginTop: 10 }}>{error}</p>}

@@ -6,6 +6,8 @@ import { toEvidenceRecords } from '@/lib/catalogue/records'
 import { mapCategoryToKind, resolveField, type EvidenceRecord, type ProductKind } from '@/lib/catalogue/evidence'
 import { backupPrefill, powerFit, prefillQuery, specSheet } from '@/lib/catalogue/specSheet'
 import { Compatibility, CompareAlternatives, Delivery, ProductFaq, SectionNav, Specifications, WarrantyReturns, WhatItPowers } from '@/components/shop/ProductDecision'
+import { CONFIRMED_SPECS, withConfirmed } from '@/lib/catalogue/verifiedSpecs'
+import { REAL_REVIEW } from '@/lib/reviews'
 import { prisma } from '@/lib/prisma'
 import { fmt } from '@/lib/catalog'
 import JsonLd from '@/components/JsonLd'
@@ -35,7 +37,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   let reviews: ProductReview[] = []
   try {
     const rows = await prisma.review.findMany({
-      where: { productId: id },
+      where: { productId: id, ...REAL_REVIEW },
       orderBy: { createdAt: 'desc' },
       take: 30,
     })
@@ -63,8 +65,9 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
     .findFirst({ where: { catalogId: id, status: { not: 'retired' } }, include: { evidence: true } })
     .catch(() => null)
   const isPanel = /solar panel/i.test(product.name)
-  const kind: ProductKind = (sku?.kind as ProductKind | undefined) ?? (isPanel ? 'solar_panel' : mapCategoryToKind(product.cat))
-  const evidence: EvidenceRecord[] = sku ? toEvidenceRecords(sku.evidence) : []
+  const confirmed = CONFIRMED_SPECS[id]
+  const kind: ProductKind = confirmed?.kind ?? (sku?.kind as ProductKind | undefined) ?? (isPanel ? 'solar_panel' : mapCategoryToKind(product.cat))
+  const evidence: EvidenceRecord[] = withConfirmed(id, sku ? toEvidenceRecords(sku.evidence) : [])
   const specRows = kind === 'accessory' ? [] : specSheet(kind, evidence, now)
   const model = resolveField('manufacturer_model', evidence, now)
   const isStation = kind === 'power_station'
@@ -95,7 +98,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           <>
             <Compatibility product={product} />
             <Delivery price={product.price} />
-            <Specifications rows={specRows} productName={product.name} />
+            <Specifications rows={specRows} productName={product.name} manualUrl={confirmed?.manualUrl} />
             {isStation && <WhatItPowers fit={fit} calcHref={calcHref} productName={product.name} />}
           </>
         }

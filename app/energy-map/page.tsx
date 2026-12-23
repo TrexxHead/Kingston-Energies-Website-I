@@ -5,7 +5,7 @@ import { buildBreadcrumbs } from '@/lib/structuredData'
 import EnergyMapClient from './_components/EnergyMapClient'
 
 export const metadata = {
-  title: 'Jamaica Energy Map: EV charging — Kingston Energies',
+  title: 'Jamaica Energy Map: EV charging',
   description: 'Find EV charging locations across Jamaica with clear access details and honest, timestamped status.',
 }
 
@@ -18,7 +18,6 @@ export default function EnergyMapPage() {
       <Navbar />
       <main style={{ paddingTop: 64 }}>
         <section style={{ maxWidth: 1240, margin: '0 auto', padding: '72px 20px 28px' }}>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-accent-text)' }}>JAMAICA ENERGY MAP</div>
           <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(34px,6vw,60px)', lineHeight: 1.04, letterSpacing: '-.03em', color: 'var(--ke-ink-strong)', margin: '16px 0 0' }}>
             EV charging across Jamaica.
           </h1>

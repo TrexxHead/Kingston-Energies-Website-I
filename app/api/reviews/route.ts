@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma'
 import { authOptions } from '@/lib/authOptions'
 import { rateLimit, clientIp } from '@/lib/rateLimit'
 import { getProduct } from '@/lib/catalog'
+import { REAL_REVIEW } from '@/lib/reviews'
 import { POINTS_PER_REVIEW } from '@/lib/loyalty'
 
 // Public: list reviews, optionally filtered to one product (?productId=pb10).
@@ -13,7 +14,7 @@ export async function GET(request: Request) {
   const productId = searchParams.get('productId')
 
   const reviews = await prisma.review.findMany({
-    where: productId ? { productId } : undefined,
+    where: { ...REAL_REVIEW, ...(productId ? { productId } : {}) },
     orderBy: { createdAt: 'desc' },
     take: 50,
   })

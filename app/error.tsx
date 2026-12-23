@@ -28,9 +28,6 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
         color: 'var(--ke-dark-text)',
       }}
     >
-      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-warn-text)' }}>
-        SOMETHING WENT WRONG
-      </div>
       <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(36px,7vw,60px)', letterSpacing: '-.03em', margin: '16px 0 0' }}>
         A momentary short.
       </h1>

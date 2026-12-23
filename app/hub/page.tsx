@@ -4,7 +4,6 @@ import { authOptions } from '@/lib/authOptions'
 import { prisma } from '@/lib/prisma'
 import { fmt } from '@/lib/catalog'
 import { getShopProducts } from '@/lib/products'
-import { co2SavedKg, formatCo2 } from '@/lib/impact'
 import { loyaltyPoints } from '@/lib/loyalty'
 import { countsTowardCustomerHistory } from '@/lib/customerHistory'
 import { recommendProductsForNeed, customerNeedLabel, NEED_PITCH, type CustomerNeed } from '@/lib/crm'
@@ -22,7 +21,7 @@ const PROGRESS: Record<string, { label: string; pct: number }> = {
   CANCELLED: { label: 'Cancelled', pct: 0 },
 }
 
-// Recommended "smart picks" — a curated slice of the live catalog.
+// Shown until we know what the customer needs.
 const RECOMMENDED_IDS = ['pb20', 'acpo', 'st300']
 
 async function loadHubUser(id: string) {
@@ -59,20 +58,11 @@ export default async function HubPage() {
     ? new Date(user.createdAt).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
     : 'N/A'
 
-  // Impact metrics derived from purchase activity (0 for a fresh account — honest).
-  const lifetimeSavings = Math.round(totalSpent * 0.08)
-  const treesSaved = (itemsPurchased * 0.15).toFixed(1)
-  const carbonOffset = formatCo2(co2SavedKg(itemsPurchased))
-
   const stats: { label: string; value: string }[] = [
     { label: 'Products purchased', value: String(itemsPurchased) },
     { label: 'Orders completed', value: String(completed) },
     { label: 'Loyalty points', value: String(points) },
     { label: 'Customer since', value: customerSince },
-    { label: 'Lifetime savings', value: fmt(lifetimeSavings) },
-    { label: 'Referral rewards', value: fmt(0) },
-    { label: 'Trees saved', value: treesSaved },
-    { label: 'Carbon offset', value: carbonOffset },
   ]
 
   // IDIC "Customize": if we know the customer's primary need, tailor the picks
@@ -91,7 +81,7 @@ export default async function HubPage() {
 
   return (
     <>
-      <Topbar title={`Good afternoon, ${firstName}`} subtitle="Your Kingston hub: orders, devices and rewards" />
+      <Topbar title={`Hello, ${firstName}`} subtitle="Your Kingston hub: orders, devices and rewards" />
       <div className="ke-screen" style={hubScreen}>
         {/* Stat grid */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 22 }} className="hub-stat-grid">
@@ -107,8 +97,8 @@ export default async function HubPage() {
           {/* Recommended */}
           <div style={hubCard}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: need ? 6 : 16 }}>
-              <h3 style={{ ...hubH3, margin: 0 }}>Recommended for you</h3>
-              <span style={{ ...hubEyebrow, color: 'var(--color-primary-strong)' }}>{need ? customerNeedLabel(need) : 'Smart picks'}</span>
+              <h3 style={{ ...hubH3, margin: 0 }}>{need ? 'Picked for what you told us' : 'A good place to start'}</h3>
+              {need && <span style={{ ...hubEyebrow, color: 'var(--color-primary-strong)' }}>{customerNeedLabel(need)}</span>}
             </div>
             {need && (
               <p style={{ fontSize: 12.5, color: 'var(--color-text-muted)', margin: '0 0 14px' }}>

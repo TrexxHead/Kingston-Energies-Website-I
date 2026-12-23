@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { useEffect, useState } from 'react'
 import { Sun, Moon } from 'lucide-react'
+import Glide from '@/components/motion/Glide'
 
 /**
  * The design as a picture: a Jamaican flat-roof home photographed from above,
@@ -123,6 +124,7 @@ export default function SystemVisual({ modules, moduleWatts, kwp, inverterKw, ba
 
         {tier !== 'empty' && (
           <div className="ke-sv-switch" role="radiogroup" aria-label="Time of day">
+            <Glide bg="#fff" />
             <button type="button" role="radio" aria-checked={!night} onClick={() => setNight(false)}>
               <Sun size={14} aria-hidden /> Day
             </button>

@@ -9,7 +9,7 @@ import FaqBrowser from '@/components/ui/faq-browser'
 import { SITE_FAQ } from '@/lib/faqContent'
 
 export const metadata = {
-  title: 'FAQ: Kingston Energies',
+  title: 'FAQ',
   description: 'Delivery, payment, warranty, returns, bulk orders and more — answered.',
 }
 
@@ -23,16 +23,6 @@ export default function FaqPage() {
       <main className="ke-screen" style={{ paddingTop: 64 }}>
         <section style={{ padding: 'clamp(56px,8vw,120px) var(--page-pad) 0' }}>
           <div style={{ maxWidth: 640, margin: '0 auto', textAlign: 'center' }}>
-            <span
-              style={{
-                fontFamily: 'var(--font-mono)',
-                fontSize: 12,
-                letterSpacing: '.3em',
-                color: 'var(--ke-accent-text)',
-              }}
-            >
-              FAQ
-            </span>
             <h1
               style={{
                 fontFamily: 'var(--font-display)',
@@ -44,11 +34,10 @@ export default function FaqPage() {
                 margin: '12px 0 0',
               }}
             >
-              Frequently asked questions
+              Questions people ask us
             </h1>
             <p style={{ fontSize: 16, lineHeight: 1.6, color: 'rgb(var(--ke-text-rgb) / .7)', margin: '16px 0 0' }}>
-              Delivery, payment, warranty and business orders — answered below. Can&apos;t find yours? Ask us
-              directly.
+              If yours isn&apos;t here, ask us and a person will answer.
             </p>
           </div>
         </section>

@@ -10,6 +10,8 @@ import type { ProductKind } from './evidence'
 
 export function kindForCatalogItem(p: Pick<Product, 'id' | 'cat'>): ProductKind {
   if (p.id === 'solar') return 'solar_panel'
+  // USB outputs only, so not a power station whatever shelf it sits on.
+  if (p.id === 'st300') return 'power_bank'
   if (p.id.startsWith('cmp-adpt') || p.cat === 'chargers') return 'charger'
   if (p.cat === 'components') return 'cable'
   if (p.cat === 'powerbanks') return 'power_bank'
@@ -31,7 +33,7 @@ export function listingClaims(p: Product, kind: ProductKind): ListingClaim[] {
   const mah = p.cap && /mAh/i.test(p.cap) ? Number(p.cap.replace(/[^\d.]/g, '')) : null
   if (kind === 'power_bank' && mah) claims.push({ field: 'capacity_mah', valueNum: mah, unit: 'mAh' })
   if (kind === 'power_bank' && p.ports) claims.push({ field: 'ports', valueText: p.ports })
-  if (kind === 'power_station' && p.outputWatts) claims.push({ field: 'ac_continuous_w', valueNum: p.outputWatts, unit: 'W' })
+  if (kind === 'power_station' && p.outputWatts && /\bac\b/i.test(`${p.spec} ${p.ports ?? ''}`)) claims.push({ field: 'ac_continuous_w', valueNum: p.outputWatts, unit: 'W' })
   if (kind === 'solar_panel' && p.cap && /W$/i.test(p.cap)) claims.push({ field: 'rated_power_w', valueNum: Number(p.cap.replace(/[^\d.]/g, '')), unit: 'W' })
   if (p.warranty) claims.push({ field: 'local_warranty', valueText: p.warranty })
   return claims

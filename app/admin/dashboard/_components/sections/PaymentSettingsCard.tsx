@@ -5,6 +5,7 @@ import { Wallet, Check, ChevronDown, ChevronRight } from 'lucide-react'
 import { cardStyle, h3Style } from '../ui/card'
 import Button from '../ui/Button'
 import TextInput from '../ui/TextInput'
+import SquashSwitch from '@/components/motion/SquashSwitch'
 
 interface PaymentConfig {
   bank: { enabled: boolean; bankName: string; accountName: string; accountNumber: string; accountType: string; branch: string; instructions: string }
@@ -177,18 +178,7 @@ function MethodBlock({ title, enabled, onToggle, children }: { title: string; en
   return (
     <div style={{ border: '1px solid var(--color-border)', borderRadius: 12, padding: 14, background: enabled ? 'var(--color-surface)' : 'var(--ke-gray-50, #f7f8f7)' }}>
       <label style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', marginBottom: enabled ? 12 : 0 }}>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={enabled}
-          onClick={() => onToggle(!enabled)}
-          style={{
-            width: 40, height: 22, borderRadius: 999, border: 'none', cursor: 'pointer', position: 'relative', flexShrink: 0,
-            background: enabled ? 'var(--color-primary)' : 'var(--color-border-strong, #cbd2ce)', transition: 'background .15s',
-          }}
-        >
-          <span style={{ position: 'absolute', top: 2, left: enabled ? 20 : 2, width: 18, height: 18, borderRadius: '50%', background: 'var(--color-surface)', transition: 'left .15s' }} />
-        </button>
+        <SquashSwitch checked={enabled} onChange={onToggle} size={24} />
         <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14 }}>{title}</span>
       </label>
       {enabled && <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>{children}</div>}

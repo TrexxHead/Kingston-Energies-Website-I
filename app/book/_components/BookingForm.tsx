@@ -1,5 +1,6 @@
 'use client'
 
+import { Bone } from '@/components/motion/Handoff'
 import { useOnline } from '@/components/net/LoadNotice'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { card, label, input, muted, h2, Btn } from '@/app/my-energy/_components/ui'
@@ -117,7 +118,13 @@ export default function BookingForm({ projectNo }: { projectNo?: string } = {}) 
         onRetry={() => { setFailed(false); load() }}
       />
     )
-  if (!avail) return <p style={muted}>Loading…</p>
+  if (!avail)
+    return (
+      <div role="status" style={{ display: 'grid', gap: 16 }}>
+        <span className="ke-sr-only">Loading the booking calendar…</span>
+        {[150, 210, 260].map((h) => <Bone key={h} h={h} r={22} />)}
+      </div>
+    )
   if (avail.services.length === 0 || avail.days.length === 0)
     return (
       <CallbackRequest

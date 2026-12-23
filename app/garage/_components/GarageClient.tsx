@@ -11,6 +11,9 @@ import EvOwnerDashboard from '@/components/garage/EvOwnerDashboard'
 
 import DesignNote from '@/components/garage/DesignNote'
 import VehicleIllustration, { VEHICLE_VIEW } from '@/components/garage/VehicleIllustration'
+import Glide from '@/components/motion/Glide'
+import OriginMenu from '@/components/motion/OriginMenu'
+import HoldButton from '@/components/motion/HoldButton'
 
 export default function GarageClient({ tripPlanner = false }: { tripPlanner?: boolean }) {
   const { profile, persist, ready, sync, signedIn, notice } = useEnergyProfile()
@@ -30,7 +33,6 @@ export default function GarageClient({ tripPlanner = false }: { tripPlanner?: bo
     top()
   }
   function remove(v: Vehicle) {
-    if (!window.confirm(`Remove ${vehicleName(v)} from your garage?`)) return
     const rest = vehicles.filter((x) => x.clientId !== v.clientId)
     if (v.primary && rest[0]) rest[0] = { ...rest[0], primary: true }
     save(rest)
@@ -98,6 +100,7 @@ export default function GarageClient({ tripPlanner = false }: { tripPlanner?: bo
         <>
           {vehicles.length > 1 && (
             <div role="tablist" aria-label="Your vehicles" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <Glide bg="color-mix(in srgb, var(--ke-green-400) 14%, transparent)" border="var(--ke-green-400)" />
               {vehicles.map((v) => (
                 <button key={v.clientId} role="tab" aria-selected={selected?.clientId === v.clientId} className="ke-gar-tab" onClick={() => setSelId(v.clientId)}>
                   <i style={{ background: v.colour }} aria-hidden />
@@ -226,14 +229,18 @@ function Showcase({ v, onEdit, onRemove, onPrimary, onPaint, single, tripPlanner
           <Btn variant="ghost" onClick={onEdit}>
             <Pencil size={14} aria-hidden /> Edit details
           </Btn>
-          {!single && !v.primary && (
-            <Btn variant="ghost" onClick={onPrimary}>
-              <Star size={14} aria-hidden /> Make main vehicle
-            </Btn>
-          )}
-          <Btn variant="danger" onClick={onRemove} ariaLabel={`Remove ${vehicleName(v)}`}>
-            <Trash2 size={14} aria-hidden /> Remove
-          </Btn>
+          <OriginMenu
+            label={`More options for ${vehicleName(v)}`}
+            testId="garage-more"
+            actions={[
+              ...(!single && !v.primary ? [{ label: 'Make main vehicle', icon: <Star size={15} aria-hidden />, onSelect: onPrimary }] : []),
+              { label: 'Remove', render: (close) => (
+                <HoldButton className="is-item" ariaLabel={`Hold to remove ${vehicleName(v)}`} onConfirm={() => { close(); onRemove() }}>
+                  <Trash2 size={15} aria-hidden /> Hold to remove
+                </HoldButton>
+              ) },
+            ]}
+          />
         </div>
       </div>
     </section>

@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
+import SquashSwitch from '@/components/motion/SquashSwitch'
 import AmbientVideo from './AmbientVideo'
 
 /**
@@ -47,19 +48,10 @@ export default function OutageScene({ gridOn, outage, gridOnVideo, outageVideo }
           {outageVideo && <AmbientVideo src={outageVideo} poster={outage} />}
         </div>
       </div>
-      <button
-        type="button"
-        className={`ke-en-grid${out ? ' is-out' : ''}`}
-        aria-pressed={out}
-        onClick={() => {
-          setTouched(true)
-          setOut((v) => !v)
-        }}
-      >
-        <span className="dot" aria-hidden />
-        {out ? 'Grid down — battery on' : 'Grid on'}
-        <span className="hint">{out ? 'Restore power' : 'Cut the power'}</span>
-      </button>
+      <div className={`ke-en-grid${out ? ' is-out' : ''}`}>
+        <span id="en-grid-label">{out ? 'JPS is out. The battery is on' : 'JPS is on'}</span>
+        <SquashSwitch checked={!out} labelledBy="en-grid-label" onChange={(on) => { setTouched(true); setOut(!on) }} size={28} />
+      </div>
     </>
   )
 }

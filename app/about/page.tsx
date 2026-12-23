@@ -10,8 +10,8 @@ import JsonLd from '@/components/JsonLd'
 import { buildBreadcrumbs } from '@/lib/structuredData'
 
 export const metadata = {
-  title: 'About: Kingston Energies',
-  description: 'Born in Kingston, built for everywhere. The story behind Kingston Energies.',
+  title: 'About us',
+  description: 'Who we are, how we started at Kingston markets, and what is open today.',
 }
 
 const breadcrumbs = buildBreadcrumbs([{ name: 'Home', path: '/' }, { name: 'About' }])
@@ -24,23 +24,16 @@ const overline = {
 } as const
 
 const VALUES = [
-  { icon: Recycle, title: 'Sustainable by design', body: 'Portable power today, renewable and smart energy tomorrow. Every product is a step toward a cleaner grid.' },
-  { icon: Wrench, title: 'Built to be repaired', body: 'We favour devices you can open, service and keep. Repairability beats replacement, for your wallet and the planet.' },
+  { icon: Recycle, title: 'Replacement that is simple', body: 'If it arrives faulty, tell us within 14 days and we replace or refund it. After that the maker’s own warranty applies.' },
+  { icon: Wrench, title: 'Delivery to every parish', body: 'Our own courier in Kingston, St. Andrew and St. Catherine, Knutsford Express everywhere else, or collect in Kingston for free.' },
   { icon: HeartHandshake, title: 'People first', body: 'We started hand to hand at Kingston markets. Real support from real people is still the standard we answer to.' },
-  { icon: Sparkles, title: 'Quietly innovative', body: 'Premium engineering without the premium theatre. The best technology is the kind you never have to think about.' },
+  { icon: Sparkles, title: 'Straight answers', body: 'If nothing we sell will run your fridge, we say so. If we don’t know a figure, we say that too.' },
 ]
 
 const PHASES = [
   { tag: 'PHASE 01 · TODAY', title: 'Portable energy', body: 'Power banks, chargers, cables and accessories, dependable power for everyday life across Jamaica.' },
   { tag: 'PHASE 02 · NEXT', title: 'Renewable energy', body: 'Solar-ready power stations and home storage, bringing clean generation within reach of every household.' },
   { tag: 'PHASE 03 · HORIZON', title: 'Smart energy', body: 'Connected homes that generate, store and balance their own power, energy that manages itself.' },
-]
-
-const STATS = [
-  { value: '40+', label: 'POWER BANKS SOLD' },
-  { value: '60+', label: 'CHARGERS SOLD' },
-  { value: '12mo', label: 'STANDARD WARRANTY' },
-  { value: '100%', label: 'REPAIRABLE FOCUS' },
 ]
 
 export default function About() {
@@ -52,12 +45,11 @@ export default function About() {
         {/* Hero */}
         <section style={{ maxWidth: 1240, margin: '0 auto', padding: '96px 32px 40px' }}>
           <Reveal>
-            <div style={overline}>OUR&nbsp;STORY</div>
             <h1
               style={{
                 fontFamily: 'var(--font-display)',
                 fontWeight: 800,
-                fontSize: 'clamp(40px,7vw,84px)',
+                fontSize: 'clamp(38px,6vw,68px)',
                 lineHeight: 1.02,
                 letterSpacing: '-.03em',
                 color: 'var(--ke-ink-strong)',
@@ -65,15 +57,11 @@ export default function About() {
                 maxWidth: 900,
               }}
             >
-              Powering progress.
-              <br />
-              <span style={{ background: 'var(--gradient-brand)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>
-                Charging initiatives.
-              </span>
+              A Kingston shop for power you can count on.
             </h1>
             <p style={{ fontSize: 18, lineHeight: 1.65, color: 'rgb(var(--ke-text-rgb) / .72)', margin: '24px 0 0', maxWidth: 620 }}>
-              Kingston Energies is a portable-power company from Kingston, Jamaica, evolving, deliberately, into an
-              energy-technology company. This is how we got here, and where we&apos;re going.
+              Kingston Energies sells power banks, chargers and backup from makers like Anker, UGREEN and Charmast, and
+              builds free tools for bills, solar, storms and electric cars. Every sale has a real person in Kingston behind it.
             </p>
           </Reveal>
         </section>
@@ -88,7 +76,7 @@ export default function About() {
               <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(30px,5vw,52px)', lineHeight: 1.05, letterSpacing: '-.02em', color: 'var(--ke-ink-strong)', margin: '18px 0 0' }}>
                 Born at the market.
                 <br />
-                Built for everywhere.
+                Still easy to reach.
               </h2>
               <p style={{ fontSize: 16.5, lineHeight: 1.7, color: 'rgb(var(--ke-text-rgb) / .78)', margin: '20px 0 0' }}>
                 We began hand to hand, at markets and pop-ups, keeping real people charged when it mattered. That
@@ -102,9 +90,8 @@ export default function About() {
         {/* Values bento */}
         <section style={{ maxWidth: 1240, margin: '0 auto', padding: '56px 32px' }}>
           <Reveal>
-            <div style={overline}>01: WHAT WE STAND FOR</div>
             <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(28px,4.5vw,44px)', letterSpacing: '-.02em', color: 'var(--ke-ink-strong)', margin: '16px 0 40px' }}>
-              Four things we don&apos;t compromise.
+              What you can expect
             </h2>
           </Reveal>
           <div className="kp-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
@@ -128,9 +115,8 @@ export default function About() {
         {/* Roadmap phases */}
         <section id="roadmap" style={{ maxWidth: 1240, margin: '0 auto', padding: '40px 32px 64px', scrollMarginTop: 80 }}>
           <Reveal>
-            <div style={overline}>02: THE ROADMAP</div>
             <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(28px,4.5vw,44px)', letterSpacing: '-.02em', color: 'var(--ke-ink-strong)', margin: '16px 0 40px' }}>
-              From power bank to power grid.
+              Where we are going
             </h2>
           </Reveal>
           <div className="kp-3col" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 18 }}>
@@ -159,28 +145,16 @@ export default function About() {
           </ul>
         </section>
 
-        {/* Stats */}
-        <section style={{ background: 'var(--ke-dark-deep)', borderTop: '1px solid rgb(var(--ke-fg-rgb) / .07)', borderBottom: '1px solid rgb(var(--ke-fg-rgb) / .07)' }}>
-          <div className="kp-4col" style={{ maxWidth: 1240, margin: '0 auto', padding: '56px 32px', display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 24 }}>
-            {STATS.map((s) => (
-              <div key={s.label}>
-                <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(32px,4vw,48px)', letterSpacing: '-.03em', color: 'var(--ke-ink-strong)', lineHeight: 1 }}>{s.value}</div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.22em', color: 'rgb(var(--ke-text-rgb) / max(.62, var(--ke-text-min-a)))', marginTop: 10 }}>{s.label}</div>
-              </div>
-            ))}
-          </div>
-        </section>
-
         {/* CTA */}
-        <section style={{ background: 'var(--gradient-deep)' }}>
+        <section data-ke-mode="dark" style={{ background: 'var(--gradient-deep)' }}>
           <div style={{ maxWidth: 1240, margin: '0 auto', padding: 'clamp(64px,10vw,120px) 32px', textAlign: 'center' }}>
             <Reveal>
               <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(32px,5vw,56px)', letterSpacing: '-.025em', color: 'var(--ke-ink-strong)', lineHeight: 1.05, margin: 0 }}>
-                Come power up with us.
+                Need a hand choosing?
               </h2>
               <div style={{ display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap', marginTop: 28 }}>
                 <Link href="/shop" style={ctaPrimary}>
-                  Shop the lineup <ArrowRight size={17} />
+                  Go to the shop <ArrowRight size={17} />
                 </Link>
                 <Link href="/contact" style={ctaGhost}>
                   Get in touch

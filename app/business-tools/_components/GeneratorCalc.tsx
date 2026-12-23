@@ -11,6 +11,7 @@ import { generatorFuel, type GeneratorResult } from '@/lib/energy/engine/farm'
 import { generatorAnnual, type CostLine } from '@/lib/energy/engine/generatorAnnual'
 import { useActiveRecord } from '@/lib/refdata/useRefData'
 import { LoadNotice, StaleNote } from '@/components/net/LoadNotice'
+import Glide from '@/components/motion/Glide'
 
 const num = (v: string) => (v.trim() === '' ? undefined : Number(v.replace(/,/g, '')))
 const digits = (v: string) => v.replace(/[^\d.,]/g, '')
@@ -180,6 +181,7 @@ export default function GeneratorCalc() {
         <div data-testid="gen-year">
           <CalcAdvanced summary="A year of running it — and how a battery compares" defaultOpen={yearAsked}>
             <div role="radiogroup" aria-label="How it’s used" className="ke-bt-seg">
+              <Glide />
               {(
                 [
                   ['backup', 'Backup for outages'],

@@ -2,6 +2,7 @@
 
 export const dynamic = 'force-dynamic'
 
+import Handoff, { Bone } from '@/components/motion/Handoff'
 import { LoadNotice } from '@/components/net/LoadNotice'
 import { classifyFailure, fetchJson, serverMessage, type FailureKind } from '@/lib/net/loadState'
 import { useEffect, useState } from 'react'
@@ -17,7 +18,6 @@ interface Device {
   purchasedAt: string
   orderNo: string | null
   hasBattery: boolean
-  batteryHealthPct: number | null
   monthsOwned: number
   returnWindowDaysLeft: number
   manufacturerWarranty: string | null
@@ -138,15 +138,25 @@ export default function DevicesPage() {
         </div>
 
         {/* Device cards */}
-        {loading ? (
-          <div style={{ ...hubCard, textAlign: 'center', padding: '32px 20px', color: 'var(--color-text-muted)', fontSize: 13.5 }}>Loading your devices…</div>
-        ) : loadFailure && devices.length === 0 ? (
+        <Handoff ready={!loading} label="Loading your devices" skeleton={
+          <div className="ke-bones-surface hub-two-col" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 16 }}>
+            {[0, 1].map((i) => (
+              <div key={i} style={{ ...hubCard, display: 'grid', gap: 12 }}>
+                <Bone hand="name" w="60%" h={22} />
+                <Bone hand="meta" w="80%" h={14} />
+                <Bone w="45%" h={14} />
+                <Bone w="100%" h={42} r={999} />
+              </div>
+            ))}
+          </div>
+        }>
+        {loadFailure && devices.length === 0 ? (
           <LoadNotice status={loadFailure.kind === 'offline' ? 'offline' : 'failed'} failure={loadFailure.kind} message={loadFailure.msg} what="your devices" onRetry={load} semantic testId="devices-state" />
         ) : devices.length === 0 ? (
           <div style={{ ...hubCard, textAlign: 'center', padding: '32px 20px' }}>
             <p style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15, margin: '0 0 6px' }}>No devices registered yet</p>
             <p style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: 0 }}>
-              Enter the serial number from your invoice above to track its warranty{devices.length === 0 ? ' and battery health' : ''}.
+              Enter the serial number from your invoice above to keep its warranty and purchase date to hand.
             </p>
           </div>
         ) : (
@@ -154,7 +164,7 @@ export default function DevicesPage() {
             {devices.map((d) => (
               <div key={d.id} style={hubCard}>
                 <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-                  <h3 style={{ ...hubH3, margin: 0 }}>{d.name}</h3>
+                  <h3 data-hand="name" style={{ ...hubH3, margin: 0 }}>{d.name}</h3>
                   {d.returnWindowDaysLeft > 0 && (
                     <span
                       style={{
@@ -177,31 +187,23 @@ export default function DevicesPage() {
                   )}
                 </div>
 
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.04em', color: 'var(--color-text-muted)', margin: '6px 0 4px' }}>
-                  SN {d.serial} · PURCHASED {fmtDate(d.purchasedAt)}
+                <div data-hand="meta" style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: '6px 0 4px' }}>
+                  Serial {d.serial} · bought {fmtDate(d.purchasedAt)}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--color-text-muted)', margin: '0 0 16px' }}>
                   {d.manufacturerWarranty ?? 'Manufacturer’s warranty applies. Terms vary by brand.'}
                 </div>
 
-                {d.hasBattery && d.batteryHealthPct !== null ? (
-                  <>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 6 }}>
-                      <span>Battery health (estimated)</span>
-                      <span style={{ fontWeight: 700 }}>{d.batteryHealthPct}%</span>
-                    </div>
-                    <div style={{ height: 8, borderRadius: 999, background: 'var(--color-border)', overflow: 'hidden', marginBottom: 6 }}>
-                      <div style={{ width: `${d.batteryHealthPct}%`, height: '100%', background: 'var(--gradient-brand)' }} />
-                    </div>
-                    <div style={{ fontSize: 11.5, color: 'var(--color-text-muted)', marginBottom: 16 }}>
-                      Modeled from typical Li-ion fade over {monthsOwnedLabel(d.purchasedAt)} of ownership, not a live sensor reading.
-                    </div>
-                  </>
-                ) : (
-                  <div style={{ fontSize: 13, color: 'var(--color-text-muted)', marginBottom: 16 }}>
-                    Owned for {monthsOwnedLabel(d.purchasedAt)}
-                    {d.orderNo ? ` · Order ${d.orderNo}` : ''}
-                  </div>
+                <div style={{ fontSize: 13, color: 'var(--color-text-muted)', marginBottom: 16 }}>
+                  Owned for {monthsOwnedLabel(d.purchasedAt)}
+                  {d.orderNo ? ` · Order ${d.orderNo}` : ''}
+                </div>
+                {d.hasBattery && (
+                  <details style={{ fontSize: 13, lineHeight: 1.6, color: 'var(--color-text-muted)', marginBottom: 16 }}>
+                    <summary style={{ cursor: 'pointer', color: 'var(--color-text)', fontWeight: 600, padding: '4px 0' }}>Test how much it still holds</summary>
+                    Charge it full, then charge your phone from it and count the full charges until it runs out. Do it once now and again in a year: fewer charges means the battery is ageing.
+                    For a long life, keep it out of a hot car and top it up every few months.
+                  </details>
                 )}
 
                 {d.spec && (
@@ -230,6 +232,7 @@ export default function DevicesPage() {
             ))}
           </div>
         )}
+        </Handoff>
       </div>
     </>
   )

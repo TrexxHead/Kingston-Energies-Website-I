@@ -9,6 +9,7 @@ import SignOutButton from '../profile/_components/SignOutButton'
 import ChangePassword from './_components/ChangePassword'
 import DeleteAccount from './_components/DeleteAccount'
 import ThemePicker from '@/components/theme/ThemePicker'
+import SquashSwitch from '@/components/motion/SquashSwitch'
 import { hubScreen, hubCard, hubH3 } from '../_components/ui'
 import { NOTIFICATION_PREF_DEFS } from '@/lib/notificationPrefs'
 
@@ -70,29 +71,7 @@ export default function SettingsPage() {
                     <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14 }}>{p.label}</div>
                     <div style={{ fontSize: 12.5, color: 'var(--color-text-muted)', marginTop: 2 }}>{p.detail}</div>
                   </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={on}
-                    aria-label={`Toggle ${p.label}`}
-                    disabled={savingKey === p.key}
-                    onClick={() => toggle(p.key)}
-                    style={{
-                      width: 44,
-                      height: 26,
-                      borderRadius: 999,
-                      border: 'none',
-                      cursor: savingKey === p.key ? 'default' : 'pointer',
-                      padding: 3,
-                      flexShrink: 0,
-                      background: on ? 'var(--ke-green-500)' : 'var(--color-border-strong, #cbd3ce)',
-                      transition: 'background var(--dur-base) var(--ease-standard)',
-                      display: 'flex',
-                      justifyContent: on ? 'flex-end' : 'flex-start',
-                    }}
-                  >
-                    <span style={{ width: 20, height: 20, borderRadius: '50%', background: 'var(--color-surface)' }} />
-                  </button>
+                  <SquashSwitch checked={on} label={p.label} disabled={savingKey === p.key} onChange={() => toggle(p.key)} testId={`pref-${p.key}`} />
                 </div>
               )
             })}

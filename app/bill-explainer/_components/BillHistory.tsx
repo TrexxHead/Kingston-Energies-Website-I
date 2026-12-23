@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { History, Trash2, ArrowLeftRight, Plus } from 'lucide-react'
 import { card, muted, h2, fmt } from '@/app/my-energy/_components/ui'
 import type { ReadingType } from '@/lib/energy/engine/bills'
+import Glide from '@/components/motion/Glide'
 
 /**
  * Your bills over time, kept on this device: daily use per bill as a bar
@@ -87,6 +88,7 @@ export default function BillHistory({ candidate, onCompare }: { candidate: Histo
             .
           </p>
           <div role="tablist" aria-label="Chart or table" style={{ display: 'flex', gap: 6 }}>
+            <Glide bg="color-mix(in srgb, var(--ke-green-400) 14%, transparent)" border="var(--ke-green-400)" />
             {(['chart', 'table'] as const).map((v) => (
               <button key={v} role="tab" aria-selected={view === v} className="ke-bh-tab" onClick={() => setView(v)}>
                 {v === 'chart' ? 'Chart' : 'Table'}

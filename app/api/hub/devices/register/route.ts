@@ -4,7 +4,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/authOptions'
 import { prisma } from '@/lib/prisma'
 import { rateLimit, clientIp } from '@/lib/rateLimit'
-import { hasBattery, estimateBatteryHealthPct, monthsOwned, returnWindowDaysLeft } from '@/lib/deviceHealth'
+import { hasBattery, monthsOwned, returnWindowDaysLeft } from '@/lib/deviceHealth'
 import { POINTS_PER_DEVICE_REGISTRATION } from '@/lib/loyalty'
 
 const schema = z.object({ serial: z.string().min(1).max(60) })
@@ -68,7 +68,6 @@ export async function POST(request: Request) {
       purchasedAt: purchasedAt.toISOString(),
       orderNo: order!.orderNo,
       hasBattery: battery,
-      batteryHealthPct: battery ? estimateBatteryHealthPct(purchasedAt, unit.serial) : null,
       monthsOwned: monthsOwned(purchasedAt),
       returnWindowDaysLeft: returnWindowDaysLeft(purchasedAt),
       manufacturerWarranty: unit.product.warranty,

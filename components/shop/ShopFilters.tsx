@@ -1,63 +1,62 @@
 'use client'
 
 import { SlidersHorizontal, X } from 'lucide-react'
-import { fmt } from '@/lib/catalog'
-import { activeFacetCount, EMPTY_FACETS, type FacetOptions, type FacetState } from '@/lib/shop/facets'
+import { useState } from 'react'
+import { fmt, type ShopProduct } from '@/lib/catalog'
+import { activeFacetCount, applyFacets, EMPTY_FACETS, type FacetOptions, type FacetState } from '@/lib/shop/facets'
 
-/** Filter chips for the products in view — only the filters that would split them. */
-export default function ShopFilters({ options, value, onChange }: { options: FacetOptions; value: FacetState; onChange: (f: FacetState) => void }) {
-  const groups: { label: string; chips: { key: string; label: string; on: boolean; toggle: () => void }[] }[] = []
-  const set = (patch: Partial<FacetState>) => onChange({ ...value, ...patch })
+/** The Filter button and its panel: only filters that would split the products in view, with how many each leaves. */
+export default function ShopFilters({ products, options, value, onChange }: { products: ShopProduct[]; options: FacetOptions; value: FacetState; onChange: (f: FacetState) => void }) {
+  const [open, setOpen] = useState(false)
+  const groups: { label: string; chips: { key: string; label: string; on: boolean; next: FacetState }[] }[] = []
+  const set = (patch: Partial<FacetState>): FacetState => ({ ...value, ...patch })
 
   if (options.prices.length)
-    groups.push({ label: 'Price', chips: options.prices.map((p) => ({ key: `p${p}`, label: `Up to ${fmt(p)}`, on: value.maxPrice === p, toggle: () => set({ maxPrice: value.maxPrice === p ? null : p }) })) })
+    groups.push({ label: 'Price', chips: options.prices.map((p) => ({ key: `p${p}`, label: `Up to ${fmt(p)}`, on: value.maxPrice === p, next: set({ maxPrice: value.maxPrice === p ? null : p }) })) })
   if (options.connectors.length)
-    groups.push({ label: 'Connector', chips: options.connectors.map((c) => ({ key: c, label: c, on: value.connector === c, toggle: () => set({ connector: value.connector === c ? null : c }) })) })
+    groups.push({ label: 'Connector', chips: options.connectors.map((c) => ({ key: c, label: c, on: value.connector === c, next: set({ connector: value.connector === c ? null : c }) })) })
   if (options.capacities.length)
-    groups.push({ label: 'Capacity', chips: options.capacities.map((b) => ({ key: b.id, label: b.label, on: value.capacity === b.id, toggle: () => set({ capacity: value.capacity === b.id ? null : b.id }) })) })
+    groups.push({ label: 'Capacity', chips: options.capacities.map((b) => ({ key: b.id, label: b.label, on: value.capacity === b.id, next: set({ capacity: value.capacity === b.id ? null : b.id }) })) })
   if (options.watts.length)
-    groups.push({ label: 'Wattage', chips: options.watts.map((b) => ({ key: b.id, label: b.label, on: value.watts === b.id, toggle: () => set({ watts: value.watts === b.id ? null : b.id }) })) })
-  const other: { key: string; label: string; on: boolean; toggle: () => void }[] = []
-  if (options.magsafe) other.push({ key: 'mag', label: 'Magnetic / MagSafe', on: value.magsafe, toggle: () => set({ magsafe: !value.magsafe }) })
-  if (options.stock) other.push({ key: 'stock', label: 'In stock now', on: value.inStock, toggle: () => set({ inStock: !value.inStock }) })
-  if (other.length) groups.push({ label: 'Other', chips: other })
+    groups.push({ label: 'Charging power', chips: options.watts.map((b) => ({ key: b.id, label: b.label, on: value.watts === b.id, next: set({ watts: value.watts === b.id ? null : b.id }) })) })
+  const other: { key: string; label: string; on: boolean; next: FacetState }[] = []
+  if (options.magsafe) other.push({ key: 'mag', label: 'Magnetic / MagSafe', on: value.magsafe, next: set({ magsafe: !value.magsafe }) })
+  if (options.stock) other.push({ key: 'stock', label: 'In stock now', on: value.inStock, next: set({ inStock: !value.inStock }) })
+  if (other.length) groups.push({ label: 'More', chips: other })
   if (options.brands.length)
-    groups.push({ label: 'Brand', chips: options.brands.map((b) => ({ key: b, label: b, on: value.brand === b, toggle: () => set({ brand: value.brand === b ? null : b }) })) })
+    groups.push({ label: 'Brand', chips: options.brands.map((b) => ({ key: b, label: b, on: value.brand === b, next: set({ brand: value.brand === b ? null : b }) })) })
 
   if (!groups.length) return null
   const count = activeFacetCount(value)
 
   return (
-    <div data-testid="shop-filters" role="group" aria-label="Filter products" style={{ marginTop: 18, display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px 18px' }}>
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.18em', color: 'var(--color-text-muted)' }}>
-        <SlidersHorizontal size={13} aria-hidden /> FILTER
-      </span>
-      {groups.map((g) => (
-        <div key={g.label} style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-          <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>{g.label}:</span>
-          {g.chips.map((c) => (
-            <button
-              key={c.key}
-              type="button"
-              aria-pressed={c.on}
-              onClick={c.toggle}
-              style={{
-                padding: '6px 12px', borderRadius: 999, cursor: 'pointer', fontSize: 12.5, fontFamily: 'var(--font-body)',
-                border: `1.5px solid ${c.on ? 'var(--ke-green-600)' : 'var(--color-border)'}`,
-                background: c.on ? 'var(--color-primary-soft)' : 'var(--color-surface)',
-                color: c.on ? 'var(--color-primary-strong)' : 'var(--color-text)', fontWeight: c.on ? 600 : 400,
-              }}
-            >
-              {c.label}
-            </button>
+    <>
+      <button type="button" className="ke-shop-tool" aria-expanded={open} aria-controls="shop-filters" onClick={() => setOpen((o) => !o)}>
+        <SlidersHorizontal size={16} aria-hidden /> Filter{count > 0 ? ` (${count})` : ''}
+      </button>
+      {count > 0 && (
+        <button type="button" className="ke-shop-tool" onClick={() => onChange(EMPTY_FACETS)}><X size={15} aria-hidden /> Clear</button>
+      )}
+      {open && (
+        <div id="shop-filters" data-testid="shop-filters" className="ke-filter" style={{ flexBasis: '100%', order: 9 }}>
+          {groups.map((g) => (
+            <fieldset key={g.label}>
+              <legend>{g.label}</legend>
+              <div>
+                {g.chips.map((c) => {
+                  // How many products this choice would leave, with the other filters kept.
+                  const n = applyFacets(products, c.next).length
+                  return (
+                    <button key={c.key} type="button" aria-pressed={c.on} disabled={!c.on && n === 0} onClick={() => onChange(c.next)}>
+                      {c.label}{!c.on && <small>{n}</small>}
+                    </button>
+                  )
+                })}
+              </div>
+            </fieldset>
           ))}
         </div>
-      ))}
-      {count > 0 && (
-        <button type="button" onClick={() => onChange(EMPTY_FACETS)} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, background: 'none', border: 'none', cursor: 'pointer', fontSize: 12.5, color: 'var(--color-text-muted)', textDecoration: 'underline' }}>
-          <X size={13} aria-hidden /> Clear {count} filter{count > 1 ? 's' : ''}
-        </button>
       )}
-    </div>
+    </>
   )
 }

@@ -27,6 +27,7 @@ import { card, label, input, muted, h2, Btn } from '@/app/my-energy/_components/
 import DesignNote from '@/components/garage/DesignNote'
 import { designFor } from '@/lib/vehicles/designs'
 import VehicleIllustration from '@/components/garage/VehicleIllustration'
+import Glide from '@/components/motion/Glide'
 
 type SpecKey = keyof Vehicle['specs']
 type LookupResult = Pick<EpaVehicle, 'make' | 'model' | 'year' | 'trim' | 'powertrain' | 'specs'> & { bodyStyle: BodyStyle | null }
@@ -396,6 +397,7 @@ function Finder({ powertrain, onFound, onManual, onBack }: { powertrain: Powertr
   return (
     <div style={{ display: 'grid', gap: 14 }}>
       <div className="ke-vf-modes" role="tablist" aria-label="How to find your car">
+        <Glide bg="color-mix(in srgb, var(--ke-green-400) 14%, transparent)" border="var(--ke-green-400)" />
         <button role="tab" aria-selected={mode === 'epa'} onClick={() => setMode('epa')}>
           <Search size={15} aria-hidden /> Search the US EPA list
         </button>

@@ -32,7 +32,7 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 | P0.3 | Appointment booking: restore it and add a working enquiry alternative | ✅ | Code done: calendar failure or no services → callback request keeping service, parish, property type, time and contact preference (/api/callback → Leads). 🔒 Run the SQL and add services. |
 | P0.4 | EV electricity costs: one methodology | ✅ | Engine 1.10.0 `drivingEnergy()` + `homeChargingCost()`; 365.25-day year; car kWh vs metered kWh shown in both tools. |
 | P0.5 | Delivery coverage: all 14 parishes | ✅ | |
-| P0.6 | JPS tariff: verified tariff management | 🟡 | Versioned draft → approve → retire records already exist (M3a). 🔒 Owner approval needed. |
+| P0.6 | JPS tariff: verified tariff management | 🟡 | Workflow done. Researched 23 Dec 2026: published OUR rates are 2023 and the fuel and IPP charges move monthly, so nothing was approved. Needs a recent JPS bill from the owner. |
 | P0.7 | Product pricing: generate homepage prices from active inventory | ✅ | lib/productKind.ts: floors count only in-stock products whose wording matches the card; admin Inventory flags mis-filed products. 🔒 Re-file the two Lightning cables (filed under Power banks) in Admin. |
 | P0.8 | Solar service availability: one status shown everywhere | ✅ | lib/serviceStatus.ts + ServiceStatusBadge used on Services, Contact, /energy, Going Solar and the quote form. Solar installation set to 'Coming soon' (matches live). 🔒 Owner to confirm the real status. |
 
@@ -62,7 +62,7 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 | 3.3b | Device-specific charge estimates instead of "three full phone charges" | ✅ | chargesFor() using published battery sizes and a stated 65% conversion efficiency; shown as an estimate. |
 | 3.3c | Warranty shown the same as the product page | ✅ | |
 | 3.3d | "Configure yours" goes to the product itself | ✅ | |
-| 3.3e | Ports (input/output/both) and simultaneous-charging limits | 🔒 | Only where verified product specs exist; otherwise shown as "not yet confirmed". |
+| 3.3e | Ports (input/output/both) and simultaneous-charging limits | 🟡 | Anker 548 and IFIDOL ports recorded from the makers' published specifications (lib/catalogue/verifiedSpecs.ts). Others need label photos. |
 | 3.3f | "How many times will it charge your phone?" device selector | ✅ | |
 | 3.4 | Category "from" prices exclude unavailable, disabled, wrongly categorised and unrelated items | ✅ | Same as P0.7. |
 | 3.5a | Service availability statuses (Available now / Free online tool / Pilot / Coming soon / Under development) | ✅ | Same as P0.8. |
@@ -165,7 +165,7 @@ House rules that apply throughout: no simulated status, invented specs or placeh
 ## §12 Solar System Health Checker
 | ID | Item | Status | Notes |
 |---|---|---|---|
-| 12.1 | Sun data for the area and period | 🟡 | Typical monthly output and in-plane sunlight from PVGIS for the parish, tilt and direction (with year-to-year spread). Actual day-by-day weather still needs a data source 🔒. |
+| 12.1 | Sun data for the area and period | ✅ | PVGIS typical output by parish, tilt and direction, plus NASA POWER satellite daily sunlight for the owner's own days (engine 1.23.0): the health check allows for a dull or bright spell, and says so when the feed can't be read. |
 | 12.2 | CSV import of inverter production | ✅ | CSV import: finds date and PV columns by heading (overridable), Wh/kWh/MWh, day- or month-first dates (day-first when ambiguous, warned), several rows a day added, running totals converted on request. File stays in the browser. |
 | 12.3 | Screenshot import | ✅ | Screenshot → /api/solar/production/read (same Claude path as bills; needs ANTHROPIC_API_KEY), daily view only, month asked when not shown, low-confidence values flagged; UI tested with the reader mocked. |
 | 12.4 | Allow for downtime, export limits, full-battery curtailment and degradation | ✅ | Downtime: days under 5% of expected or ticked as off are set aside. Zero export + battery often full → curtailment. Panel age at 0.5%/yr. |

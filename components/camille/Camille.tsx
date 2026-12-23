@@ -125,7 +125,7 @@ export default function Camille() {
 
   return (
     <div className="ke-root ke-no-print" data-jordyn style={{ fontFamily: 'var(--font-body)' }}>
-      <style>{`@media (max-width:767px){:root{--ke-cb-size:50px;--ke-cb-gap:14px}}`}</style>
+      <style>{`html[data-menu=open] [data-testid=jordyn-launcher]{display:none!important}@media (max-width:767px){:root{--ke-cb-size:50px;--ke-cb-gap:14px}}`}</style>
       {/* Launcher */}
       <button
         hidden={typing && !open}

@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import Footer from '@/components/Footer'
+import Navbar from '@/components/Navbar'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
@@ -8,9 +10,11 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
+    <>
+    <Navbar />
     <main
       style={{
-        minHeight: '80vh',
+        minHeight: '100vh',
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
@@ -21,14 +25,11 @@ export default function NotFound() {
         color: 'var(--ke-dark-text)',
       }}
     >
-      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-accent-text)' }}>
-        ERROR 404
-      </div>
       <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(40px,8vw,72px)', letterSpacing: '-.03em', margin: '16px 0 0' }}>
-        Lost the charge.
+        That page isn’t here
       </h1>
       <p style={{ fontSize: 17, lineHeight: 1.6, color: 'var(--ke-dark-text-muted)', maxWidth: 460, marginTop: 14 }}>
-        We couldn&apos;t find that page. It may have moved, or the link might be out of date.
+        The link may be old. Search from the menu above, or try one of these.
       </p>
       <div style={{ display: 'flex', gap: 12, marginTop: 30, flexWrap: 'wrap', justifyContent: 'center' }}>
         <Link
@@ -43,7 +44,12 @@ export default function NotFound() {
         >
           Browse the shop
         </Link>
+        <Link href="/track" style={{ padding: '13px 26px', borderRadius: 999, border: '1px solid var(--ke-dark-hairline)', color: 'var(--ke-dark-text)', fontWeight: 600, fontFamily: 'var(--font-display)' }}>
+          Track an order
+        </Link>
       </div>
     </main>
+    <Footer showCta={false} />
+    </>
   )
 }

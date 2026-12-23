@@ -1,12 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ThemePicker from '@/components/theme/ThemePicker'
 import Link from 'next/link'
 import Image from 'next/image'
 import WhatsAppButton from './WhatsAppButton'
 import { ENERGY_GROUPS } from './nav/energyNav'
-import { ArrowRight, Mail, Phone } from 'lucide-react'
+import { ChevronDown, Mail, Phone } from 'lucide-react'
 import { analytics } from '@/lib/analytics'
 
 function InstagramGlyph({ size = 14 }: { size?: number }) {
@@ -28,14 +28,18 @@ const SHOP_COLUMN = [
 ]
 
 // The energy tools, from the same grouped list as the navbar menu.
-const ENERGY_COLUMN = ENERGY_GROUPS.flatMap((g) => g.links.map((l) => ({ href: l.href, label: l.label })))
+const FOOTER_TOOLS = ['/bill-explainer', '/solar/design', '/storm-ready', '/energy-map', '/garage']
+const ENERGY_COLUMN = [
+  ...FOOTER_TOOLS.flatMap((href) => ENERGY_GROUPS.flatMap((g) => g.links).filter((l) => l.href === href).slice(0, 1).map((l) => ({ href, label: l.label }))),
+  { href: '/tools', label: 'All energy tools' },
+]
 
-const COMPANY_COLUMN = [
+const HELP_COLUMN = [
   { href: '/about', label: 'About' },
-  { href: '/services', label: 'Services' },
+  { href: '/track', label: 'Track an order' },
+  { href: '/contact', label: 'Contact us' },
   { href: '/faq', label: 'FAQ' },
-  { href: '/find-my-power', label: 'Find my power' },
-  { href: '/back-in-stock', label: 'Back in stock' },
+  { href: '/services', label: 'Services' },
 ]
 
 const LEGAL_COLUMN = [
@@ -46,20 +50,23 @@ const LEGAL_COLUMN = [
   { href: '/legal/delivery', label: 'Delivery & Rates' },
 ]
 
+/** A plain column on wide screens; folded shut on phones, where five open columns run to two screens. */
 function FooterColumn({ title, links }: { title: string; links: { href: string; label: string }[] }) {
+  const ref = useRef<HTMLDetailsElement>(null)
+  useEffect(() => {
+    const wide = window.matchMedia('(min-width:768px)')
+    const sync = () => ref.current && (ref.current.open = wide.matches)
+    sync()
+    wide.addEventListener('change', sync)
+    return () => wide.removeEventListener('change', sync)
+  }, [])
   return (
-    <div>
-      <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5, color: 'var(--ke-ink-strong)', marginBottom: 16 }}>
-        {title}
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
-        {links.map((l) => (
-          <Link key={l.href} href={l.href} style={{ fontSize: 13.5, color: 'rgb(var(--ke-text-rgb) / max(.55, var(--ke-text-min-a)))' }}>
-            {l.label}
-          </Link>
-        ))}
-      </div>
-    </div>
+    <details ref={ref} open className="ke-foot-col">
+      <summary onClick={(e) => window.matchMedia('(min-width:768px)').matches && e.preventDefault()}>{title} <ChevronDown size={17} aria-hidden /></summary>
+      <ul>
+        {links.map((l) => <li key={l.href}><Link href={l.href}>{l.label}</Link></li>)}
+      </ul>
+    </details>
   )
 }
 
@@ -96,7 +103,7 @@ function NewsletterBox() {
   return (
     <form onSubmit={submit} style={{ marginTop: 4 }}>
       <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12.5, color: 'var(--ke-ink-strong)', marginBottom: 8 }}>
-        Get updated
+        Restocks and offers by email
       </div>
       <div style={{ display: 'flex', gap: 8 }}>
         <input
@@ -105,6 +112,7 @@ function NewsletterBox() {
           value={email}
           onChange={(e) => { setEmail(e.target.value); if (status === 'error') setStatus('idle') }}
           placeholder="Email"
+          aria-label="Email for updates"
           style={{
             flex: 1,
             minWidth: 0,
@@ -149,92 +157,26 @@ function NewsletterBox() {
 export default function Footer({ showCta = true }: { showCta?: boolean }) {
   return (
     <footer style={{ background: 'var(--ke-dark-deep)', position: 'relative', overflow: 'hidden' }}>
+      <style>{CSS}</style>
       {showCta && (
-        <>
-          {/* Ambient glow — same brand gradient used behind the homepage hero
-              and the auth pages, so the footer's CTA band reads as the same
-              site. */}
-          <div
-            aria-hidden
-            style={{
-              position: 'absolute',
-              top: -120,
-              left: '50%',
-              width: 720,
-              height: 480,
-              transform: 'translateX(-50%)',
-              background: 'radial-gradient(circle, rgba(147,201,63,.14) 0%, rgba(41,171,226,.06) 40%, transparent 68%)',
-              filter: 'blur(50px)',
-              pointerEvents: 'none',
-            }}
-          />
-
-          <div style={{ position: 'relative', maxWidth: 760, margin: '0 auto', padding: 'clamp(64px,9vw,110px) 32px 56px', textAlign: 'center' }}>
-            <h2
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontWeight: 800,
-                fontSize: 'clamp(30px,4.5vw,48px)',
-                letterSpacing: '-.025em',
-                lineHeight: 1.05,
-                color: 'var(--ke-ink-strong)',
-                margin: 0,
-              }}
-            >
-              The future charges here.
-            </h2>
-            <p style={{ fontSize: 16, lineHeight: 1.6, color: 'rgb(var(--ke-text-rgb) / .7)', maxWidth: 420, margin: '18px auto 0' }}>
-              Questions, bulk orders, or first dibs on solar: talk to a real person in Kingston.
-            </p>
-            <Link
-              href="/contact"
-              style={{
-                height: 54,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '0 26px',
-                borderRadius: 999,
-                background: 'var(--color-primary)',
-                color: 'var(--color-primary-contrast)',
-                fontFamily: 'var(--font-display)',
-                fontWeight: 600,
-                fontSize: 15,
-                boxShadow: 'var(--shadow-green)',
-                marginTop: 32,
-              }}
-            >
-              Get in touch
-              <ArrowRight size={17} />
-            </Link>
-          </div>
-        </>
+        <div className="ke-foot-cta">
+          <h2>Not sure what you need?</h2>
+          <p>Tell us what you want to keep on. A real person in Kingston will answer.</p>
+          <Link href="/contact">Talk to us</Link>
+        </div>
       )}
 
-      {showCta && <div style={{ maxWidth: 1240, margin: '0 auto', borderTop: '1px dashed rgb(var(--ke-fg-rgb) / .14)' }} />}
-
       {/* Columns */}
-      <div
-        style={{
-          position: 'relative',
-          maxWidth: 1240,
-          margin: '0 auto',
-          padding: showCta ? '48px 32px 40px' : 'clamp(56px,8vw,88px) 32px 40px',
-          display: 'grid',
-          gridTemplateColumns: '1.4fr 1fr 1fr 1fr 1fr',
-          gap: 40,
-        }}
-        className="ke-footer-grid"
-      >
+      <div className="ke-footer-grid ke-foot-cols">
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-            <Image src="/images/logo-mark.png" alt="" width={24} height={24} style={{ objectFit: 'contain' }} />
+            <Image src="/images/logo-sun.png" alt="" width={30} height={30} style={{ objectFit: 'contain' }} />
             <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15, color: 'var(--ke-ink-strong)' }}>
               KINGSTON <span style={{ color: 'var(--ke-accent-text)' }}>ENERGIES</span>
             </span>
           </div>
           <p style={{ fontSize: 13, lineHeight: 1.6, color: 'rgb(var(--ke-text-rgb) / max(.5, var(--ke-text-min-a)))', margin: '14px 0 18px', maxWidth: 280 }}>
-            Portable power and fast charging for homes and businesses across Kingston.
+            Power banks, chargers, backup and solar for homes and businesses across Jamaica.
           </p>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 22 }}>
@@ -264,19 +206,45 @@ export default function Footer({ showCta = true }: { showCta?: boolean }) {
         </div>
 
         <FooterColumn title="Shop" links={SHOP_COLUMN} />
-        <FooterColumn title="My Energy" links={ENERGY_COLUMN} />
-        <FooterColumn title="Company" links={COMPANY_COLUMN} />
+        <FooterColumn title="Energy tools" links={ENERGY_COLUMN} />
+        <FooterColumn title="Help" links={HELP_COLUMN} />
         <FooterColumn title="Legal" links={LEGAL_COLUMN} />
       </div>
 
       <div style={{ borderTop: '1px solid rgb(var(--ke-fg-rgb) / .06)' }}>
         <div style={{ maxWidth: 1240, margin: '0 auto', padding: '16px 32px', display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center', justifyContent: 'space-between' }}>
           <ThemePicker compact />
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.22em', color: 'rgb(var(--ke-text-rgb) / max(.62, var(--ke-text-min-a)))' }}>
-            © 2026 KINGSTON ENERGIES: POWERING PROGRESS
+          <span style={{ fontSize: 13, color: 'rgb(var(--ke-text-rgb) / max(.62, var(--ke-text-min-a)))' }}>
+            © {new Date().getFullYear()} Kingston Energies
           </span>
         </div>
       </div>
     </footer>
   )
 }
+
+const CSS = `
+.ke-foot-cta{max-width:1240px;margin:0 auto;padding:clamp(48px,6vw,80px) 32px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 32px;border-bottom:1px solid rgb(var(--ke-fg-rgb) / .1)}
+.ke-foot-cta h2{font-family:var(--font-display);font-weight:800;font-size:clamp(28px,3.6vw,44px);letter-spacing:-.03em;line-height:1.05;margin:0;color:var(--ke-ink-strong)}
+.ke-foot-cta p{flex:1 1 280px;margin:0;font-size:17px;line-height:1.5;max-width:32em;color:rgb(var(--ke-text-rgb) / .8)}
+.ke-foot-cta a{display:inline-flex;align-items:center;min-height:52px;padding:0 28px;border-radius:999px;background:var(--color-primary);color:var(--color-primary-contrast);font-family:var(--font-display);font-weight:700;font-size:16px}
+.ke-foot-cols{max-width:1240px;margin:0 auto;padding:56px 32px 40px;display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr 1fr;gap:40px}
+.ke-foot-col summary{display:flex;justify-content:space-between;align-items:center;font-family:var(--font-display);font-weight:700;font-size:15px;color:var(--ke-ink-strong);list-style:none;margin-bottom:10px}
+.ke-foot-col summary::-webkit-details-marker{display:none}
+.ke-foot-col summary svg{display:none;transition:transform .25s}
+.ke-foot-col ul{list-style:none;margin:0;padding:0}
+.ke-foot-col li a{display:inline-flex;align-items:center;min-height:32px;font-size:14.5px;color:rgb(var(--ke-text-rgb) / .74)}
+.ke-foot-col li a:hover{color:var(--ke-ink-strong)}
+@media (max-width:1000px){.ke-foot-cols{grid-template-columns:repeat(4,1fr)!important}.ke-foot-cols>:first-child{grid-column:1/-1}}
+@media (max-width:767px){
+  .ke-foot-cta{padding:44px 20px;gap:12px}
+  .ke-foot-cols{grid-template-columns:minmax(0,1fr)!important;gap:0!important;padding:32px 20px 20px!important}
+  .ke-foot-cols>:first-child{margin-bottom:22px}
+  .ke-foot-col{border-top:1px solid rgb(var(--ke-fg-rgb) / .1)}
+  .ke-foot-col summary{min-height:52px;margin:0;font-size:16px;cursor:pointer}
+  .ke-foot-col summary svg{display:block}
+  .ke-foot-col[open] summary svg{transform:rotate(180deg)}
+  .ke-foot-col ul{padding-bottom:14px}
+  .ke-foot-col li a{min-height:44px;font-size:16px}
+}
+`

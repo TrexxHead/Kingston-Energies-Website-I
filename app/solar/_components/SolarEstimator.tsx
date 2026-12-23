@@ -46,6 +46,7 @@ import { roofUtilisation, combineYields, ROOF_LAYOUT, type Equipment } from '@/l
 import { roofSuitability, roofConfidence, type RoofAnswers } from '@/lib/energy/engine/roofSurvey'
 import { MeasureRoof, RoofQuestions, SuitabilityList, ConfidenceBadge, UtilisationTable, FACINGS, newSection, type MeasuredSection } from './RoofDetails'
 import { analytics } from '@/lib/analytics'
+import Glide from '@/components/motion/Glide'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 interface Roof {
@@ -672,6 +673,7 @@ export default function SolarEstimator() {
         <div ref={gEl} style={{ position: 'absolute', inset: 0, visibility: view === 'satellite' ? 'visible' : 'hidden' }} role="region" aria-label="Satellite imagery — tap your roof" aria-hidden={view !== 'satellite'} />
         {view === 'satellite' && providers.length > 1 && (
           <div className="ke-solar-src" role="group" aria-label="Imagery source">
+            <Glide bg="#1f1f23" radius={8} />
             {providers.map((p) => (
               <button key={p} type="button" aria-pressed={provider === p} onClick={() => showSatellite(p)}>
                 {p === 'apple' ? 'Apple' : 'Google'}
@@ -683,6 +685,7 @@ export default function SolarEstimator() {
           <>
             <div className="ke-solar-views">
               <div className="ke-solar-seg" role="group" aria-label="Map style">
+                <Glide bg="#1f1f23" radius={10} />
                 <button type="button" aria-pressed={view === 'map'} onClick={showMap}>
                   <MapIcon size={15} aria-hidden /> Map
                 </button>
@@ -1258,7 +1261,7 @@ const CSS = `
 @media (max-width:520px){.ke-solar-cmp{grid-template-columns:1fr}}
 .ke-solar-map{position:relative;height:clamp(460px,72vh,820px);border-radius:24px;overflow:hidden;background:#a7d3ee;box-shadow:0 18px 50px -20px rgba(0,0,0,.6)}
 .ke-solar-skeleton{position:absolute;inset:0;background:linear-gradient(100deg,rgb(var(--ke-fg-rgb) / 0) 30%,rgb(var(--ke-fg-rgb) / .35) 50%,rgb(var(--ke-fg-rgb) / 0) 70%) #cfe3ee;background-size:200% 100%;animation:ke-shimmer 1.4s linear infinite}
-.ke-solar-tools{position:absolute;left:14px;bottom:14px;z-index:4;display:flex;gap:6px;flex-wrap:wrap;padding:6px;border-radius:16px;background:rgb(var(--ke-fg-rgb) / .88);box-shadow:0 8px 28px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.ke-solar-tools{position:absolute;left:14px;bottom:14px;z-index:4;display:flex;gap:6px;flex-wrap:wrap;padding:6px;border-radius:16px;background:rgb(255 255 255 / .88);box-shadow:0 8px 28px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .ke-solar-tools button{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:11px;border:0;background:transparent;color:#1f1f23;font-weight:600;font-size:13.5px;cursor:pointer}
 .ke-solar-tools button[aria-pressed=true]{background:#1f1f23;color:#fff}
 .ke-solar-tools button.is-primary{background:#2f80ed;color:#fff}
@@ -1282,11 +1285,11 @@ const CSS = `
 
 .ke-solar-map.is-full{position:fixed;inset:0;z-index:1000;height:auto;border-radius:0;box-shadow:none}
 .ke-solar-views{position:absolute;top:14px;right:14px;z-index:5;display:flex;gap:8px;align-items:center}
-.ke-solar-seg{display:flex;padding:4px;border-radius:14px;background:rgb(var(--ke-fg-rgb) / .9);box-shadow:0 8px 28px rgba(0,0,0,.18)}
+.ke-solar-seg{display:flex;padding:4px;border-radius:14px;background:rgb(255 255 255 / .9);box-shadow:0 8px 28px rgba(0,0,0,.18)}
 .ke-solar-seg button{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1f1f23;font-weight:600;font-size:13.5px;cursor:pointer}
 .ke-solar-seg button[aria-pressed=true]{background:#1f1f23;color:#fff}
-.ke-solar-full{display:grid;place-items:center;width:42px;height:42px;border:0;border-radius:14px;background:rgb(var(--ke-fg-rgb) / .9);color:#1f1f23;box-shadow:0 8px 28px rgba(0,0,0,.18);cursor:pointer}
-.ke-solar-src{position:absolute;left:14px;top:66px;z-index:5;display:flex;gap:2px;padding:3px;border-radius:10px;background:rgb(var(--ke-fg-rgb) / .88);box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.ke-solar-full{display:grid;place-items:center;width:42px;height:42px;border:0;border-radius:14px;background:rgb(255 255 255 / .9);color:#1f1f23;box-shadow:0 8px 28px rgba(0,0,0,.18);cursor:pointer}
+.ke-solar-src{position:absolute;left:14px;top:66px;z-index:5;display:flex;gap:2px;padding:3px;border-radius:10px;background:rgb(255 255 255 / .88);box-shadow:0 6px 20px rgba(0,0,0,.18)}
 .ke-solar-src button{height:26px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:#1f1f23;font-size:12px;font-weight:600;cursor:pointer}
 .ke-solar-src button[aria-pressed=true]{background:#1f1f23;color:#fff}
 .ke-solar-alt{display:block;margin:10px auto 0;padding:8px 14px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .5);background:transparent;color:var(--ke-ink-strong);font-weight:600;font-size:13px;cursor:pointer}

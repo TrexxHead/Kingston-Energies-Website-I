@@ -55,6 +55,8 @@ const securityHeaders = [
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // The trip planner is offered in menus only when road routing is set up (lib/map/routing.ts).
+  env: { NEXT_PUBLIC_TRIP_PLANNER: process.env.OSRM_BASE_URL ? '1' : '' },
   // Stop advertising the framework in responses — real, one-line fix from
   // the same review (ZAP: "X-Powered-By: Next.js" disclosure, CWE-497).
   poweredByHeader: false,

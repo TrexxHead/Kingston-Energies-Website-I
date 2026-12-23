@@ -1,283 +1,104 @@
 'use client'
 
-import { serviceLabel } from '@/lib/serviceStatus'
 import { useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { ArrowRight, Check, Plus, Minus, ChevronDown, ChevronUp } from 'lucide-react'
+import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
+import { Mail, MapPin, Phone } from 'lucide-react'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
-import { Button, Field, Checkbox, inputStyle } from '@/components/shop/ui'
+import WhatsAppButton from '@/components/WhatsAppButton'
+import { Button, Field, inputStyle } from '@/components/shop/ui'
 import { analytics } from '@/lib/analytics'
-import JsonLd from '@/components/JsonLd'
-import { buildBreadcrumbs } from '@/lib/structuredData'
-import { CATALOG, CATEGORY_PILLS, fmt } from '@/lib/catalog'
+import { PICKUP_LOCATIONS } from '@/lib/delivery'
+import { whatsappChatUrl } from '@/lib/whatsapp'
+import { postContact } from './send'
 
-const breadcrumbs = buildBreadcrumbs([{ name: 'Home', path: '/' }, { name: 'Contact' }])
+const REASONS = ['A question before I buy', 'An order I placed', 'Something faulty', 'Solar or home backup', 'Business', 'Something else']
+const PRESET: Record<string, string> = { solar: 'Solar or home backup', business: 'Business' }
 
-const SHOPPING_FOR = ['Myself', 'My business', 'A bulk order', `Solar (${serviceLabel('solar_install').toLowerCase()})`]
-const INTERESTS = ['Power banks', 'Chargers & cables', 'Accessories', 'Solar: join the waitlist']
-const TIMEFRAMES = ['This week', 'This month', 'Just browsing']
-const STEP_LABELS = ['Step 1 of 3: What you need', 'Step 2 of 3: Where & when', 'Step 3 of 3: Your details']
-const PRODUCT_PILLS = CATEGORY_PILLS.filter((c) => c.id !== 'all')
-
+/** Contact us: the fast ways first, then a short message form that says so when it didn't send. */
 export default function ContactForm() {
-  const router = useRouter()
-  const [step, setStep] = useState(0)
-  const [done, setDone] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
+  const wanted = useSearchParams().get('for') ?? ''
+  const [reason, setReason] = useState(PRESET[wanted] ?? REASONS[0])
+  const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle')
+  const [error, setError] = useState<string | null>(null)
 
-  const [shoppingFor, setShoppingFor] = useState('Myself')
-  const [interests, setInterests] = useState<string[]>(['Power banks'])
-  const [area, setArea] = useState('')
-  const [timeframe, setTimeframe] = useState('This week')
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [phone, setPhone] = useState('')
-  const [solarOptIn, setSolarOptIn] = useState(false)
-  const [showProducts, setShowProducts] = useState(false)
-  const [productCat, setProductCat] = useState(PRODUCT_PILLS[0].id)
-  const [quoteQty, setQuoteQty] = useState<Record<string, number>>({})
-
-  const toggleInterest = (item: string) =>
-    setInterests((prev) => (prev.includes(item) ? prev.filter((i) => i !== item) : [...prev, item]))
-
-  const setQty = (id: string, qty: number) =>
-    setQuoteQty((prev) => {
-      const next = { ...prev }
-      if (qty <= 0) delete next[id]
-      else next[id] = qty
-      return next
-    })
-
-  const quoteItems = Object.entries(quoteQty)
-    .map(([id, qty]) => ({ id, qty, product: CATALOG.find((p) => p.id === id)! }))
-    .filter((i) => i.product)
-  const quoteTotal = quoteItems.reduce((s, i) => s + i.product.price * i.qty, 0)
-
-  const submit = async () => {
-    setSubmitting(true)
-    const message = [
-      `Shopping for: ${shoppingFor}`,
-      `Interested in: ${interests.join(', ') || 'N/A'}`,
-      quoteItems.length > 0
-        ? `Specific products requested: ${quoteItems.map((i) => `${i.product.name} × ${i.qty}`).join(', ')} (indicative total ${fmt(quoteTotal)})`
-        : '',
-      `Area: ${area || 'N/A'}`,
-      `Timeframe: ${timeframe}`,
-      solarOptIn ? 'Wants solar-launch updates.' : '',
-    ]
-      .filter(Boolean)
-      .join('\n')
-
-    let ok = true
-    try {
-      const res = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name, email, phone, message,
-          shoppingFor, interests, area, timeframe,
-          items: quoteItems.map((i) => ({ id: i.id, qty: i.qty })),
-        }),
-      })
-      ok = res.ok
-    } catch {
-      ok = false
-      // still show success state — lead capture is best-effort in the demo
-    }
-    analytics.trackFormSubmission('contact_form', ok)
-    setSubmitting(false)
-    setDone(true)
+  async function submit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const f = new FormData(e.currentTarget)
+    const get = (k: string) => String(f.get(k) ?? '').trim()
+    setState('busy')
+    setError(null)
+    const problem = await postContact({ name: get('name'), email: get('email'), phone: get('phone'), message: `About: ${reason}\n\n${get('message')}` })
+    analytics.trackFormSubmission('contact_form', !problem)
+    setError(problem)
+    setState(problem ? 'idle' : 'done')
   }
 
-  const canAdvance = step < 2 ? true : Boolean(name && email)
-
   return (
-    <div style={{ fontFamily: 'var(--font-body)', background: 'var(--ke-dark-bg)', minHeight: '100vh' }}>
-      <JsonLd data={breadcrumbs} />
+    <div style={{ fontFamily: 'var(--font-body)', background: 'var(--color-bg)', color: 'var(--color-text)', minHeight: '100vh' }}>
+      <style>{CSS}</style>
       <Navbar />
-      <main style={{ paddingTop: 64 }} className="ke-screen">
-        <section style={{ maxWidth: 640, margin: '0 auto', padding: '64px 32px 100px' }}>
-          <div style={{ textAlign: 'center' }}>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-accent-text)' }}>GET&nbsp;IN&nbsp;TOUCH</div>
-            <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(34px,5vw,48px)', letterSpacing: '-.025em', color: 'var(--ke-ink-strong)', margin: '16px 0 0' }}>
-              {done ? "You're all set." : "Let's power you up."}
-            </h1>
+      <main className="ke-ct">
+        <div className="ke-ct-ways">
+          <h1>Contact us</h1>
+          <p>{whatsappChatUrl() ? 'WhatsApp is quickest. Send a photo if something is wrong.' : 'Calling is quickest. For anything with a photo, email us.'}</p>
+          <WhatsAppButton style={{ height: 54, fontSize: 16.5, padding: '0 26px' }} />
+          <ul className="ke-ct-list">
+            <li><Phone size={19} aria-hidden /><a href="tel:+18763389958">876-338-9958</a></li>
+            <li><Mail size={19} aria-hidden /><a href="mailto:kingstonenergygroup@outlook.com">kingstonenergygroup@outlook.com</a></li>
+            {PICKUP_LOCATIONS.map((p) => (
+              <li key={p.name}><MapPin size={19} aria-hidden /><span><strong>{p.name}</strong><br />{p.address}. Pickup point: come once we’ve messaged you that your order is ready.</span></li>
+            ))}
+          </ul>
+          <p>Checking on a delivery? <Link href="/track">Track an order</Link></p>
+        </div>
+
+        {state === 'done' ? (
+          <div role="status" className="ke-ct-form" data-testid="contact-done">
+            <h2>We have your message</h2>
+            <p>We’ll reply by email or phone. If it can’t wait, call us.</p>
           </div>
-
-          <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 24, boxShadow: 'var(--shadow-xl)', padding: 32, marginTop: 32, color: 'var(--color-text)' }}>
-            {!done && (
-              <div style={{ marginBottom: 26 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, color: 'var(--color-text-muted)', marginBottom: 8 }}>
-                  <span>{STEP_LABELS[step]}</span>
-                  <span>{step + 1}/3</span>
-                </div>
-                <div style={{ height: 8, borderRadius: 999, background: 'var(--ke-gray-100)', overflow: 'hidden' }}>
-                  <div style={{ height: '100%', width: `${((step + 1) / 3) * 100}%`, background: 'var(--gradient-brand)', borderRadius: 999, transition: 'width var(--dur-base) var(--ease-standard)' }} />
-                </div>
-              </div>
-            )}
-
-            {!done && step === 0 && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-                <Field label="I'm shopping for">
-                  <select value={shoppingFor} onChange={(e) => setShoppingFor(e.target.value)} style={{ ...inputStyle, appearance: 'none' }}>
-                    {SHOPPING_FOR.map((s) => <option key={s}>{s}</option>)}
-                  </select>
-                </Field>
-                <div>
-                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 13, color: 'var(--color-text)' }}>What are you interested in?</span>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
-                    {INTERESTS.map((item) => (
-                      <Checkbox key={item} label={item} checked={interests.includes(item)} onChange={() => toggleInterest(item)} />
-                    ))}
-                  </div>
-                </div>
-
-                <div style={{ border: '1px solid var(--color-border)', borderRadius: 14, overflow: 'hidden' }}>
-                  <button
-                    type="button"
-                    onClick={() => setShowProducts((v) => !v)}
-                    style={{
-                      width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '12px 14px',
-                      background: showProducts ? 'var(--color-surface-sunk)' : 'var(--color-surface)', border: 'none', cursor: 'pointer', textAlign: 'left',
-                    }}
-                  >
-                    <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 13, flex: 1, color: 'var(--color-text)' }}>
-                      Add specific products to your quote (optional)
-                    </span>
-                    {quoteItems.length > 0 && (
-                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--color-primary-strong)' }}>
-                        {quoteItems.reduce((s, i) => s + i.qty, 0)} item{quoteItems.reduce((s, i) => s + i.qty, 0) === 1 ? '' : 's'} · {fmt(quoteTotal)}
-                      </span>
-                    )}
-                    {showProducts ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-                  </button>
-
-                  {showProducts && (
-                    <div style={{ padding: '14px' }}>
-                      <p style={{ fontSize: 12, color: 'var(--color-text-muted)', margin: '0 0 12px' }}>
-                        Tell us exactly what you want instead of a general category — we&apos;ll confirm final pricing and stock.
-                      </p>
-                      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
-                        {PRODUCT_PILLS.map((c) => (
-                          <button
-                            key={c.id}
-                            type="button"
-                            onClick={() => setProductCat(c.id)}
-                            style={{
-                              padding: '6px 12px', borderRadius: 999, fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12, cursor: 'pointer',
-                              border: productCat === c.id ? '1.5px solid var(--ke-green-500)' : '1.5px solid var(--color-border)',
-                              background: productCat === c.id ? 'var(--color-primary-soft)' : 'var(--color-surface)',
-                              color: productCat === c.id ? 'var(--color-primary-strong)' : 'var(--color-text-muted)',
-                            }}
-                          >
-                            {c.label}
-                          </button>
-                        ))}
-                      </div>
-
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 280, overflowY: 'auto' }}>
-                        {CATALOG.filter((p) => p.cat === productCat).map((p) => {
-                          const qty = quoteQty[p.id] ?? 0
-                          return (
-                            <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 4px', borderTop: '1px solid var(--color-border)' }}>
-                              <div style={{ flex: 1, minWidth: 0 }}>
-                                <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 13, color: 'var(--color-text)' }}>{p.name}</div>
-                                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--color-text-muted)' }}>{fmt(p.price)}</div>
-                              </div>
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                                <button type="button" aria-label={`Fewer ${p.name}`} onClick={() => setQty(p.id, qty - 1)} style={qtyBtn} disabled={qty === 0}>
-                                  <Minus size={12} />
-                                </button>
-                                <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13, minWidth: 16, textAlign: 'center' }}>{qty}</span>
-                                <button type="button" aria-label={`More ${p.name}`} onClick={() => setQty(p.id, qty + 1)} style={qtyBtn}>
-                                  <Plus size={12} />
-                                </button>
-                              </div>
-                            </div>
-                          )
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {!done && step === 1 && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-                <Field label="Area"><input value={area} onChange={(e) => setArea(e.target.value)} placeholder="e.g. Kingston 6" style={inputStyle} /></Field>
-                <Field label="How soon do you need it?">
-                  <select value={timeframe} onChange={(e) => setTimeframe(e.target.value)} style={{ ...inputStyle, appearance: 'none' }}>
-                    {TIMEFRAMES.map((t) => <option key={t}>{t}</option>)}
-                  </select>
-                </Field>
-              </div>
-            )}
-
-            {!done && step === 2 && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-                <Field label="Full name"><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" style={inputStyle} /></Field>
-                <Field label="Email"><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" style={inputStyle} /></Field>
-                <Field label="Phone"><input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="876…" style={inputStyle} /></Field>
-                <Checkbox label="Text me when solar launches (optional)" checked={solarOptIn} onChange={() => setSolarOptIn((v) => !v)} />
-              </div>
-            )}
-
-            {done && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 20, alignItems: 'center', textAlign: 'center', padding: '8px 0' }}>
-                <span style={{ width: 64, height: 64, borderRadius: 20, background: 'var(--color-primary-soft)', color: 'var(--color-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Check size={28} />
-                </span>
-                <div style={{ background: 'var(--color-success-soft)', color: 'var(--color-primary-strong)', borderRadius: 12, padding: '14px 16px', width: '100%' }}>
-                  <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15 }}>Request received</div>
-                  <div style={{ fontSize: 13.5, marginTop: 4 }}>A real person from Kingston will reach out within one working day.</div>
-                </div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.18em', color: 'var(--color-text-muted)' }}>
-                  OR&nbsp;CALL&nbsp;NOW:&nbsp;<a href="tel:+18763389958" style={{ color: 'var(--color-primary)' }}>876-338-9958</a>
-                </div>
-                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.18em', color: 'var(--color-text-muted)' }}>
-                  OR&nbsp;EMAIL:&nbsp;<a href="mailto:kingstonenergygroup@outlook.com" style={{ color: 'var(--color-primary)' }}>kingstonenergygroup@outlook.com</a>
-                </div>
-              </div>
-            )}
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 28 }}>
-              {done ? (
-                <Button block onClick={() => router.push('/')}>Back to home</Button>
-              ) : (
-                <>
-                  <Button variant="ghost" onClick={() => (step === 0 ? router.push('/') : setStep((s) => s - 1))}>
-                    {step === 0 ? 'Cancel' : 'Back'}
-                  </Button>
-                  <Button
-                    onClick={() => (step === 2 ? submit() : setStep((s) => s + 1))}
-                    disabled={!canAdvance || submitting}
-                    iconRight={<ArrowRight size={17} />}
-                  >
-                    {step === 2 ? (submitting ? 'Sending…' : 'Send request') : 'Continue'}
-                  </Button>
-                </>
-              )}
+        ) : (
+          <form onSubmit={submit} className="ke-ct-form">
+            <h2>Send a message</h2>
+            <Field label="What is it about?">
+              <select value={reason} onChange={(e) => setReason(e.target.value)} style={inputStyle}>
+                {REASONS.map((r) => <option key={r}>{r}</option>)}
+              </select>
+            </Field>
+            <Field label="Message" hint={reason === 'An order I placed' || reason === 'Something faulty' ? 'Include your order number if you have it.' : undefined}>
+              <textarea name="message" required maxLength={1800} rows={5} style={{ ...inputStyle, height: 'auto', padding: '12px 14px', resize: 'vertical' }} />
+            </Field>
+            <div className="ke-ct-two">
+              <Field label="Your name"><input name="name" required autoComplete="name" maxLength={120} style={inputStyle} /></Field>
+              <Field label="Phone (optional)"><input name="phone" type="tel" autoComplete="tel" maxLength={40} style={inputStyle} /></Field>
             </div>
-          </div>
-        </section>
+            <Field label="Email"><input name="email" type="email" required autoComplete="email" maxLength={160} style={inputStyle} /></Field>
+            {error && <p role="alert" className="ke-ct-err">{error}</p>}
+            <Button type="submit" disabled={state === 'busy'}>{state === 'busy' ? 'Sending…' : 'Send message'}</Button>
+            <p className="ke-ct-quote">Pricing several items? <Link href="/contact/quote">Build a quote request</Link></p>
+          </form>
+        )}
       </main>
       <Footer showCta={false} />
     </div>
   )
 }
 
-const qtyBtn: import('react').CSSProperties = {
-  width: 22,
-  height: 22,
-  borderRadius: '50%',
-  border: '1px solid var(--color-border)',
-  background: 'var(--color-surface)',
-  cursor: 'pointer',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  lineHeight: 1,
-}
+const CSS = `
+.ke-ct{max-width:1240px;margin:0 auto;padding:clamp(104px,14vh,150px) 32px 96px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(36px,7vw,100px);align-items:start}
+.ke-ct h1{font-family:var(--font-display);font-weight:800;font-size:clamp(42px,6vw,68px);letter-spacing:-.035em;line-height:1;margin:0}
+.ke-ct h2{font-family:var(--font-display);font-weight:700;font-size:24px;letter-spacing:-.02em;margin:0}
+.ke-ct-ways>p{font-size:17px;line-height:1.55;margin:16px 0 22px;max-width:32em}
+.ke-ct-list{list-style:none;margin:28px 0 0;padding:0}
+.ke-ct-list li{display:flex;gap:14px;align-items:flex-start;padding:13px 0;border-top:1px solid var(--color-border);font-size:16px;line-height:1.5}
+.ke-ct-list svg{flex:none;margin-top:2px;color:var(--color-primary-strong)}
+.ke-ct-ways a:not([style]),.ke-ct-quote a{color:var(--color-primary-strong);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.ke-ct-form{display:grid;gap:18px;padding:clamp(20px,3vw,34px);border-radius:24px;border:1px solid var(--color-border);background:var(--color-surface)}
+.ke-ct-two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ke-ct-err{margin:0;padding:12px 16px;border-radius:12px;background:var(--color-warning-soft);border:1px solid var(--color-warning);font-size:15px;line-height:1.5}
+.ke-ct-quote{margin:0;font-size:15px}
+@media (max-width:900px){.ke-ct{grid-template-columns:minmax(0,1fr);padding:96px 20px 64px}}
+@media (max-width:480px){.ke-ct-two{grid-template-columns:1fr}}
+`

@@ -4,13 +4,15 @@ export const dynamic = 'force-dynamic'
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ShoppingBag, Zap, X, ArrowRight, Gem, Truck, Store } from 'lucide-react'
+import { ShoppingBag, X, ArrowRight, Gem, Truck, Store } from 'lucide-react'
+import './cart.css'
+import ProductImage from '@/components/shop/ProductImage'
 import CommerceShell from '@/components/shop/CommerceShell'
 import { Button, FeatureIcon, inputStyle } from '@/components/shop/ui'
 import { useCart } from '@/components/cart/CartContext'
 import { useToast } from '@/components/cart/ToastContext'
 import { analytics } from '@/lib/analytics'
-import { CATALOG, fmt } from '@/lib/catalog'
+import { CATALOG, fmt, specText } from '@/lib/catalog'
 import { FREE_DELIVERY_THRESHOLD } from '@/lib/pricing'
 import { PARISHES, deliveryFee, deliveryTimeframe } from '@/lib/delivery'
 import { useCartReview } from '@/components/cart/useCartReview'
@@ -26,6 +28,9 @@ interface PointsBalance {
   stepValue: number
   isFirstTimeCustomer: boolean
 }
+
+/** Cart lines carry a name, sometimes with a colour after it. */
+const photo = (name: string) => CATALOG.find((p) => p.name === name) ?? CATALOG.find((p) => name.startsWith(p.name))
 
 const RECO_IDS = ['chcab', 'ch20']
 
@@ -54,7 +59,7 @@ export default function CartPage() {
   const [balance, setBalance] = useState<PointsBalance | null>(null)
 
   const empty = items.length === 0
-  const countLabel = `${items.reduce((a, c) => a + c.qty, 0)} ITEMS`
+  const count = items.reduce((a, c) => a + c.qty, 0)
   const [livePrices, setLivePrices] = useState<Record<string, number>>({})
   const recos = CATALOG.filter((p) => RECO_IDS.includes(p.id) && !items.some((i) => i.name === p.name)).map((p) => ({
     ...p,
@@ -98,14 +103,12 @@ export default function CartPage() {
   }
 
   return (
-    <CommerceShell>
-      <section style={{ maxWidth: 1140, margin: '0 auto', padding: '56px 32px 96px' }}>
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--color-primary)' }}>
-          YOUR&nbsp;CART:&nbsp;{countLabel}
-        </div>
-        <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(38px,6vw,52px)', letterSpacing: '-.025em', lineHeight: 1, color: 'var(--color-text)', margin: '16px 0 0' }}>
-          Almost yours.
+    <CommerceShell footerCta={false}>
+      <section className="ke-cart">
+        <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(38px,6vw,52px)', letterSpacing: '-.025em', lineHeight: 1, color: 'var(--color-text)', margin: 0 }}>
+          Your cart
         </h1>
+        {!empty && <p style={{ margin: '10px 0 0', fontSize: 15.5, color: 'var(--color-text-muted)' }}>{count} item{count === 1 ? '' : 's'}</p>}
 
         {empty ? (
           <div style={{ textAlign: 'center', padding: '80px 20px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
@@ -117,7 +120,7 @@ export default function CartPage() {
             <Button onClick={() => router.push('/shop')} iconRight={<ArrowRight size={17} />}>Browse the shop</Button>
           </div>
         ) : (
-          <div className="kp-2col" style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr', gap: 24, marginTop: 36, alignItems: 'start' }}>
+          <div className="ke-cart-cols">
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {changed.length > 0 && (
                 <div role="status" data-testid="cart-changed" style={{ background: 'var(--color-warning-soft)', border: '1px solid var(--color-warning)', borderRadius: 16, padding: '14px 18px', display: 'flex', gap: 14, alignItems: 'center', flexWrap: 'wrap', color: 'var(--color-text)' }}>
@@ -131,26 +134,26 @@ export default function CartPage() {
                 <LoadNotice status={review.status} failure={review.failure} what="today’s prices and stock" then="Checkout will confirm them before you pay." onRetry={review.retry} semantic compact testId="cart-review-state" />
               )}
               {items.map((ci) => (
-                <div key={ci.name} style={{ display: 'flex', alignItems: 'center', gap: 16, background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 18, padding: '16px 20px' }}>
-                  <FeatureIcon tone="green" size={40}>
-                    <Zap size={18} />
-                  </FeatureIcon>
-                  <div style={{ flex: 1, minWidth: 0 }}>
+                <div key={ci.name} className="ke-cart-line" data-testid="cart-line">
+                  <span className="ke-cart-img">
+                    <ProductImage src={photo(ci.name)?.image ?? null} alt="" cat={photo(ci.name)?.cat ?? 'accessories'} sizes="72px" iconSize={22} />
+                  </span>
+                  <div className="ke-cart-name">
                     <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15, color: 'var(--color-text)' }}>{ci.name}</div>
-                    <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: '.14em', color: 'var(--color-text-muted)', marginTop: 3 }}>{ci.spec}</div>
+                    <div style={{ fontSize: 13.5, color: 'var(--color-text-muted)', marginTop: 3 }}>{specText(ci.spec)}</div>
                     {(() => {
                       const l = review.status === 'ready' ? review.byName.get(ci.name) : undefined
                       const msg = l ? lineMessage(l, fmt) : null
                       return msg ? <div data-testid="cart-line-issue" style={{ fontSize: 13, lineHeight: 1.45, color: 'var(--color-warning-strong)', marginTop: 6, fontWeight: 600 }}>{msg}</div> : null
                     })()}
                   </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 2, border: '1px solid var(--color-border)', borderRadius: 999, padding: 2 }}>
-                    <StepBtn label="Decrease" onClick={() => dec(ci.name)}>−</StepBtn>
+                  <div className="ke-cart-qty">
+                    <StepBtn label={`One fewer ${ci.name}`} onClick={() => dec(ci.name)}>−</StepBtn>
                     <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14, minWidth: 20, textAlign: 'center' }}>{ci.qty}</span>
-                    <StepBtn label="Increase" onClick={() => inc(ci.name)}>+</StepBtn>
+                    <StepBtn label={`One more ${ci.name}`} onClick={() => inc(ci.name)}>+</StepBtn>
                   </div>
-                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 17, minWidth: 56, textAlign: 'right' }}>{fmt(ci.price * ci.qty)}</span>
-                  <button type="button" aria-label="Remove" onClick={() => remove(ci.name)} style={{ width: 40, height: 40, borderRadius: 999, border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <span className="ke-cart-price">{fmt(ci.price * ci.qty)}</span>
+                  <button type="button" aria-label={`Remove ${ci.name}`} onClick={() => remove(ci.name)} style={{ width: 40, height: 40, borderRadius: 999, border: 'none', background: 'none', cursor: 'pointer', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <X size={15} />
                   </button>
                 </div>
@@ -158,13 +161,13 @@ export default function CartPage() {
 
               {recos.length > 0 && (
                 <div style={{ marginTop: 16 }}>
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.24em', color: 'var(--color-text-muted)' }}>PAIRS&nbsp;WELL&nbsp;WITH</div>
-                  <div className="kp-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 12 }}>
+                  <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 16 }}>Goes with it</div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(min(100%,240px),1fr))', gap: 12, marginTop: 12 }}>
                     {recos.map((rc) => (
                       <div key={rc.id} style={{ display: 'flex', alignItems: 'center', gap: 12, background: 'var(--color-surface)', border: '1px dashed var(--ke-green-500)', borderRadius: 16, padding: '14px 16px' }}>
                         <div style={{ flex: 1, minWidth: 0 }}>
                           <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14, color: 'var(--color-text)' }}>{rc.name}</div>
-                          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9, letterSpacing: '.16em', color: 'var(--color-primary-strong)', marginTop: 3 }}>COMPLETES YOUR KIT</div>
+                          
                         </div>
                         <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15 }}>{fmt(rc.price)}</span>
                         <Button size="sm" variant="outline" onClick={() => { addItem({ name: rc.name, price: rc.price, spec: rc.spec }); analytics.trackAddToCart(rc.id, rc.name, 1, rc.price); pushToast('check', 'Added to cart', rc.name) }}>Add</Button>
@@ -233,7 +236,7 @@ export default function CartPage() {
                 )}
                 <p style={{ fontSize: 11.5, color: 'var(--color-text-subtle)', margin: '8px 0 0', lineHeight: 1.5 }}>
                   {deliveryOptIn
-                    ? 'Same rates as checkout — you can still change parish or speed there, and add the address.'
+                    ? 'You can change this at checkout, where you add the address.'
                     : 'Pick a location at checkout, or switch to delivery to see the fee for your parish.'}
                 </p>
               </div>

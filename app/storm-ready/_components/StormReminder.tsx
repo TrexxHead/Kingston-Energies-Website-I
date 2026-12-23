@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useSession } from 'next-auth/react'
 import { BellRing } from 'lucide-react'
 import { fetchJson, errorText } from '@/lib/net/loadState'
+import SquashSwitch from '@/components/motion/SquashSwitch'
 
 /**
  * Opt-in hurricane-season reminder (audit §26.1): one email a year in late May.
@@ -52,9 +53,8 @@ export default function StormReminder() {
             <p role="status">Checking your settings…</p>
           ) : (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
-              <button type="button" className="ke-sr-remind-btn" aria-pressed={on} disabled={busy} onClick={() => set(!on)} data-testid="storm-reminder-toggle">
-                {on ? 'Reminder on — turn off' : 'Remind me in late May'}
-              </button>
+              <SquashSwitch checked={on} onChange={set} disabled={busy} labelledBy="sr-remind-label" size={30} testId="storm-reminder-toggle" />
+              <span id="sr-remind-label" style={{ color: 'var(--ke-ink-strong)', fontWeight: 600, fontSize: 15 }}>Remind me in late May</span>
             </div>
           )
         ) : status === 'unauthenticated' ? (

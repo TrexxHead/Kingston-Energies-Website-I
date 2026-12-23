@@ -137,5 +137,11 @@
  *   assumed to follow the same split. The solar designer and estimator offer
  *   it in place of their default night/daytime share; nothing changes until
  *   the visitor applies it.
+ * 1.23.0 (2026-12-23) — solar health allows for each day's weather:
+ *   expected output for a day = typical × (that day's sunlight ÷ the usual
+ *   for its month), from NASA POWER, for the days it has published; other
+ *   days still use the typical. The expected range is unchanged (kept wide:
+ *   satellite sunlight is itself uncertain). A low week whose weather is
+ *   accounted for is no longer put down to weather.
  */
-export const CALC_ENGINE_VERSION = '1.22.0'
+export const CALC_ENGINE_VERSION = '1.23.0'

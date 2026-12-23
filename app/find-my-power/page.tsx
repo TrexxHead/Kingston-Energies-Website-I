@@ -8,7 +8,7 @@ import { getShopProducts } from '@/lib/products'
 export const revalidate = 60
 
 export const metadata = {
-  title: 'Find my power: Kingston Energies',
+  title: 'Find my power',
   description: 'A few quick questions matched to what we actually stock — with an honest answer when nothing fits.',
 }
 

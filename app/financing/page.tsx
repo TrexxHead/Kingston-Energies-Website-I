@@ -18,7 +18,6 @@ export default function FinancingPage() {
       <Navbar />
       <main style={{ paddingTop: 64 }}>
         <section style={{ maxWidth: 1100, margin: '0 auto', padding: '72px 20px 28px' }}>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-accent-text)' }}>FINANCING</div>
           <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(34px,6vw,56px)', lineHeight: 1.04, letterSpacing: '-.03em', color: 'var(--ke-ink-strong)', margin: '16px 0 0' }}>
             What would it cost each month?
           </h1>

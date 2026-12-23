@@ -7,6 +7,7 @@ import { CATEGORY_META, ROOM_META, libraryFor, roomOrderFor, type ApplianceDef, 
 import { iconFor } from './icons'
 import { wizardCard, stepHeading, stepSubhead } from './shared'
 import type { CuState, RowAdvanced } from './types'
+import TiltRange from '@/components/motion/TiltRange'
 
 function isZeroed(a: ApplianceDef, state: CuState): boolean {
   if (a.id === 'ac' || a.id === 'bizAc') return state.acType === 'none'
@@ -191,15 +192,15 @@ export default function AppliancesStep({ state, set }: { state: CuState; set: (p
                             </button>
                           </div>
                           <span style={{ fontSize: 12, color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>{row.hours} h per use</span>
-                          <input
-                            type="range"
+                          <TiltRange
+                            className="on-surface"
+                            format={(v) => `${v} h`}
                             min={0}
                             max={a.maxHoursPerDay}
                             step={0.5}
                             value={row.hours}
                             onChange={(e) => setRow(a.id, { hours: Number(e.target.value) })}
                             disabled={zeroed}
-                            style={{ accentColor: 'var(--ke-green-500)', minWidth: 90, flex: 1 }}
                             aria-label="Hours per use"
                           />
                         </div>

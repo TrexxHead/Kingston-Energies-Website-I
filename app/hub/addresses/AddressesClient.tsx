@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { MapPin, Trash2, Star, Plus } from 'lucide-react'
 import { hubCard } from '../_components/ui'
+import Handoff, { Bone } from '@/components/motion/Handoff'
 
 interface Address {
   id: string
@@ -64,9 +65,18 @@ export default function AddressesClient() {
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      {loading ? (
-        <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)' }}>Loading…</p>
-      ) : addresses.length === 0 && !adding ? (
+      <Handoff ready={!loading} label="Loading your addresses" style={{ display: 'grid', gap: 14 }} skeleton={
+        <div className="ke-bones-surface" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
+          {[0, 1].map((i) => (
+            <div key={i} style={{ ...hubCard, padding: 18 }}>
+              <Bone hand="title" w="42%" h={18} />
+              <Bone hand="body" w="78%" h={34} style={{ marginTop: 12 }} />
+              <Bone hand="act" w="50%" h={14} style={{ marginTop: 14 }} />
+            </div>
+          ))}
+        </div>
+      }>
+      {addresses.length === 0 && !adding ? (
         <div style={{ ...hubCard, textAlign: 'center', padding: '40px 24px' }}>
           <MapPin size={24} style={{ color: 'var(--color-primary)', margin: '0 auto 10px' }} />
           <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 16 }}>No saved addresses</div>
@@ -78,15 +88,15 @@ export default function AddressesClient() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
             {addresses.map((a) => (
               <div key={a.id} style={{ ...hubCard, padding: 18, position: 'relative' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                <div data-hand="title" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                   <MapPin size={15} style={{ color: 'var(--color-primary)' }} />
                   <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14 }}>{a.label || 'Address'}</span>
                   {a.isDefault && <span style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--color-primary-strong)', background: 'var(--color-primary-soft)', borderRadius: 999, padding: '2px 8px' }}>Default</span>}
                 </div>
-                <div style={{ fontSize: 13, color: 'var(--color-text)' }}>{a.name}</div>
-                <div style={{ fontSize: 13, color: 'var(--color-text-muted)', marginTop: 2 }}>{a.street}, {a.parish}</div>
+                <div data-hand="body"><div style={{ fontSize: 13, color: 'var(--color-text)' }}>{a.name}</div>
+                <div style={{ fontSize: 13, color: 'var(--color-text-muted)', marginTop: 2 }}>{a.street}, {a.parish}</div></div>
                 {a.phone && <div style={{ fontSize: 12.5, color: 'var(--color-text-muted)', marginTop: 2 }}>{a.phone}</div>}
-                <div style={{ display: 'flex', gap: 14, marginTop: 12 }}>
+                <div data-hand="act" style={{ display: 'flex', gap: 14, marginTop: 12 }}>
                   {!a.isDefault && (
                     <button type="button" onClick={() => makeDefault(a.id)} style={linkBtn}><Star size={13} /> Set default</button>
                   )}
@@ -124,6 +134,7 @@ export default function AddressesClient() {
           )}
         </>
       )}
+      </Handoff>
     </div>
   )
 }

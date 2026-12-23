@@ -80,8 +80,9 @@ function stockText(p: ShopProduct): string {
 
 function needsAc(a: Answers): boolean {
   if (a.needAc === 'yes') return true
-  if (a.goal === 'outage' || a.goal === 'offgrid') return a.needAc !== 'no'
-  return a.devices.some((d) => DEVICES.find((x) => x.id === d)?.ac)
+  // An outage with only phones and tablets to keep going needs no wall outlet.
+  if ((a.goal === 'outage' || a.goal === 'offgrid') && !a.devices.length) return a.needAc !== 'no'
+  return a.needAc !== 'no' && a.devices.some((d) => DEVICES.find((x) => x.id === d)?.ac)
 }
 
 /** mAh a pack needs (listed capacity) to give the asked-for charges, after conversion losses. */
@@ -196,6 +197,7 @@ export function recommend(a: Answers, catalog: ShopProduct[]): Recommendation {
       const charges = (mah * CONVERSION_EFFICIENCY) / (dev.mah ?? 4000)
       return `About ${charges >= 1 ? charges.toFixed(1) : charges.toFixed(2)} full charges of ${dev.short} from its listed ${p.cap} (battery maths, 65% after conversion losses).`
     }
+    if (p.cat === 'stations' && !connectorsOf(p).includes('AC outlet')) return `Rated ${listedWatts(p) ?? 'an unconfirmed'} W in total across its USB ports${mah ? `: about ${Math.floor((mah * CONVERSION_EFFICIENCY) / 4000)} full charges of a typical phone after conversion losses` : ''}.`
     if (p.cat === 'stations') return `Lists ${listedWatts(p) ?? 'an unconfirmed'} W of AC output. How long it lasts depends on what you plug in — use the backup calculator on its product page.`
     const w = listedWatts(p)
     return w ? `Listed at up to ${w} W.` : 'See the product page for details.'
@@ -203,7 +205,7 @@ export function recommend(a: Answers, catalog: ShopProduct[]): Recommendation {
   const limits = (p: ShopProduct): string[] => {
     const l: string[] = []
     if (isPack(p) && (listedMah(p) ?? 0) < need) l.push(`Short of the roughly ${need.toLocaleString('en-JM')} mAh your answers call for.`)
-    if (isPack(p)) l.push('No AC outlet — it charges USB devices only.')
+    if (!connectorsOf(p).includes('AC outlet') && p.cat !== 'chargers') l.push('No AC outlet — it charges USB devices only.')
     if (a.devices.includes('lightning_phone') && isPack(p) && !connectorsOf(p).includes('Lightning') && !connectorsOf(p).includes('MagSafe')) l.push('Needs a USB-C to Lightning cable for your iPhone.')
     if (p.cat === 'stations' && a.devices.includes('cpap')) l.push('Medical devices: confirm the exact wattage on your device and speak to its supplier before relying on battery backup.')
     if (p.cat === 'stations' && a.emergency) l.push('Verified surge and runtime figures are still being confirmed — check the product page before relying on it for medical equipment.')

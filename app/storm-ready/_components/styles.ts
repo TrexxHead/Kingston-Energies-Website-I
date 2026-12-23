@@ -8,9 +8,6 @@ export const STORM_READY_CSS = `
 .ke-sr-reminder{display:flex;gap:14px;align-items:flex-start;padding:20px 22px;border-radius:20px;background:var(--ke-dark-card);border:1px solid var(--ke-dark-hairline)}
 .ke-sr-reminder h2{font-family:var(--font-display);font-weight:700;font-size:18px;color:var(--ke-ink-strong);margin:0}
 .ke-sr-reminder p{margin:0;color:var(--ke-dark-text-muted);font-size:14px;line-height:1.55}
-.ke-sr-remind-btn{min-height:40px;padding:8px 18px;border-radius:999px;border:1px solid var(--ke-accent-text);background:transparent;color:var(--ke-accent-text);font-weight:700;font-size:14px;cursor:pointer}
-.ke-sr-remind-btn[aria-pressed=true]{background:color-mix(in srgb,var(--ke-accent-text) 14%,transparent);color:var(--ke-ink-strong)}
-.ke-sr-remind-btn:focus-visible{outline:2px solid var(--ke-accent-text);outline-offset:2px}
 .ke-sr-note{margin:0;padding:12px 14px;border-radius:12px;background:rgba(255,200,87,.08);border:1px solid rgba(255,200,87,.28);color:var(--ke-dark-text);font-size:14px;line-height:1.55}
 .ke-sr-storms{list-style:none;margin:0;padding:0;display:grid;gap:12px}
 .ke-sr-storm{display:grid;gap:12px;padding:16px;border-radius:14px;background:rgb(var(--ke-fg-rgb) / .03);border:1px solid rgb(var(--ke-fg-rgb) / .08)}
@@ -83,7 +80,9 @@ export const STORM_READY_CSS = `
 /** Storm mode (audit §18.4) — kept here, not in the client component, so the server page gets the text. */
 export const STORM_MODE_CSS = `
 .ke-sm-bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.ke-sm-toggle{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid rgba(255,200,87,.5);background:rgba(255,200,87,.1);color:var(--ke-amber-text);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.ke-sm-toggle{display:inline-flex;align-items:center;gap:7px;color:var(--ke-amber-text);font-weight:700;font-size:16px}
+.ke-root .ke-storm-mode .ke-squash{--gap:6px;min-height:0;border:0}.ke-root .ke-storm-mode .ke-squash[aria-checked=true]{background:#ffe08a}.ke-storm-mode .ke-squash[aria-checked=true]>span{background:#000}
+.ke-storm-mode .ke-glide{background:#ffe08a!important}
 .ke-sm-hint{font-size:13.5px;color:var(--ke-dark-text-muted)}
 .ke-sm-panel{display:grid;gap:14px;padding:20px;border-radius:16px;border:3px solid #ffe08a;background:#000;margin-top:14px}
 .ke-sm-panel h2{margin:0;color:var(--ke-ink-strong);font-size:24px}

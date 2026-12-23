@@ -7,7 +7,7 @@ import JsonLd from '@/components/JsonLd'
 import { buildBreadcrumbs } from '@/lib/structuredData'
 
 export const metadata = {
-  title: 'What will this power? A guide to picking the right backup: Kingston Energies',
+  title: 'What will this power? A guide to picking the right backup',
   description: 'A plain-language guide to matching what you actually need to run — a phone, a router, a fridge — to the right kind of backup power.',
 }
 
@@ -81,7 +81,6 @@ export default function WhatWillThisPowerGuide() {
       <main style={{ paddingTop: 64 }}>
         <section style={{ maxWidth: 1240, margin: '0 auto', padding: '96px 32px 48px' }}>
           <Reveal>
-            <div style={overline}>GUIDE</div>
             <h1
               style={{
                 fontFamily: 'var(--font-display)',

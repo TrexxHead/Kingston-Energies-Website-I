@@ -124,7 +124,6 @@ export default function GoingSolarPage() {
       <style>{CSS + LEARNING_PATH_CSS}</style>
       <main style={{ paddingTop: 64 }} className="ke-gs">
         <section className="ke-gs-hero">
-          <div className="ke-gs-over">GOING SOLAR IN JAMAICA</div>
           <h1>From your bill to a working system.</h1>
           <p>Eight steps, from a design you can see online to a certified, hurricane-ready system you know how to look after.</p>
           <p style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 13 }}>Kingston Energies installation: <ServiceStatusBadge id="solar_install" explain /></p>

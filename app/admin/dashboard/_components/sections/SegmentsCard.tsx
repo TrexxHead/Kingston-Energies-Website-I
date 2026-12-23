@@ -7,6 +7,7 @@ import Badge from '../ui/Badge'
 import Button from '../ui/Button'
 import Modal from '../ui/Modal'
 import TextInput from '../ui/TextInput'
+import HoldButton from '@/components/motion/HoldButton'
 
 interface Criteria {
   tiers?: string[]
@@ -120,7 +121,6 @@ export default function SegmentsCard() {
   }
 
   const remove = async (id: string, name: string) => {
-    if (!confirm(`Delete the segment "${name}"? Any campaign still targeting it will need a new audience.`)) return
     await fetch(`/api/admin/segments/${id}`, { method: 'DELETE' })
     load()
   }
@@ -147,9 +147,7 @@ export default function SegmentsCard() {
                 <div style={{ fontSize: 11.5, color: 'var(--color-text-subtle)' }}>{s.description || summarize(s.criteria)}</div>
               </div>
               <Badge tone="neutral">{s.size} customers</Badge>
-              <button type="button" onClick={() => remove(s.id, s.name)} aria-label={`Delete ${s.name}`} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text-subtle)', display: 'flex' }}>
-                <Trash2 size={15} />
-              </button>
+              <HoldButton className="on-surface" onConfirm={() => remove(s.id, s.name)} ariaLabel={`Hold to delete ${s.name}`}><Trash2 size={13} aria-hidden /> Hold to delete</HoldButton>
             </div>
           ))}
         </div>

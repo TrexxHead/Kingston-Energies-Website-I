@@ -14,6 +14,8 @@ import { Plus, Trash2, Download, ChevronDown, Info, Scale } from 'lucide-react'
 import { card, label, input, muted, h2, fmt } from '@/app/my-energy/_components/ui'
 import { loanDetail, type LoanFee, type LoanDetailResult } from '@/lib/energy/engine/finance'
 import type { PublicRecord } from '@/lib/refdata/types'
+import Glide from '@/components/motion/Glide'
+import TiltRange from '@/components/motion/TiltRange'
 
 /**
  * Financing calculator (roadmap W2, detailed rebuild). Three questions give
@@ -258,6 +260,7 @@ export default function FinancingCalculator() {
               <div className="ke-fx-inline">
                 <input id="fx-dep" style={input} inputMode="decimal" placeholder={f.depositMode === 'pct' ? 'e.g. 10' : '0 if nothing'} value={f.deposit} onChange={(e) => set('deposit', digits(e.target.value))} />
                 <div className="ke-fx-seg" role="group" aria-label="Deposit in">
+                  <Glide radius={8} />
                   <button type="button" aria-pressed={f.depositMode === 'jmd'} onClick={() => set('depositMode', 'jmd')}>J$</button>
                   <button type="button" aria-pressed={f.depositMode === 'pct'} onClick={() => set('depositMode', 'pct')}>%</button>
                 </div>
@@ -290,7 +293,7 @@ export default function FinancingCalculator() {
                 <div>
                   <label htmlFor="fx-years" style={label}>Years to repay</label>
                   <input id="fx-years" style={input} inputMode="decimal" value={f.years} onChange={(e) => set('years', digits(e.target.value))} />
-                  <input aria-label="Years to repay (slider)" type="range" min={1} max={offer?.data.maxTermMonths ? Math.max(1, Math.floor(offer.data.maxTermMonths / 12)) : 15} step={1} value={Math.min(15, num(f.years) ?? 5)} onChange={(e) => set('years', e.target.value)} className="ke-fx-range" />
+                  <TiltRange aria-label="Years to repay (slider)" format={(v) => `${v} year${v === 1 ? '' : 's'}`} min={1} max={offer?.data.maxTermMonths ? Math.max(1, Math.floor(offer.data.maxTermMonths / 12)) : 15} step={1} value={Math.min(15, num(f.years) ?? 5)} onChange={(e) => set('years', e.target.value)} className="ke-fx-range" />
                 </div>
               </div>
               {offer && (
@@ -373,6 +376,7 @@ export default function FinancingCalculator() {
                   <div className="ke-fx-inline">
                     <input aria-label={`${x.label} amount`} style={input} inputMode="decimal" placeholder={x.basis === 'percent' ? '%' : 'J$'} value={x.value} onChange={(e) => set('fees', f.fees.map((y) => (y.id === x.id ? { ...y, value: digits(e.target.value) } : y)))} />
                     <div className="ke-fx-seg" role="group" aria-label={`${x.label} in`}>
+                      <Glide radius={8} />
                       <button type="button" aria-pressed={x.basis === 'flat'} onClick={() => set('fees', f.fees.map((y) => (y.id === x.id ? { ...y, basis: 'flat' } : y)))}>J$</button>
                       <button type="button" aria-pressed={x.basis === 'percent'} onClick={() => set('fees', f.fees.map((y) => (y.id === x.id ? { ...y, basis: 'percent' } : y)))}>%</button>
                     </div>
@@ -421,7 +425,7 @@ export default function FinancingCalculator() {
         v?.rateRise ? `+${f.rise} points → ${money(v.rateRise.instalment)} a month` : offer?.data.rateType === 'variable' ? 'This is a variable rate — check what a rise would cost' : 'For variable-rate loans',
         <div style={{ display: 'grid', gap: 10 }}>
           <label htmlFor="fx-rise" style={label}>Rate rise to test: {f.rise || 0} percentage points</label>
-          <input id="fx-rise" type="range" min={0} max={6} step={0.5} value={num(f.rise) ?? 0} onChange={(e) => set('rise', e.target.value)} className="ke-fx-range" />
+          <TiltRange id="fx-rise" format={(v) => `+${v} points`} min={0} max={6} step={0.5} value={num(f.rise) ?? 0} onChange={(e) => set('rise', e.target.value)} className="ke-fx-range" />
           {v?.rateRise && (
             <p style={{ margin: 0, color: 'var(--ke-ink-strong)' }}>
               At {fmt(v.rateRise.ratePct, 2)}%, the loan payment would be <strong>{money(v.rateRise.instalment)}</strong> — {money(v.rateRise.difference)} more each month.

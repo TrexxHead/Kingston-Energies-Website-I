@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react'
 import Link from 'next/link'
-import { Shield } from 'lucide-react'
+import Image from 'next/image'
 import { keFontVariables } from './fonts'
 import './tokens.css'
 
@@ -16,7 +16,7 @@ interface AuthShellProps {
 
 export default function AuthShell({ title, subtitle, children, footer }: AuthShellProps) {
   return (
-    <div
+    <main
       className={`${keFontVariables} ke-root`}
       style={{
         fontFamily: 'var(--font-body)',
@@ -63,33 +63,9 @@ export default function AuthShell({ title, subtitle, children, footer }: AuthShe
           textAlign: 'center',
         }}
       >
-        <div
-          style={{
-            width: 52,
-            height: 52,
-            borderRadius: 14,
-            background: 'var(--gradient-brand)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            margin: '0 auto',
-          }}
-        >
-          <Shield size={24} color="#fff" />
-        </div>
-
-        <div
-          style={{
-            fontFamily: 'var(--font-display)',
-            fontWeight: 800,
-            fontSize: 12,
-            letterSpacing: '.22em',
-            color: 'var(--ke-dark-text-muted)',
-            marginTop: 18,
-          }}
-        >
-          KINGSTON&nbsp;ENERGIES
-        </div>
+        <Link href="/" aria-label="Kingston Energies home" style={{ display: 'inline-block' }}>
+          <Image src="/images/logo-sun.png" alt="" width={64} height={64} />
+        </Link>
 
         <h1
           style={{
@@ -122,6 +98,6 @@ export default function AuthShell({ title, subtitle, children, footer }: AuthShe
           ← Back to kingstonenergies.com
         </Link>
       </div>
-    </div>
+    </main>
   )
 }

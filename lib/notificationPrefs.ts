@@ -8,7 +8,7 @@ export interface NotificationPrefDef {
 /** Shown on Hub → Settings. Order here is the order they're displayed in. */
 export const NOTIFICATION_PREF_DEFS: NotificationPrefDef[] = [
   { key: 'orders', label: 'Order updates', detail: 'Confirmations, packing and delivery status', defaultOn: true },
-  { key: 'delivery', label: 'Delivery alerts', detail: 'A heads-up when your driver is nearby', defaultOn: true },
+  { key: 'delivery', label: 'Delivery alerts', detail: 'When your order is out for delivery.', defaultOn: true },
   { key: 'promos', label: 'Promotions & offers', detail: 'Discount codes and seasonal deals', defaultOn: false },
   { key: 'tips', label: 'Product tips', detail: 'Care guides and upgrade suggestions', defaultOn: false },
   { key: 'storm_season', label: 'Hurricane-season reminder', detail: 'One email in late May to check your backup plan before the season starts on 1 June', defaultOn: false },

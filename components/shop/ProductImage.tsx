@@ -2,17 +2,11 @@ import Image from 'next/image'
 import { BatteryCharging, Plug, BatteryFull, Package, Cable } from 'lucide-react'
 import type { Category } from '@/lib/catalog'
 
-const STYLES: Record<Category, { grad: string; Icon: typeof BatteryCharging }> = {
-  powerbanks: { grad: 'linear-gradient(135deg,#aed968 0%,#29abe2 100%)', Icon: BatteryCharging },
-  chargers: { grad: 'linear-gradient(135deg,#29abe2 0%,#04547c 100%)', Icon: Plug },
-  components: { grad: 'linear-gradient(135deg,#7c8fa3 0%,#2f3d4d 100%)', Icon: Cable },
-  stations: { grad: 'linear-gradient(135deg,#2f6b62 0%,#0b2634 100%)', Icon: BatteryFull },
-  accessories: { grad: 'linear-gradient(140deg,#fdb813 0%,#f7941e 100%)', Icon: Package },
-}
+const ICONS: Record<Category, typeof BatteryCharging> = { powerbanks: BatteryCharging, chargers: Plug, components: Cable, stations: BatteryFull, accessories: Package }
 
 /**
- * Product imagery: renders the real photo when available, otherwise a branded
- * category-coloured placeholder so the catalog never shows an empty grey box.
+ * Product imagery: renders the real photo when available, otherwise a plain
+ * plate that says a photo is coming.
  * No client state — safe in both server and client components.
  */
 export default function ProductImage({
@@ -34,25 +28,16 @@ export default function ProductImage({
     return <Image src={src} alt={alt} fill sizes={sizes} priority={priority} style={{ objectFit: 'cover' }} />
   }
 
-  const { grad, Icon } = STYLES[cat]
+  const Icon = ICONS[cat]
   return (
     <div
-      aria-label={alt}
-      role="img"
-      style={{
-        width: '100%',
-        height: '100%',
-        background: grad,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        position: 'relative',
-        overflow: 'hidden',
-      }}
+      aria-label={alt ? `${alt}. No photo yet` : undefined}
+      role={alt ? 'img' : undefined}
+      aria-hidden={alt ? undefined : true}
+      style={{ width: '100%', height: '100%', background: '#e4ebe3', color: '#43534a', display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'center', justifyContent: 'center' }}
     >
-      {/* subtle brand sheen */}
-      <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(120% 80% at 80% 0%, rgba(255,255,255,.25), transparent 60%)' }} />
-      <Icon size={iconSize} color="rgba(255,255,255,.92)" strokeWidth={1.4} />
+      <Icon size={iconSize} strokeWidth={1.3} aria-hidden />
+      {iconSize >= 40 && <span style={{ fontSize: 13.5 }}>Photo coming</span>}
     </div>
   )
 }

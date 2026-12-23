@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { CATALOG, type ShopProduct } from '@/lib/catalog'
-import { parseShopQuery, applyIntent } from '@/lib/shop/intent'
+import { parseShopQuery, applyIntent, intentReason, needsOutlet } from '@/lib/shop/intent'
 import { connectorsOf, deviceEnds, deviceFromText } from '@/lib/shop/compat'
 
 const products: ShopProduct[] = CATALOG.map((p) => ({ ...p, stock: 5, inStock: true }))
@@ -25,16 +25,22 @@ describe('needs-based shop search (audit §5.1)', () => {
     expect(r.length).toBeGreaterThan(0)
     expect(r.every((p) => p.cat === 'powerbanks' && p.price <= 6000)).toBe(true)
   })
-  it('keep my Wi-Fi working → backup products, no solar panel or cables', () => {
+  it('Wi-Fi or a refrigerator needs a wall outlet → nothing without one is offered', () => {
     const i = parseShopQuery('Something to keep my Wi-Fi working')
     expect(i.need).toBe('backup')
-    const r = ids('Something to keep my Wi-Fi working')
-    expect(r).toContain('st300')
-    expect(r).not.toContain('solar')
-    expect(r).not.toContain('chcab')
+    expect(needsOutlet(i)).toBe(true)
+    // st300 (Anker 548) has USB ports only.
+    expect(ids('Something to keep my Wi-Fi working')).toEqual([])
+    expect(ids('Power station for a refrigerator')).toEqual([])
   })
-  it('power station for a refrigerator → stations', () => {
-    expect(ids('Power station for a refrigerator')).toEqual(['st300'])
+  it('a station with a wall outlet is offered for a refrigerator', () => {
+    const ac = { ...products.find((p) => p.id === 'st300')!, id: 'ac1', name: 'AC station', spec: 'AC OUTLET · USB-C', ports: 'AC outlet, USB-C' }
+    expect(applyIntent([...products, ac], parseShopQuery('Power station for a refrigerator')).map((p) => p.id)).toEqual(['ac1'])
+  })
+  it('backup with no appliance named still shows the USB station, and says it has no outlet', () => {
+    const i = parseShopQuery('backup for an outage')
+    const st = applyIntent(products, i).find((p) => p.id === 'st300')!
+    expect(intentReason(st, i)).toMatch(/no wall outlet/)
   })
   it('charger for a Samsung S24 → USB-C only', () => {
     const r = ids('Charger for a Samsung S24')

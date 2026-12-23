@@ -8,18 +8,11 @@ import JsonLd from '@/components/JsonLd'
 import { buildBreadcrumbs } from '@/lib/structuredData'
 
 export const metadata = {
-  title: 'Services: Kingston Energies',
+  title: 'Services',
   description: 'Portable power, fast charging, repairability, business orders and solar early-access.',
 }
 
 const breadcrumbs = buildBreadcrumbs([{ name: 'Home', path: '/' }, { name: 'Services' }])
-
-const overline = {
-  fontFamily: 'var(--font-mono)',
-  fontSize: 12,
-  letterSpacing: '.3em',
-  color: 'var(--ke-accent-text)',
-} as const
 
 interface Service {
   icon: typeof BatteryCharging
@@ -41,7 +34,7 @@ const SERVICES: Service[] = [
   {
     icon: Plug,
     title: 'Fast charging & cables',
-    body: '20W and 33W GaN chargers plus braided, fast-charge cables. The right adapter for every device, built to keep up.',
+    body: 'USB-C and Lightning wall chargers, and cables to match. Tell us your phone and we’ll point you to the right one.',
     href: '/shop?category=chargers',
     cta: 'Shop charging',
   },
@@ -62,7 +55,7 @@ const SERVICES: Service[] = [
   {
     icon: Building2,
     title: 'Business & bulk orders',
-    body: 'Kitting out a team, an event or a storefront? Tell us what you need and we’ll put together a bulk quote, Kingston-wide delivery included.',
+    body: 'Kitting out a team, an event or a storefront? Tell us what you need and we’ll put together a bulk quote, delivered anywhere in Jamaica.',
     href: '/bulk-corporate',
     cta: 'Bulk & corporate orders',
   },
@@ -94,7 +87,6 @@ export default function Services() {
         {/* Hero */}
         <section style={{ maxWidth: 1240, margin: '0 auto', padding: '96px 32px 48px' }}>
           <Reveal>
-            <div style={overline}>SERVICES&nbsp;&amp;&nbsp;SUPPORT</div>
             <h1
               style={{
                 fontFamily: 'var(--font-display)',
@@ -107,10 +99,7 @@ export default function Services() {
                 maxWidth: 860,
               }}
             >
-              Everything to keep you{' '}
-              <span style={{ background: 'var(--gradient-brand)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>
-                charged.
-              </span>
+              Everything to keep you charged.
             </h1>
             <p style={{ fontSize: 18, lineHeight: 1.65, color: 'rgb(var(--ke-text-rgb) / .72)', margin: '24px 0 0', maxWidth: 600 }}>
               From the power bank in your pocket to the energy that will one day run your home. Here&apos;s how Kingston
@@ -163,7 +152,6 @@ export default function Services() {
         <section style={{ background: 'var(--gradient-deep)' }}>
           <div style={{ maxWidth: 1240, margin: '0 auto', padding: 'clamp(64px,10vw,120px) 32px', textAlign: 'center' }}>
             <Reveal>
-              <div style={{ ...overline, color: 'rgb(var(--ke-text-rgb) / max(.6, var(--ke-text-min-a)))' }}>NOT SURE WHERE TO START?</div>
               <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(32px,5vw,56px)', letterSpacing: '-.025em', color: 'var(--ke-ink-strong)', lineHeight: 1.05, margin: '16px 0 0' }}>
                 Tell us what you need.
               </h2>

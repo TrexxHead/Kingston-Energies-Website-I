@@ -20,7 +20,7 @@ describe('booking availability', () => {
       ['2026-10-16|morning', 1],
     ])
     const days = availableDays(cfg, taken, today)
-    expect(days.map((d) => d.date)).toEqual(['2026-10-16', '2026-10-17', '2026-10-19', '2026-10-20', '2026-10-21'])
+    expect(days.map((d) => d.date)).toEqual(['2026-10-16', '2026-10-17', /* 19 Oct 2026 is National Heroes’ Day */ '2026-10-20', '2026-10-21'])
     expect(days[0].remaining).toEqual({ morning: 1, afternoon: 1 })
   })
   it('rejects dates outside the window, closed days and windows with no capacity', () => {

@@ -92,13 +92,15 @@ export default function SignupPage() {
 
       <form onSubmit={handleSubmit}>
         <div style={{ marginBottom: 14 }}>
-          <label style={authLabelStyle}>Name</label>
-          <input value={name} onChange={(e) => setName(e.target.value)} required style={authInputStyle} />
+          <label htmlFor="su-1" style={authLabelStyle}>Name</label>
+          <input
+            id="su-1" value={name} onChange={(e) => setName(e.target.value)} required style={authInputStyle} />
         </div>
 
         <div style={{ marginBottom: 14 }}>
-          <label style={authLabelStyle}>Username <span style={{ color: 'var(--ke-dark-text-muted)', fontWeight: 400 }}>(optional, sign in with this or your email)</span></label>
+          <label htmlFor="su-2" style={authLabelStyle}>Username <span style={{ color: 'var(--ke-dark-text-muted)', fontWeight: 400 }}>(optional, sign in with this or your email)</span></label>
           <input
+            id="su-2"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             placeholder="e.g. jowayne876"
@@ -111,8 +113,9 @@ export default function SignupPage() {
         </div>
 
         <div style={{ marginBottom: 14 }}>
-          <label style={authLabelStyle}>Email</label>
+          <label htmlFor="su-3" style={authLabelStyle}>Email</label>
           <input
+            id="su-3"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
@@ -122,8 +125,9 @@ export default function SignupPage() {
         </div>
 
         <div>
-          <label style={authLabelStyle}>Password</label>
+          <label htmlFor="su-4" style={authLabelStyle}>Password</label>
           <input
+            id="su-4"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}

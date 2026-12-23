@@ -29,15 +29,15 @@ export const TIER_DEFS: BackupTierDef[] = [
   {
     id: 'balanced',
     label: 'Balanced',
-    tagline: 'Run critical small appliances for hours',
-    covers: 'Router/modem, fans, lights, phone charging, and short fridge runs.',
+    tagline: 'Laptops, tablets and phones through a long outage',
+    covers: 'Several USB devices at once, plus its own built-in light. It has no wall outlet, so not fans, routers or a fridge.',
     productIds: ['st300'],
   },
   {
     id: 'resilient',
     label: 'Resilient',
     tagline: 'Recharge as you go through a multi-day outage',
-    covers: 'Everything Balanced covers, plus daytime solar recharge so you\'re not just running down one battery.',
+    covers: 'Everything Balanced covers, plus recharging by day from a panel. Ask us to confirm the panel’s plug and voltage suit the battery first.',
     productIds: ['st300', 'solar'],
   },
 ]

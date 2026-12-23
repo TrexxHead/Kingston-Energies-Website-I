@@ -11,8 +11,10 @@ import SmartSearch from '@/components/shop/SmartSearch'
 import { CATEGORY_PILLS, type Category, type ShopProduct } from '@/lib/catalog'
 import { fuzzyScore } from '@/lib/search'
 import ShopFilters from '@/components/shop/ShopFilters'
-import { applyFacets, EMPTY_FACETS, facetOptions, type FacetState } from '@/lib/shop/facets'
-import { applyIntent, intentReason, isIntent, parseShopQuery } from '@/lib/shop/intent'
+import { activeFacetCount, applyFacets, EMPTY_FACETS, facetOptions, type FacetState } from '@/lib/shop/facets'
+import { applyIntent, intentReason, isIntent, needsOutlet, parseShopQuery } from '@/lib/shop/intent'
+import '@/app/shop/shop.css'
+import Glide from '@/components/motion/Glide'
 
 export default function ShopClient({ products }: { products: ShopProduct[] }) {
   const searchParams = useSearchParams()
@@ -50,61 +52,24 @@ export default function ShopClient({ products }: { products: ShopProduct[] }) {
         .map((m) => m.p)
     : byCat
   const options = useMemo(() => facetOptions(searched), [searched])
+  // In stock first, then products with a real photo; otherwise the catalogue's (or the search's) order.
   const visible = applyFacets(searched, facets)
-  const countLabel = String(visible.length).padStart(2, '0') + ' ITEMS'
+    .map((p, i) => ({ p, i }))
+    .sort((a, b) => (q ? 0 : Number(b.p.inStock) - Number(a.p.inStock) || Number(!!b.p.image) - Number(!!a.p.image)) || a.i - b.i)
+    .map((x) => x.p)
 
   return (
     <CommerceShell>
-      <section style={{ maxWidth: 1240, margin: '0 auto', padding: '56px 32px 96px' }}>
-        <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 24, flexWrap: 'wrap' }}>
-          <div>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--color-primary)' }}>
-              THE&nbsp;CATALOG:&nbsp;{countLabel}
-            </div>
-            <h1
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontWeight: 800,
-                fontSize: 'clamp(38px,6vw,56px)',
-                letterSpacing: '-.025em',
-                lineHeight: 1,
-                color: 'var(--color-text)',
-                margin: '16px 0 0',
-              }}
-            >
-              Shop Kingston.
-            </h1>
-          </div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {CATEGORY_PILLS.map((pill) => {
-              const selected = cats.includes(pill.id)
-              return (
-                <button
-                  key={pill.id}
-                  type="button"
-                  onClick={() => { setCats([pill.id]); setFacets(EMPTY_FACETS); if (needSearch) setQuery('') }}
-                  style={{
-                    padding: '9px 16px',
-                    borderRadius: 999,
-                    cursor: 'pointer',
-                    fontFamily: 'var(--font-display)',
-                    fontWeight: 600,
-                    fontSize: 12.5,
-                    whiteSpace: 'nowrap',
-                    border: `1.5px solid ${selected ? 'var(--ke-dark-bg)' : 'var(--color-border)'}`,
-                    background: selected ? 'var(--ke-dark-bg)' : 'var(--color-surface)',
-                    color: selected ? 'var(--ke-dark-text)' : 'var(--color-text)',
-                  }}
-                >
-                  {pill.label}
-                </button>
-              )
-            })}
-          </div>
-        </div>
-
-        <div style={{ marginTop: 24 }}>
-          <SmartSearch products={products} query={query} onQuery={setQuery} />
+      <section className="ke-shop">
+        <h1>Shop</h1>
+        <SmartSearch products={products} query={query} onQuery={setQuery} />
+        <div role="group" aria-label="Category" className="ke-shop-cats">
+          <Glide bg="var(--color-text)" />
+          {CATEGORY_PILLS.map((pill) => (
+            <button key={pill.id} type="button" aria-pressed={cats.includes(pill.id)} onClick={() => { setCats([pill.id]); setFacets(EMPTY_FACETS); if (needSearch) setQuery('') }}>
+              {pill.label}
+            </button>
+          ))}
         </div>
 
         {needSearch && intent && (
@@ -124,53 +89,29 @@ export default function ShopClient({ products }: { products: ShopProduct[] }) {
           </div>
         )}
 
-        <ShopFilters options={options} value={facets} onChange={setFacets} />
-
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 20 }}>
-          <button
-            type="button"
-            onClick={() => setCompareOpen(true)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              background: 'none',
-              border: '1px solid var(--color-border)',
-              borderRadius: 999,
-              padding: '9px 16px',
-              cursor: 'pointer',
-              fontFamily: 'var(--font-mono)',
-              fontSize: 11,
-              letterSpacing: '.2em',
-              color: 'var(--color-text-muted)',
-            }}
-          >
-            <Scale size={14} />
-            COMPARE&nbsp;POWER&nbsp;BANKS
+        <div className="ke-shop-bar">
+          <p role="status">{visible.length} product{visible.length === 1 ? '' : 's'}</p>
+          <ShopFilters products={searched} options={options} value={facets} onChange={setFacets} />
+          <button type="button" className="ke-shop-tool" onClick={() => setCompareOpen(true)}>
+            <Scale size={16} aria-hidden /> Compare<span className="ke-wide">power banks</span>
           </button>
         </div>
 
         {visible.length === 0 ? (
-          <div style={{ textAlign: 'center', padding: '64px 20px', marginTop: 20 }}>
-            <p style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 18, margin: 0 }}>
-              {needSearch ? 'Nothing we sell matches all of that yet.' : q ? `No products match "${q}".` : 'Nothing in this category yet.'}
+          <div className="ke-shop-none">
+            <p>
+              {activeFacetCount(facets) > 0 && searched.length > 0
+                ? 'Nothing here matches those filters together.'
+                : needSearch && intent && needsOutlet(intent) ? `We don’t stock anything that runs a ${intent.appliance} yet: it needs a battery with a wall outlet, and ours charge over USB.` : needSearch ? 'Nothing we sell matches all of that yet. Loosen the price, or tell us what you need.' : q ? `No products match “${q}”.` : 'Nothing in this category yet.'}
             </p>
-            <p style={{ fontSize: 14, color: 'var(--color-text-muted)', margin: '8px 0 20px' }}>
-              {needSearch ? 'Try loosening the price or filters, or tell us what you need and we’ll find it for you.' : q ? 'Try a different search term or browse a category instead.' : 'Try a different category, or see everything we carry.'}
-            </p>
-            <button
-              type="button"
-              onClick={() => { setCats(['all']); setQuery(''); setFacets(EMPTY_FACETS) }}
-              style={{
-                border: '1.5px solid var(--ke-dark-bg)', background: 'var(--ke-dark-bg)', color: 'var(--ke-dark-text)',
-                borderRadius: 999, padding: '10px 20px', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 13, cursor: 'pointer',
-              }}
-            >
-              Show all products
-            </button>
+            <div>
+              {activeFacetCount(facets) > 0 && <button type="button" className="ke-shop-tool" onClick={() => setFacets(EMPTY_FACETS)}>Clear the filters</button>}
+              <button type="button" className="ke-shop-tool" onClick={() => { setCats(['all']); setQuery(''); setFacets(EMPTY_FACETS) }}>Show all products</button>
+              <Link href="/contact" className="ke-shop-tool">Ask us</Link>
+            </div>
           </div>
         ) : (
-          <div className="kp-3col" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 20, marginTop: 20 }}>
+          <div className="ke-shop-grid">
             {visible.map((p) => {
               const why = needSearch && intent ? intentReason(p, intent) : null
               return (

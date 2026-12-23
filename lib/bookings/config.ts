@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isHoliday } from '@/lib/holidays'
 
 /**
  * Bookable services (roadmap W5). Everything here is owner-entered in
@@ -62,7 +63,7 @@ export function availableDays(cfg: ServicesConfig, taken: Map<string, number>, t
   for (let i = cfg.leadDays; i <= cfg.horizonDays; i++) {
     const date = addDays(today, i)
     const dow = new Date(`${date}T12:00:00Z`).getUTCDay()
-    if (cfg.closedWeekdays.includes(dow)) continue
+    if (cfg.closedWeekdays.includes(dow) || isHoliday(date)) continue
     const remaining = {
       morning: Math.max(0, cfg.capacity.morning - (taken.get(`${date}|morning`) ?? 0)),
       afternoon: Math.max(0, cfg.capacity.afternoon - (taken.get(`${date}|afternoon`) ?? 0)),
@@ -77,6 +78,7 @@ export function dateAllowed(cfg: ServicesConfig, date: string, window: BookingWi
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false
   if (date < addDays(today, cfg.leadDays) || date > addDays(today, cfg.horizonDays)) return false
   if (cfg.closedWeekdays.includes(new Date(`${date}T12:00:00Z`).getUTCDay())) return false
+  if (isHoliday(date)) return false
   return cfg.capacity[window] > 0
 }
 

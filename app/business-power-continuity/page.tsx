@@ -8,7 +8,7 @@ import JsonLd from '@/components/JsonLd'
 import { buildBreadcrumbs } from '@/lib/structuredData'
 
 export const metadata = {
-  title: 'Business power continuity: Kingston Energies',
+  title: 'Business power continuity',
   description: 'What does an outage actually cost your business? Estimate it, then build a backup power plan around real numbers.',
 }
 
@@ -53,7 +53,6 @@ export default function BusinessPowerContinuityPage() {
       <main style={{ paddingTop: 64 }}>
         <section style={{ maxWidth: 1240, margin: '0 auto', padding: '96px 32px 48px' }}>
           <Reveal>
-            <div style={overline}>FOR BUSINESSES</div>
             <h1
               style={{
                 fontFamily: 'var(--font-display)',

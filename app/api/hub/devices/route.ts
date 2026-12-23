@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/authOptions'
 import { prisma } from '@/lib/prisma'
-import { hasBattery, estimateBatteryHealthPct, monthsOwned, returnWindowDaysLeft } from '@/lib/deviceHealth'
+import { hasBattery, monthsOwned, returnWindowDaysLeft } from '@/lib/deviceHealth'
 import { getProduct, capacityWh } from '@/lib/catalog'
 import { productIdForName } from '@/lib/products'
 import { usableWh } from '@/lib/energyCheckup/backupPower'
@@ -37,7 +37,6 @@ export async function GET() {
       purchasedAt: purchasedAt.toISOString(),
       orderNo: u.orderItem?.order.orderNo ?? null,
       hasBattery: battery,
-      batteryHealthPct: battery ? estimateBatteryHealthPct(purchasedAt, u.serial) : null,
       monthsOwned: monthsOwned(purchasedAt),
       returnWindowDaysLeft: returnWindowDaysLeft(purchasedAt),
       manufacturerWarranty: u.product.warranty,

@@ -1,6 +1,6 @@
 import {
   Sparkles, Warehouse, PlugZap, Gauge, Sun, Receipt, Landmark, FileCheck2, MapPin, Car, CloudLightning, Tractor, BadgeCheck, CalendarCheck,
-  HeartPulse, Route, Home, Building2, Wrench, BookOpen, HelpCircle, Milestone, BatteryCharging, Search, ZapOff, type LucideIcon,
+  HeartPulse, Route, Home, Building2, Wrench, BookOpen, HelpCircle, Milestone, BatteryCharging, Search, ZapOff, PackageSearch, MessageCircle, type LucideIcon,
 } from 'lucide-react'
 
 /**
@@ -18,6 +18,9 @@ export interface NavGroup {
   title: string
   links: EnergyLink[]
 }
+
+/** The trip planner needs a road-routing key; until it has one it isn't offered anywhere (set in next.config). */
+const TRIPS_ON = process.env.NEXT_PUBLIC_TRIP_PLANNER === '1'
 
 export const TOOL_GROUPS: NavGroup[] = [
   {
@@ -44,13 +47,13 @@ export const TOOL_GROUPS: NavGroup[] = [
       { href: '/energy-map', label: 'Jamaica Energy Map', blurb: 'EV chargers and their status', Icon: MapPin },
       { href: '/ev-costs', label: 'EV vs petrol', blurb: 'What an electric car costs to run', Icon: Car },
       { href: '/home-charging', label: 'Charging at home', blurb: 'Wall socket or wall charger?', Icon: PlugZap },
-      { href: '/trip-planner', label: 'Trip planner', blurb: 'Charge stops for a drive across the island', Icon: Route },
+      ...(TRIPS_ON ? [{ href: '/trip-planner', label: 'Trip planner', blurb: 'Charge stops for a drive across the island', Icon: Route }] : []),
     ],
   },
   {
     title: 'Storm preparedness',
     links: [
-      { href: '/storm-ready', label: 'Storm ready', blurb: 'Active storms, shelters, backup runtime', Icon: CloudLightning },
+      { href: '/storm-ready', label: 'Storm ready', blurb: 'Active storms, checklist, backup runtime', Icon: CloudLightning },
     ],
   },
 ]
@@ -92,6 +95,8 @@ export const LEARN_GROUPS: NavGroup[] = [
   {
     title: 'Help',
     links: [
+      { href: '/track', label: 'Track an order', blurb: 'With your order number and email', Icon: PackageSearch },
+      { href: '/contact', label: 'Contact us', blurb: 'WhatsApp, phone, email', Icon: MessageCircle },
       { href: '/faq', label: 'FAQ', blurb: 'Orders, delivery, warranty and returns', Icon: HelpCircle },
       { href: '/about#roadmap', label: 'Our roadmap', blurb: 'Where Kingston Energies is going', Icon: Milestone },
     ],
@@ -101,4 +106,5 @@ export const LEARN_GROUPS: NavGroup[] = [
 /** Kept for older imports: every energy tool, grouped. */
 export const ENERGY_GROUPS = TOOL_GROUPS
 export const ENERGY_HREFS = TOOL_GROUPS.flatMap((g) => g.links.map((l) => l.href))
-export const hrefsOf = (groups: NavGroup[]) => groups.flatMap((g) => g.links.map((l) => l.href.split('?')[0].split('#')[0]))
+/** Pages a menu owns, for its "you are here" mark. Links into part of another page (?, #) don't count. */
+export const hrefsOf = (groups: NavGroup[]) => groups.flatMap((g) => g.links.map((l) => l.href)).filter((h) => !/[?#]/.test(h))

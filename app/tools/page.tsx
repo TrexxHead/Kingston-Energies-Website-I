@@ -5,7 +5,7 @@ import Footer from '@/components/Footer'
 import JsonLd from '@/components/JsonLd'
 import ServiceStatusBadge from '@/components/ServiceStatusBadge'
 import { buildBreadcrumbs } from '@/lib/structuredData'
-import { TOOL_GROUPS, SOLUTION_GROUPS, LEARN_GROUPS } from '@/components/nav/energyNav'
+import { TOOL_GROUPS } from '@/components/nav/energyNav'
 import { NEEDS } from '@/lib/customerNeeds'
 
 export const metadata = {
@@ -24,9 +24,8 @@ export default function ToolsPage() {
       <Navbar />
       <main className="ke-tl">
         <section className="ke-tl-hero">
-          <div className="ke-tl-over">ENERGY TOOLS</div>
-          <h1>Understand, plan and prepare.</h1>
-          <p>Free, no sign-up. Each tool shows how it worked its answer out, and says so when something isn’t known yet.</p>
+          <h1>Free energy tools</h1>
+          <p>No sign-up. Every answer shows how it was worked out.</p>
           <ServiceStatusBadge id="energy_tools" explain />
         </section>
 
@@ -45,27 +44,20 @@ export default function ToolsPage() {
           </ul>
         </section>
 
-        {[{ head: 'All energy tools', groups: TOOL_GROUPS }, { head: 'Solutions', groups: SOLUTION_GROUPS }, { head: 'Learn', groups: LEARN_GROUPS }].map((sec) => (
-          <section key={sec.head} className="ke-tl-block" aria-label={sec.head}>
-            <h2>{sec.head}</h2>
-            {sec.groups.map((g) => (
-              <div key={g.title} className="ke-tl-group">
-                <h3>{g.title}</h3>
-                <ul className="ke-tl-grid">
-                  {g.links.map((l) => (
-                    <li key={l.href}>
-                      <Link href={l.href} className="ke-tl-card">
-                        <span className="ke-tl-icon" aria-hidden><l.Icon size={19} /></span>
-                        <strong>{l.label}</strong>
-                        <small>{l.blurb}</small>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+        <section className="ke-tl-block" aria-labelledby="tl-all">
+          <h2 id="tl-all">Every tool</h2>
+          <ul className="ke-tl-grid">
+            {TOOL_GROUPS.flatMap((g) => g.links).filter((l) => !NEEDS.some((n) => n.href === l.href)).map((l) => (
+              <li key={l.href}>
+                <Link href={l.href} className="ke-tl-card">
+                  <span className="ke-tl-icon" aria-hidden><l.Icon size={19} /></span>
+                  <strong>{l.label}</strong>
+                  <small>{l.blurb}</small>
+                </Link>
+              </li>
             ))}
-          </section>
-        ))}
+          </ul>
+        </section>
       </main>
       <Footer />
     </div>
@@ -75,12 +67,10 @@ export default function ToolsPage() {
 const CSS = `
 .ke-tl{padding:64px 0 80px}
 .ke-tl-hero{max-width:1100px;margin:0 auto;padding:64px 20px 24px;display:grid;gap:14px}
-.ke-tl-over{font-family:var(--font-mono);font-size:12px;letter-spacing:.3em;color:var(--ke-accent-text)}
 .ke-tl-hero h1{font-family:var(--font-display);font-weight:800;font-size:clamp(34px,6vw,56px);line-height:1.04;letter-spacing:-.03em;color:var(--ke-ink-strong);margin:0}
 .ke-tl-hero p{font-size:17px;line-height:1.6;color:rgb(var(--ke-text-rgb) / .72);margin:0;max-width:640px}
 .ke-tl-block{max-width:1100px;margin:0 auto;padding:22px 20px}
-.ke-tl-block h2{font-family:var(--font-display);font-size:24px;color:var(--ke-ink-strong);margin:0 0 14px}
-.ke-tl-group h3{font-family:var(--font-mono);font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--ke-accent-text);margin:18px 0 10px;font-weight:600}
+.ke-tl-block h2{font-family:var(--font-display);font-weight:700;letter-spacing:-.02em;font-size:28px;color:var(--ke-ink-strong);margin:0 0 14px}
 .ke-tl ul{list-style:none;margin:0;padding:0}
 .ke-tl-needs{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .ke-tl-needs a{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 16px;border-radius:16px;background:rgb(var(--ke-fg-rgb) / .04);border:1px solid rgb(var(--ke-fg-rgb) / .1);color:var(--ke-ink-strong);text-decoration:none;font-weight:600}

@@ -8,6 +8,7 @@ import Button from '../ui/Button'
 import Modal from '../ui/Modal'
 import TextInput from '../ui/TextInput'
 import { fmt } from '../mockData'
+import HoldButton from '@/components/motion/HoldButton'
 
 interface Code {
   id: string
@@ -85,7 +86,6 @@ export default function DiscountCodesCard() {
   }
 
   const remove = async (id: string, code: string) => {
-    if (!confirm(`Delete the discount code "${code}"? It will stop working immediately.`)) return
     await fetch(`/api/admin/discount-codes/${id}`, { method: 'DELETE' })
     load()
   }
@@ -118,9 +118,7 @@ export default function DiscountCodesCard() {
                 </div>
               </div>
               <Badge tone={c.active ? 'green' : 'neutral'} onClick={() => toggle(c)}>{c.active ? 'Active' : 'Paused'}</Badge>
-              <button type="button" onClick={() => remove(c.id, c.code)} aria-label={`Delete ${c.code}`} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text-subtle)', display: 'flex' }}>
-                <Trash2 size={15} />
-              </button>
+              <HoldButton className="on-surface" onConfirm={() => remove(c.id, c.code)} ariaLabel={`Hold to delete ${c.code}`}><Trash2 size={13} aria-hidden /> Hold to delete</HoldButton>
             </div>
           ))}
         </div>

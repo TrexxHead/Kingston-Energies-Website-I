@@ -5,7 +5,7 @@ import { buildBreadcrumbs } from '@/lib/structuredData'
 import MyEnergyClient from './_components/MyEnergyClient'
 
 export const metadata = {
-  title: 'My Energy: Kingston Energies',
+  title: 'My Energy',
   description: 'Your properties, equipment and backup scenarios in one place — energy, power and runtime with the evidence behind every number.',
 }
 
@@ -18,7 +18,6 @@ export default function MyEnergyPage() {
       <Navbar />
       <main style={{ paddingTop: 64 }}>
         <section style={{ maxWidth: 1080, margin: '0 auto', padding: '72px 20px 28px' }}>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-accent-text)' }}>MY ENERGY</div>
           <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(34px,6vw,60px)', lineHeight: 1.04, letterSpacing: '-.03em', color: 'var(--ke-ink-strong)', margin: '16px 0 0' }}>
             Your energy, in one place.
           </h1>

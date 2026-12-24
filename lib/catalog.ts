@@ -171,7 +171,7 @@ export const CATALOG: Product[] = [
     name: 'USB-C Wall Adapter, Black',
     spec: 'USB-C POWER ADAPTER · WALL PLUG',
     price: 1500,
-    image: '/images/adapter-black.jpg',
+    image: '/images/usb-c-adapter-black.jpg',
     warranty: KE_WARRANTY,
   },
   {

@@ -9,6 +9,7 @@ import Modal from '../ui/Modal'
 import Switch from '../ui/Switch'
 import TextInput from '../ui/TextInput'
 import { CHROME } from '../charts/palette'
+import HoldButton from '@/components/motion/HoldButton'
 
 interface Rule {
   id: string
@@ -102,7 +103,6 @@ export default function BankRulesTab() {
   }
 
   const remove = async (rule: Rule) => {
-    if (!confirm(`Delete the rule "${rule.name}"? Entries it already posted stay on the books.`)) return
     await fetch(`/api/admin/finance/banking/rules?id=${rule.id}`, { method: 'DELETE' })
     load()
   }
@@ -199,9 +199,7 @@ export default function BankRulesTab() {
                     <Switch checked={r.autoPost} onChange={(v) => update(r.id, { autoPost: v })} />
                     Auto-post
                   </label>
-                  <Button size="sm" variant="outline" onClick={() => remove(r)} iconRight={<Trash2 size={13} />}>
-                    Delete
-                  </Button>
+                  <HoldButton className="on-surface" ariaLabel={`Hold to delete ${r.name}`} onConfirm={() => remove(r)}><Trash2 size={13} aria-hidden /> Hold to delete</HoldButton>
                 </div>
               </div>
             ))}

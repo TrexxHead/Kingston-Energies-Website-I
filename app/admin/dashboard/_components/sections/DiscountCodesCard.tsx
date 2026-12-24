@@ -8,6 +8,7 @@ import Button from '../ui/Button'
 import Modal from '../ui/Modal'
 import TextInput from '../ui/TextInput'
 import { fmt } from '../mockData'
+import HoldButton from '@/components/motion/HoldButton'
 
 interface Code {
   id: string
@@ -85,7 +86,6 @@ export default function DiscountCodesCard() {
   }
 
   const remove = async (id: string, code: string) => {
-    if (!confirm(`Delete the discount code "${code}"? It will stop working immediately.`)) return
     await fetch(`/api/admin/discount-codes/${id}`, { method: 'DELETE' })
     load()
   }
@@ -105,7 +105,7 @@ export default function DiscountCodesCard() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {codes.map((c) => (
             <div key={c.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', border: '1px solid var(--color-border)', borderRadius: 10 }}>
-              <Tag size={15} style={{ color: 'var(--ke-green-600)', flexShrink: 0 }} />
+              <Tag size={15} style={{ color: 'var(--color-primary)', flexShrink: 0 }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 700, fontSize: 13.5, letterSpacing: '.03em' }}>{c.code}</div>
                 <div style={{ fontSize: 11.5, color: 'var(--color-text-subtle)' }}>
@@ -113,14 +113,12 @@ export default function DiscountCodesCard() {
                   {c.minSpend ? ` · min ${fmt(c.minSpend)}` : ''}
                   {c.expiresAt ? ` · until ${c.expiresAt}` : ''}
                 </div>
-                <div style={{ fontSize: 11, color: c.redemptions ? 'var(--ke-green-700)' : 'var(--color-text-subtle)', marginTop: 2 }}>
+                <div style={{ fontSize: 11, color: c.redemptions ? 'var(--color-primary-strong)' : 'var(--color-text-subtle)', marginTop: 2 }}>
                   {c.redemptions ? `${c.redemptions} redemption${c.redemptions === 1 ? '' : 's'} · ${fmt(c.revenue)} revenue` : 'Not redeemed yet'}
                 </div>
               </div>
               <Badge tone={c.active ? 'green' : 'neutral'} onClick={() => toggle(c)}>{c.active ? 'Active' : 'Paused'}</Badge>
-              <button type="button" onClick={() => remove(c.id, c.code)} aria-label={`Delete ${c.code}`} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text-subtle)', display: 'flex' }}>
-                <Trash2 size={15} />
-              </button>
+              <HoldButton className="on-surface" onConfirm={() => remove(c.id, c.code)} ariaLabel={`Hold to delete ${c.code}`}><Trash2 size={13} aria-hidden /> Hold to delete</HoldButton>
             </div>
           ))}
         </div>

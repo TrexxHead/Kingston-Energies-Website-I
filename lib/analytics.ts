@@ -56,8 +56,11 @@ export interface GAEvent {
  * every page that merely imports this module (most client components on the
  * site) doesn't pull in the GA runtime bytes when analytics never fires.
  */
+let gaModule: Promise<typeof import('@next/third-parties/google')> | null = null
 async function gaEvent(name: string, params: Record<string, unknown>): Promise<void> {
-  const { sendGAEvent } = await import('@next/third-parties/google')
+  // One shared load: events fired together (e.g. a lead and a click) all wait on it.
+  gaModule ??= import('@next/third-parties/google')
+  const { sendGAEvent } = await gaModule
   sendGAEvent('event', name, params)
 }
 
@@ -89,6 +92,19 @@ export function trackEvent(event: GAEvent): void {
     value: event.value,
     ...event.custom_parameters,
   })
+}
+
+const calcSeen = new Set<string>()
+
+/** A coarse, non-identifying reason for a failed checkout request. */
+export function checkoutFailureReason(status: number | 'network'): string {
+  if (status === 'network') return 'network'
+  if (status === 400) return 'rejected'
+  if (status === 409) return 'stock'
+  if (status === 429) return 'rate_limited'
+  if (status === 401 || status === 403) return 'auth'
+  if (status >= 500) return 'server'
+  return `http_${status}`
 }
 
 /**
@@ -133,6 +149,36 @@ export const analytics = {
       value: price * quantity,
       custom_parameters: { currency, items: [{ item_id: productId, item_name: productName, price, quantity }] },
     })
+  },
+
+  // ── KPI events (audit §26.3). Names and ids only: never what a visitor typed, their
+  // contact details or the money figures they entered.
+
+  /** A calculator showed its first result on this page view (once per tool per page load). */
+  trackCalculatorComplete: (tool: string) => {
+    if (calcSeen.has(tool)) return
+    calcSeen.add(tool)
+    trackEvent({ action: 'calculator_complete', category: 'tools', label: tool, custom_parameters: { tool } })
+  },
+
+  /** A product finder reached its result step. */
+  trackFinderComplete: (finder: string, picks: number) => {
+    trackEvent({ action: 'finder_complete', category: 'tools', label: finder, value: picks, custom_parameters: { finder, picks } })
+  },
+
+  /** A product recommended by a tool or finder was opened. */
+  trackRecommendationClick: (from: string, productId: string) => {
+    trackEvent({ action: 'recommendation_click', category: 'tools', label: from, custom_parameters: { item_list_name: from, items: [{ item_id: productId }] } })
+  },
+
+  /** An assessment or tool led to an enquiry (GA4's standard lead event). */
+  trackEnquiry: (source: string) => {
+    trackEvent({ action: 'generate_lead', category: 'leads', label: source, custom_parameters: { lead_source: source } })
+  },
+
+  /** Checkout couldn't go ahead. `reason` comes from checkoutFailureReason, never a server message. */
+  trackCheckoutFailure: (stage: 'order' | 'payment' | 'cart_changed', reason: string) => {
+    trackEvent({ action: 'checkout_failure', category: 'ecommerce', label: `${stage}:${reason}`, custom_parameters: { stage, reason } })
   },
 
   /** Guard against double-firing on a page refresh — see app/confirm/page.tsx. */

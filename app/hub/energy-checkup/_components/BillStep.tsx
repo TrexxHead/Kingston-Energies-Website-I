@@ -35,8 +35,8 @@ function pillStyle(selected: boolean): import('react').CSSProperties {
     whiteSpace: 'nowrap',
     cursor: 'pointer',
     border: selected ? '1.5px solid var(--ke-green-500)' : '1.5px solid var(--color-border)',
-    background: selected ? 'var(--ke-green-50)' : '#fff',
-    color: selected ? 'var(--ke-green-700)' : 'var(--color-text-muted)',
+    background: selected ? 'var(--color-primary-soft)' : '#fff',
+    color: selected ? 'var(--color-primary-strong)' : 'var(--color-text-muted)',
   }
 }
 
@@ -56,7 +56,7 @@ export default function BillStep({ state, set }: { state: CuState; set: (patch: 
           display: 'flex',
           gap: 10,
           alignItems: 'flex-start',
-          background: 'var(--ke-green-50)',
+          background: 'var(--color-primary-soft)',
           border: '1px solid var(--ke-green-200)',
           borderRadius: 14,
           padding: '12px 16px',
@@ -64,7 +64,7 @@ export default function BillStep({ state, set }: { state: CuState; set: (patch: 
         }}
       >
         <Receipt size={16} color="var(--ke-green-600)" style={{ flexShrink: 0, marginTop: 2 }} />
-        <span style={{ fontSize: 13, color: 'var(--ke-green-700)', lineHeight: 1.55 }}>
+        <span style={{ fontSize: 13, color: 'var(--color-primary-strong)', lineHeight: 1.55 }}>
           Your real bill is the most important field here — it&apos;s what turns a generic guess into a number that
           matches your house.
         </span>
@@ -72,7 +72,7 @@ export default function BillStep({ state, set }: { state: CuState; set: (patch: 
 
       <p style={{ fontSize: 12.5, color: 'var(--color-text-muted)', margin: '0 0 22px', lineHeight: 1.55 }}>
         Don&apos;t have a recent bill handy? Create a free account at{' '}
-        <a href="https://myjps.myjps.net" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--ke-green-600)', fontWeight: 600 }}>
+        <a href="https://myjps.myjps.net" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--color-primary)', fontWeight: 600 }}>
           myJPSonline
         </a>{' '}
         to view your usage history and past bills — Kingston Energies isn&apos;t affiliated with JPS, this just points

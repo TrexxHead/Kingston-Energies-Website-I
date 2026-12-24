@@ -1,0 +1,31 @@
+# Critical checks (audit KE-CI). A pull request can't go green — and, with the
+# "CI / checks" status required in branch protection, can't merge — while a
+# type error or a failing test (including the §25 regression tests) remains.
+# Vercel runs the same tests before every build (package.json "vercel-build"),
+# so a failing critical test also stops the deploy.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npx tsc --noEmit -p .
+      - name: Tests
+        run: npm run test:ci

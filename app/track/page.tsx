@@ -2,12 +2,14 @@
 
 export const dynamic = 'force-dynamic'
 
-import { Suspense, useCallback, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Truck } from 'lucide-react'
+import { LoadNotice } from '@/components/net/LoadNotice'
+import { classifyFailure, fetchJson, type FailureKind } from '@/lib/net/loadState'
 import CommerceShell from '@/components/shop/CommerceShell'
-import { Button, FeatureIcon } from '@/components/shop/ui'
-import { useToast } from '@/components/cart/ToastContext'
+import { Button, FeatureIcon, inputStyle } from '@/components/shop/ui'
 import JsonLd from '@/components/JsonLd'
 import { buildBreadcrumbs } from '@/lib/structuredData'
 
@@ -48,16 +50,19 @@ function fmtTime(iso: string | null): string {
 function TrackInner() {
   const router = useRouter()
   const params = useSearchParams()
-  const { pushToast } = useToast()
   const [data, setData] = useState<TrackDto | null>(null)
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
-  const [rating, setRating] = useState(0)
-  const [feedbackDone, setFeedbackDone] = useState(false)
+  const [failure, setFailure] = useState<FailureKind | null>(null)
+  /** What the visitor typed in the form; the server only answers when the email matches the order. */
+  const lookup = useRef<{ no: string; email: string } | null>(null)
+  const [asked, setAsked] = useState(false)
 
   const load = useCallback(async () => {
     let no = params.get('no')?.trim() ?? ''
     let token = params.get('t')?.trim() ?? ''
+    const email = lookup.current?.email ?? ''
+    if (lookup.current) no = lookup.current.no
     if (!no) {
       try {
         no = sessionStorage.getItem('ke-last-order') ?? ''
@@ -66,13 +71,18 @@ function TrackInner() {
         // ignore
       }
     }
-    const qs = no ? `?no=${encodeURIComponent(no)}${token ? `&t=${encodeURIComponent(token)}` : ''}` : ''
-    const res = await fetch(`/api/orders/track${qs}`)
-    if (res.ok) {
-      setData(await res.json())
+    const qs = no ? `?no=${encodeURIComponent(no)}${token ? `&t=${encodeURIComponent(token)}` : ''}${email ? `&email=${encodeURIComponent(email)}` : ''}` : ''
+    setAsked(!!no)
+    // Only a 404 means "not found"; a dropped connection or a server error is said as that (audit §24.3).
+    setLoading(true)
+    setFailure(null)
+    try {
+      setData(await fetchJson(`/api/orders/track${qs}`))
       setNotFound(false)
-    } else {
-      setNotFound(true)
+    } catch (e) {
+      const kind = classifyFailure(e, navigator.onLine !== false)
+      if (kind === 'not_found' || kind === 'bad_request') setNotFound(true)
+      else setFailure(kind)
     }
     setLoading(false)
   }, [params])
@@ -88,16 +98,21 @@ function TrackInner() {
     return () => clearInterval(id)
   }, [data, load])
 
-  const submitFeedback = () => {
-    setFeedbackDone(true)
-    pushToast('star', 'Thanks for the feedback', 'Your 50 points have been added')
-  }
-
   if (loading) {
     return (
-      <CommerceShell>
-        <section style={{ maxWidth: 680, margin: '0 auto', padding: '80px 32px', textAlign: 'center', color: 'var(--color-text-muted)' }}>
+      <CommerceShell footerCta={false}>
+        <section style={{ maxWidth: 680, margin: '0 auto', padding: '80px var(--ke-gutter)', textAlign: 'center', color: 'var(--color-text-muted)' }}>
           Loading your order…
+        </section>
+      </CommerceShell>
+    )
+  }
+
+  if (failure && !data) {
+    return (
+      <CommerceShell footerCta={false}>
+        <section style={{ maxWidth: 680, margin: '0 auto', padding: '80px var(--ke-gutter)' }}>
+          <LoadNotice status={failure === 'offline' ? 'offline' : 'failed'} failure={failure} what="your order" onRetry={() => load()} semantic testId="track-state" />
         </section>
       </CommerceShell>
     )
@@ -105,13 +120,39 @@ function TrackInner() {
 
   if (notFound || !data) {
     return (
-      <CommerceShell>
-        <section style={{ maxWidth: 680, margin: '0 auto', padding: '80px 32px', textAlign: 'center' }}>
-          <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 30, margin: '0 0 10px' }}>Order not found</h1>
-          <p style={{ fontSize: 14.5, color: 'var(--color-text-muted)', margin: '0 0 20px' }}>
-            We couldn&apos;t find that order number. Check your confirmation email or view all your orders.
+      <CommerceShell footerCta={false}>
+        <section style={{ maxWidth: 520, margin: '0 auto', padding: '72px 24px 96px' }}>
+          <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(34px,6vw,44px)', letterSpacing: '-.025em', lineHeight: 1.05, margin: 0 }}>Track an order</h1>
+          <p style={{ fontSize: 15.5, lineHeight: 1.6, color: 'var(--color-text-muted)', margin: '12px 0 24px' }}>Use the number and email from your order confirmation.</p>
+          {asked && (
+            <p role="alert" style={{ background: 'var(--color-warning-soft)', border: '1px solid var(--color-warning)', borderRadius: 14, padding: '12px 16px', fontSize: 14.5, lineHeight: 1.5, margin: '0 0 18px' }}>
+              No order matches that number and email. Check both against your confirmation, or call us on <a href="tel:+18763389958" style={{ textDecoration: 'underline' }}>876-338-9958</a>.
+            </p>
+          )}
+          <form
+            data-testid="track-form"
+            onSubmit={(e) => {
+              e.preventDefault()
+              const f = new FormData(e.currentTarget)
+              const raw = String(f.get('no')).trim().toUpperCase()
+              lookup.current = { no: /^\d+$/.test(raw) ? `KE-${raw}` : raw, email: String(f.get('email')).trim() }
+              load()
+            }}
+            style={{ display: 'grid', gap: 14 }}
+          >
+            <label style={{ fontWeight: 600, fontSize: 14 }}>
+              Order number
+              <input name="no" required defaultValue={lookup.current?.no ?? params.get('no') ?? ''} placeholder="KE-1234" autoCapitalize="characters" style={{ ...inputStyle, marginTop: 6 }} />
+            </label>
+            <label style={{ fontWeight: 600, fontSize: 14 }}>
+              Email on the order
+              <input name="email" type="email" required autoComplete="email" defaultValue={lookup.current?.email ?? ''} style={{ ...inputStyle, marginTop: 6 }} />
+            </label>
+            <Button type="submit" size="lg">Find my order</Button>
+          </form>
+          <p style={{ fontSize: 14.5, margin: '20px 0 0' }}>
+            Have an account? <Link href="/hub/orders" style={{ color: 'var(--color-primary-strong)', textDecoration: 'underline' }}>See all your orders</Link>
           </p>
-          <Button onClick={() => router.push('/hub/orders')}>My orders</Button>
         </section>
       </CommerceShell>
     )
@@ -122,12 +163,12 @@ function TrackInner() {
   const live = !delivered && !data.cancelled
 
   return (
-    <CommerceShell>
-      <section style={{ maxWidth: 680, margin: '0 auto', padding: '56px 32px 96px' }}>
+    <CommerceShell footerCta={false}>
+      <section style={{ maxWidth: 680, margin: '0 auto', padding: '56px var(--ke-gutter) 96px' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-green-600)' }}>ORDER&nbsp;{data.orderNo}</div>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--color-primary)' }}>ORDER&nbsp;{data.orderNo}</div>
           {live && (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--ke-green-50)', borderRadius: 999, padding: '6px 14px', fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: '.2em', color: 'var(--ke-green-700)' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--color-primary-soft)', borderRadius: 999, padding: '6px 14px', fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: '.2em', color: 'var(--color-primary-strong)' }}>
               <span style={{ width: 7, height: 7, borderRadius: 999, background: 'var(--ke-green-500)', animation: 'kePulse 1.6s var(--ease-standard) infinite' }} />
               LIVE:&nbsp;UPDATES&nbsp;AUTOMATICALLY
             </div>
@@ -146,7 +187,7 @@ function TrackInner() {
             </h1>
             <p style={{ fontSize: 15, color: 'var(--color-text-muted)', margin: '12px 0 0' }}>{current.blurb}</p>
             {data.estimatedDelivery && !delivered && (
-              <p style={{ fontSize: 13, color: 'var(--ke-green-700)', margin: '8px 0 0', fontWeight: 600 }}>
+              <p style={{ fontSize: 13, color: 'var(--color-primary-strong)', margin: '8px 0 0', fontWeight: 600 }}>
                 Estimated delivery: {fmtTime(data.estimatedDelivery)}
               </p>
             )}
@@ -186,7 +227,7 @@ function TrackInner() {
         )}
 
         {!data.cancelled && (
-          <div style={{ background: '#fff', border: '1px solid var(--color-border)', borderRadius: 22, padding: 30, marginTop: 28, boxShadow: 'var(--shadow-md)' }}>
+          <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 22, padding: 30, marginTop: 28, boxShadow: 'var(--shadow-md)' }}>
             {data.stages.map((s, i) => {
               const hasLine = i < data.stages.length - 1
               return (
@@ -198,7 +239,7 @@ function TrackInner() {
                         height: 18,
                         borderRadius: 999,
                         flexShrink: 0,
-                        background: s.done ? 'var(--ke-green-500)' : '#fff',
+                        background: s.done ? 'var(--ke-green-500)' : 'var(--color-surface)',
                         border: s.done ? 'none' : '2px solid var(--color-border-strong)',
                         color: '#fff',
                         fontSize: 11,
@@ -214,7 +255,7 @@ function TrackInner() {
                   </div>
                   <div style={{ paddingBottom: 18, flex: 1, display: 'flex', justifyContent: 'space-between', gap: 12 }}>
                     <span style={{ fontFamily: 'var(--font-display)', fontWeight: s.done ? 700 : 600, fontSize: 15, color: s.done ? 'var(--color-text)' : 'var(--color-text-muted)' }}>{s.label}</span>
-                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.05em', color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>{s.done ? fmtTime(s.at) : 'N/A'}</span>
+                    <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.05em', color: 'var(--color-text-muted)', whiteSpace: 'nowrap' }}>{s.done ? fmtTime(s.at) : ''}</span>
                   </div>
                 </div>
               )
@@ -223,7 +264,7 @@ function TrackInner() {
         )}
 
         {data.updates.length > 0 && (
-          <div style={{ background: '#fff', border: '1px solid var(--color-border)', borderRadius: 18, padding: 22, marginTop: 16 }}>
+          <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 18, padding: 22, marginTop: 16 }}>
             <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15, marginBottom: 12 }}>Updates from the team</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {data.updates.map((u, i) => (
@@ -236,7 +277,7 @@ function TrackInner() {
           </div>
         )}
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 16, background: '#fff', border: '1px solid var(--color-border)', borderRadius: 18, padding: '18px 22px', marginTop: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 16, background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 18, padding: '18px 22px', marginTop: 16 }}>
           <FeatureIcon tone="teal">
             <Truck size={20} />
           </FeatureIcon>
@@ -248,29 +289,13 @@ function TrackInner() {
         </div>
 
         {delivered && !data.cancelled && (
-          <div style={{ background: '#fff', border: '1px solid var(--color-border)', borderRadius: 18, padding: 24, marginTop: 16, boxShadow: 'var(--shadow-sm)' }}>
-            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 17 }}>How was it?</div>
-            {feedbackDone ? (
-              <div style={{ background: 'var(--color-success-soft)', color: 'var(--ke-green-700)', borderRadius: 12, padding: '12px 14px', marginTop: 12, fontSize: 13.5 }}>
-                Thanks for the feedback. Your 50 points have been added.
-              </div>
-            ) : (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 12, flexWrap: 'wrap' }}>
-                <div style={{ display: 'flex', gap: 2 }}>
-                  {[1, 2, 3, 4, 5].map((n) => (
-                    <button key={n} type="button" aria-label={`Rate ${n}`} onClick={() => setRating(n)} style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 22, color: n <= rating ? '#f7941e' : 'var(--ke-gray-300)' }}>
-                      ★
-                    </button>
-                  ))}
-                </div>
-                <Button size="sm" onClick={submitFeedback}>Send: earn 50 pts</Button>
-              </div>
-            )}
-          </div>
+          <p style={{ fontSize: 14.5, margin: '20px 0 0', color: 'var(--color-text-muted)' }}>
+            How is it working out? Signed-in customers can review what they bought, on its page in the <Link href="/shop" style={{ color: 'var(--color-primary-strong)', textDecoration: 'underline' }}>shop</Link>.
+          </p>
         )}
 
         <div style={{ marginTop: 24 }}>
-          <button type="button" onClick={() => router.push('/hub/orders')} style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.2em', color: 'var(--ke-green-700)' }}>
+          <button type="button" onClick={() => router.push('/hub/orders')} style={{ background: 'none', border: 'none', cursor: 'pointer', fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.2em', color: 'var(--color-primary-strong)' }}>
             ←&nbsp;ALL&nbsp;MY&nbsp;ORDERS
           </button>
         </div>

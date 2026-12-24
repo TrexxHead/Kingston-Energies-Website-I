@@ -72,7 +72,7 @@ export default function MarketingContent() {
                   value={b.text}
                   onChange={(e) => setBanner(i, { text: e.target.value })}
                   placeholder="e.g. Free delivery over J$10,000"
-                  style={{ flex: 1, minWidth: 0, height: 34, padding: '0 10px', border: '1px solid var(--color-border)', borderRadius: 8, fontSize: 13, fontFamily: 'var(--font-body)', outline: 'none' }}
+                  style={{ flex: 1, minWidth: 0, height: 34, padding: '0 10px', border: '1px solid var(--color-border)', borderRadius: 8, fontSize: 13, fontFamily: 'var(--font-body)' }}
                 />
                 <Switch checked={b.active} onChange={(v) => setBanner(i, { active: v })} />
                 <button type="button" onClick={() => removeBanner(i)} aria-label="Remove banner" style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text-subtle)', display: 'flex' }}>
@@ -106,7 +106,7 @@ export default function MarketingContent() {
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <Button size="sm" variant="primary" onClick={save}>{busy ? 'Saving…' : 'Save homepage promos'}</Button>
         {saved && (
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5, color: 'var(--ke-green-700)' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5, color: 'var(--color-primary-strong)' }}>
             <Check size={14} /> Saved: live on the homepage
           </span>
         )}
@@ -123,7 +123,7 @@ function DarkField({ label, value, onChange, placeholder }: { label: string; val
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        style={{ width: '100%', height: 36, padding: '0 12px', border: '1px solid rgba(255,255,255,.2)', borderRadius: 9, background: 'rgba(255,255,255,.1)', color: '#fff', fontSize: 13.5, outline: 'none', fontFamily: 'var(--font-body)' }}
+        style={{ width: '100%', height: 36, padding: '0 12px', border: '1px solid rgba(255,255,255,.2)', borderRadius: 9, background: 'rgba(255,255,255,.1)', color: '#fff', fontSize: 13.5, fontFamily: 'var(--font-body)' }}
       />
     </label>
   )

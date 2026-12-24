@@ -15,8 +15,8 @@ export function LegalPage({ title, updated, children }: { title: string; updated
   return (
     <CommerceShell>
       <JsonLd data={breadcrumbs} />
-      <article style={{ maxWidth: 760, margin: '0 auto', padding: '64px 32px 96px' }}>
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-green-600)' }}>
+      <article style={{ maxWidth: 760, margin: '0 auto', padding: '64px var(--ke-gutter) 96px' }}>
+        <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--color-primary)' }}>
           LEGAL
         </div>
         <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(34px,5vw,48px)', letterSpacing: '-.025em', lineHeight: 1.05, color: 'var(--color-text)', margin: '14px 0 0' }}>
@@ -27,8 +27,8 @@ export function LegalPage({ title, updated, children }: { title: string; updated
         </p>
         <div style={{ marginTop: 32, fontSize: 16, lineHeight: 1.7, color: 'var(--color-text)' }}>{children}</div>
         <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)', marginTop: 40, paddingTop: 20, borderTop: '1px solid var(--color-border)' }}>
-          Questions? Email <a href="mailto:kingstonenergygroup@outlook.com" style={{ color: 'var(--ke-green-700)' }}>kingstonenergygroup@outlook.com</a> or call{' '}
-          <a href="tel:+18763389958" style={{ color: 'var(--ke-green-700)' }}>876-338-9958</a>.
+          Questions? Email <a href="mailto:kingstonenergygroup@outlook.com" style={{ color: 'var(--color-primary-strong)' }}>kingstonenergygroup@outlook.com</a> or call{' '}
+          <a href="tel:+18763389958" style={{ color: 'var(--color-primary-strong)' }}>876-338-9958</a>.
         </p>
       </article>
     </CommerceShell>

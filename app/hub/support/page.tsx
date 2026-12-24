@@ -121,7 +121,6 @@ export default function SupportPage() {
             borderRadius: 12,
             border: '1px solid var(--color-border)',
             fontSize: 14.5,
-            outline: 'none',
             marginBottom: 18,
           }}
         />

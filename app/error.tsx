@@ -28,9 +28,6 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
         color: 'var(--ke-dark-text)',
       }}
     >
-      <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.3em', color: 'var(--ke-sun-300)' }}>
-        SOMETHING WENT WRONG
-      </div>
       <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(36px,7vw,60px)', letterSpacing: '-.03em', margin: '16px 0 0' }}>
         A momentary short.
       </h1>
@@ -41,7 +38,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
         <button
           type="button"
           onClick={reset}
-          style={{ padding: '13px 26px', borderRadius: 999, background: 'var(--color-primary)', color: '#fff', fontWeight: 600, fontFamily: 'var(--font-display)', border: 'none', cursor: 'pointer' }}
+          style={{ padding: '13px 26px', borderRadius: 999, background: 'var(--color-primary)', color: 'var(--color-primary-contrast)', fontWeight: 600, fontFamily: 'var(--font-display)', border: 'none', cursor: 'pointer' }}
         >
           Try again
         </button>

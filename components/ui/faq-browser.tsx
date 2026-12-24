@@ -1,76 +1,47 @@
 'use client'
 
-import { useState } from 'react'
-import { List, GalleryHorizontal } from 'lucide-react'
-import FaqSection, { type FaqSectionData } from './habit-faq-scroller'
+import { useEffect, useState } from 'react'
+import type { FaqSectionData } from '@/lib/faqContent'
 
-/**
- * Wraps FaqSection with a toggle for people who'd rather read every question
- * in one still, ordered list than watch the auto-scrolling rows — same data,
- * two presentations.
- */
+/** The FAQ as a searchable list. Each question can be linked to (/faq#returns) and opens when it is. */
 export default function FaqBrowser({ data }: { data: FaqSectionData }) {
-  const [view, setView] = useState<'scroll' | 'list'>('scroll')
-  const allItems = data.rows.flatMap((r) => r.faqItems)
-
+  const [q, setQ] = useState('')
+  const [open, setOpen] = useState('')
+  useEffect(() => {
+    const read = () => setOpen(location.hash.slice(1))
+    read()
+    window.addEventListener('hashchange', read)
+    return () => window.removeEventListener('hashchange', read)
+  }, [])
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean)
+  const hit = (t: string) => words.every((w) => t.toLowerCase().includes(w))
+  const groups = data.rows.map((r) => ({ ...r, faqItems: r.faqItems.filter((i) => hit(`${i.question} ${i.answer}`)) })).filter((r) => r.faqItems.length)
   return (
-    <div className="relative mx-auto w-full max-w-6xl">
-      <div style={{ display: 'flex', justifyContent: 'center', gap: 8, marginBottom: 28 }}>
-        <ViewButton active={view === 'scroll'} onClick={() => setView('scroll')} icon={<GalleryHorizontal size={14} />}>
-          Scrolling
-        </ViewButton>
-        <ViewButton active={view === 'list'} onClick={() => setView('list')} icon={<List size={14} />}>
-          List view
-        </ViewButton>
-      </div>
-
-      {view === 'scroll' ? (
-        <FaqSection data={{ ...data, mainTitle: '', mainSubtitle: '' }} />
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, maxWidth: 760, margin: '0 auto', padding: '0 16px' }}>
-          {allItems.map((item) => (
-            <div
-              key={item.id}
-              style={{ background: 'var(--ke-dark-card)', border: '1px solid var(--ke-dark-hairline)', borderRadius: 16, padding: '20px 22px' }}
-            >
-              <h3 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15.5, color: 'var(--ke-dark-text)', margin: 0 }}>
-                {item.question}
-              </h3>
-              <p style={{ fontFamily: 'var(--font-body)', fontSize: 14, lineHeight: 1.65, color: 'var(--ke-dark-text-muted)', margin: '8px 0 0' }}>
-                {item.answer}
-              </p>
-            </div>
+    <div className="ke-faq">
+      <style>{CSS}</style>
+      <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search questions" aria-label="Search questions" />
+      {groups.map((g) => (
+        <section key={g.id} aria-labelledby={`fq-${g.id}`}>
+          <h2 id={`fq-${g.id}`}>{g.title}</h2>
+          {g.faqItems.map((i) => (
+            <details key={i.id} id={i.id} open={open === i.id || words.length > 0 || undefined}>
+              <summary>{i.question}</summary>
+              <p>{i.answer}</p>
+            </details>
           ))}
-        </div>
-      )}
+        </section>
+      ))}
+      {groups.length === 0 && <p role="status">Nothing matches “{q}”. Ask us below and we’ll answer it directly.</p>}
     </div>
   )
 }
 
-function ViewButton({ active, onClick, icon, children }: { active: boolean; onClick: () => void; icon: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: 7,
-        height: 34,
-        padding: '0 14px',
-        borderRadius: 999,
-        border: `1.5px solid ${active ? 'var(--ke-green-400)' : 'var(--ke-dark-hairline)'}`,
-        background: active ? 'rgba(147,201,63,.14)' : 'transparent',
-        color: active ? 'var(--ke-green-400)' : 'rgba(234,242,236,.55)',
-        fontFamily: 'var(--font-display)',
-        fontWeight: 600,
-        fontSize: 12.5,
-        cursor: 'pointer',
-      }}
-    >
-      {icon}
-      {children}
-    </button>
-  )
-}
+const CSS = `
+.ke-faq{max-width:760px;margin:0 auto}
+.ke-faq input{width:100%;height:54px;padding:0 20px;border-radius:999px;border:1.5px solid rgb(var(--ke-fg-rgb) / .3);background:var(--ke-dark-card);color:var(--ke-ink-strong);font-size:16px}
+.ke-faq h2{font-family:var(--font-display);font-weight:700;font-size:24px;letter-spacing:-.02em;margin:44px 0 10px;color:var(--ke-ink-strong)}
+.ke-faq details{border-top:1px solid rgb(var(--ke-fg-rgb) / .14);scroll-margin-top:90px}
+.ke-faq section details:last-child{border-bottom:1px solid rgb(var(--ke-fg-rgb) / .14)}
+.ke-faq summary{padding:17px 0;font-family:var(--font-display);font-weight:600;font-size:17px;color:var(--ke-ink-strong);cursor:pointer}
+.ke-faq p{margin:0 0 20px;font-size:16px;line-height:1.65;color:rgb(var(--ke-text-rgb) / .84);max-width:40em}
+`

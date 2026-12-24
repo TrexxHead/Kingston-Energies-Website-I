@@ -73,7 +73,7 @@ export default function BuildMySystemPage() {
           </div>
 
           <p style={{ fontSize: 12, color: 'var(--color-text-subtle)', marginTop: 20, maxWidth: 640 }}>
-            Not sure which tier fits your household? Run the <a href="/hub/energy-checkup" style={{ color: 'var(--ke-green-600)' }}>Energy Checkup</a> first
+            Not sure which tier fits your household? Run the <a href="/hub/energy-checkup" style={{ color: 'var(--color-primary)' }}>Energy Checkup</a> first
             — it estimates what you actually need to keep running.
           </p>
 

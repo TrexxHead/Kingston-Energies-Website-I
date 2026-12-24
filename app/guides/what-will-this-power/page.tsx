@@ -7,7 +7,7 @@ import JsonLd from '@/components/JsonLd'
 import { buildBreadcrumbs } from '@/lib/structuredData'
 
 export const metadata = {
-  title: 'What will this power? A guide to picking the right backup: Kingston Energies',
+  title: 'What will this power? A guide to picking the right backup',
   description: 'A plain-language guide to matching what you actually need to run — a phone, a router, a fridge — to the right kind of backup power.',
 }
 
@@ -21,7 +21,7 @@ const overline = {
   fontFamily: 'var(--font-mono)',
   fontSize: 12,
   letterSpacing: '.3em',
-  color: 'var(--ke-green-400)',
+  color: 'var(--ke-accent-text)',
 } as const
 
 interface Tier {
@@ -81,7 +81,6 @@ export default function WhatWillThisPowerGuide() {
       <main style={{ paddingTop: 64 }}>
         <section style={{ maxWidth: 1240, margin: '0 auto', padding: '96px 32px 48px' }}>
           <Reveal>
-            <div style={overline}>GUIDE</div>
             <h1
               style={{
                 fontFamily: 'var(--font-display)',
@@ -89,17 +88,17 @@ export default function WhatWillThisPowerGuide() {
                 fontSize: 'clamp(40px,7vw,72px)',
                 lineHeight: 1.02,
                 letterSpacing: '-.03em',
-                color: '#fff',
+                color: 'var(--ke-ink-strong)',
                 margin: '18px 0 0',
                 maxWidth: 780,
               }}
             >
               What will this actually power?
             </h1>
-            <p style={{ fontSize: 18, lineHeight: 1.65, color: 'rgba(234,242,236,.72)', margin: '24px 0 0', maxWidth: 620 }}>
+            <p style={{ fontSize: 18, lineHeight: 1.65, color: 'rgb(var(--ke-text-rgb) / .72)', margin: '24px 0 0', maxWidth: 620 }}>
               The honest, plain-language version — matched to what you need to keep running, not a spec sheet.
               Prefer a personalized number? Run your{' '}
-              <Link href="/hub/energy-checkup" style={{ color: 'var(--ke-green-400)' }}>
+              <Link href="/hub/energy-checkup" style={{ color: 'var(--ke-accent-text)' }}>
                 Energy Usage Checkup
               </Link>{' '}
               instead.
@@ -129,11 +128,11 @@ export default function WhatWillThisPowerGuide() {
                       <Icon size={20} color="var(--ke-green-400)" />
                     </span>
                     <div>
-                      <h3 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 19, color: '#fff', margin: 0 }}>{t.title}</h3>
-                      <p style={{ fontSize: 13, color: 'var(--ke-sun-300)', margin: '6px 0 0', fontFamily: 'var(--font-mono)', letterSpacing: '.02em' }}>{t.devices}</p>
-                      <p style={{ fontSize: 14.5, lineHeight: 1.6, color: 'rgba(234,242,236,.66)', margin: '10px 0 0', maxWidth: 620 }}>{t.fits}</p>
+                      <h3 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 19, color: 'var(--ke-ink-strong)', margin: 0 }}>{t.title}</h3>
+                      <p style={{ fontSize: 13, color: 'var(--ke-warn-text)', margin: '6px 0 0', fontFamily: 'var(--font-mono)', letterSpacing: '.02em' }}>{t.devices}</p>
+                      <p style={{ fontSize: 14.5, lineHeight: 1.6, color: 'rgb(var(--ke-text-rgb) / .66)', margin: '10px 0 0', maxWidth: 620 }}>{t.fits}</p>
                     </div>
-                    <Link href={t.href} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14, color: 'var(--ke-green-400)', whiteSpace: 'nowrap' }}>
+                    <Link href={t.href} style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14, color: 'var(--ke-accent-text)', whiteSpace: 'nowrap' }}>
                       {t.cta} <ArrowRight size={15} />
                     </Link>
                   </div>
@@ -148,11 +147,11 @@ export default function WhatWillThisPowerGuide() {
             <div style={{ background: 'rgba(253,184,19,.08)', border: '1px solid rgba(253,184,19,.25)', borderRadius: 20, padding: 28 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <Zap size={18} color="var(--ke-sun-300)" />
-                <h3 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 16, color: '#fff', margin: 0 }}>What this guide won&apos;t tell you</h3>
+                <h3 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 16, color: 'var(--ke-ink-strong)', margin: 0 }}>What this guide won&apos;t tell you</h3>
               </div>
               <ul style={{ margin: '14px 0 0', paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {CANT_ANSWER.map((c) => (
-                  <li key={c} style={{ fontSize: 13.5, lineHeight: 1.6, color: 'rgba(234,242,236,.68)' }}>
+                  <li key={c} style={{ fontSize: 13.5, lineHeight: 1.6, color: 'rgb(var(--ke-text-rgb) / .68)' }}>
                     {c}
                   </li>
                 ))}
@@ -164,8 +163,8 @@ export default function WhatWillThisPowerGuide() {
         <section style={{ background: 'var(--gradient-deep)' }}>
           <div style={{ maxWidth: 1240, margin: '0 auto', padding: 'clamp(64px,10vw,120px) 32px', textAlign: 'center' }}>
             <Reveal>
-              <div style={{ ...overline, color: 'rgba(234,242,236,.6)' }}>WANT A REAL NUMBER, NOT A GUIDE?</div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(32px,5vw,56px)', letterSpacing: '-.025em', color: '#fff', lineHeight: 1.05, margin: '16px 0 0' }}>
+              <div style={{ ...overline, color: 'rgb(var(--ke-text-rgb) / max(.6, var(--ke-text-min-a)))' }}>WANT A REAL NUMBER, NOT A GUIDE?</div>
+              <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(32px,5vw,56px)', letterSpacing: '-.025em', color: 'var(--ke-ink-strong)', lineHeight: 1.05, margin: '16px 0 0' }}>
                 Run your Energy Checkup.
               </h2>
               <div style={{ display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap', marginTop: 28 }}>
@@ -205,8 +204,8 @@ const ctaGhost = {
   height: 52,
   padding: '0 26px',
   borderRadius: 999,
-  border: '1.5px solid rgba(255,255,255,.4)',
-  color: '#fff',
+  border: '1.5px solid rgb(var(--ke-fg-rgb) / .4)',
+  color: 'var(--ke-ink-strong)',
   fontFamily: 'var(--font-display)',
   fontWeight: 600,
   fontSize: 15,

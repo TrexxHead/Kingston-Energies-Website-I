@@ -7,8 +7,8 @@
 // limitation is disclosed in the UI, not hidden.
 
 const STATIC_CACHE = 'ke-static-v1'
-const PAGE_CACHE = 'ke-pages-v1'
-const OFFLINE_FALLBACK = '/hub/storm-prep'
+const PAGE_CACHE = 'ke-pages-v2'
+const OFFLINE_FALLBACKS = ['/storm-ready', '/hub/storm-prep']
 
 self.addEventListener('install', () => {
   self.skipWaiting()
@@ -29,6 +29,9 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
+  // Never answer API calls from a cache: live data (storms, shelters, prices, account data) must
+  // either be live or fail, so the page can show its own clearly labelled saved copy instead.
+  if (url.pathname.startsWith('/api/')) return
 
   if (url.pathname.startsWith('/_next/static/')) {
     event.respondWith(
@@ -55,7 +58,12 @@ self.addEventListener('fetch', (event) => {
       .catch(async () => {
         const cached = await caches.match(request)
         if (cached) return cached
-        if (request.mode === 'navigate') return caches.match(OFFLINE_FALLBACK)
+        if (request.mode === 'navigate') {
+          for (const p of OFFLINE_FALLBACKS) {
+            const hit = await caches.match(p)
+            if (hit) return hit
+          }
+        }
         return Response.error()
       }),
   )

@@ -29,23 +29,23 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Enter a valid email address.' }, { status: 400 })
   }
 
-  const { email } = parsed.data
 
   // Also cap per email, not just per IP — an attacker spread across many IPs
   // could otherwise still flood one person's inbox even though each
   // individual IP stays under its own limit. Same "always return ok" shape
   // as an unregistered email below, so this can't be used to enumerate
   // accounts either.
-  const emailRl = await rateLimit(`forgot-email:${email.toLowerCase()}`, 3, 60 * 60_000)
+  const emailRl = await rateLimit(`forgot-email:${parsed.data.email.toLowerCase()}`, 3, 60 * 60_000)
   if (!emailRl.ok) {
     return NextResponse.json({ ok: true })
   }
 
-  const user = await prisma.user.findUnique({ where: { email } })
+  const user = await prisma.user.findFirst({ where: { email: { equals: parsed.data.email, mode: 'insensitive' } } })
 
-  // Only send if the account exists and has a password (not a Google-only account),
-  // but always return success so we never reveal whether an email is registered.
-  if (user && user.password) {
+  // Accounts made with Google, Microsoft or a code can use this to add a password.
+  // Always return success so we never reveal whether an email is registered.
+  if (user && !user.deletedAt) {
+    const email = user.email
     const identifier = resetIdentifier(email)
     // Clear any previous reset tokens for this address.
     await prisma.verificationToken.deleteMany({ where: { identifier } })

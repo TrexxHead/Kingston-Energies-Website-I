@@ -8,7 +8,10 @@ import { wizardCard } from '../energy-checkup/_components/shared'
 import StormPrepSubNav from './_components/SubNav'
 import OfflineCard from './_components/OfflineCard'
 import { CATEGORY_LABEL, loadChecked, loadCachedContent, syncContent, type ChecklistCategory, type StormPrepContent } from './_lib/checklist'
-import { computeReserve, fetchDevices, type DeviceSignal } from './_lib/reserve'
+import { computeReserve } from './_lib/reserve'
+import { useHubDevices } from './_lib/useHubDevices'
+import { LoadNotice } from '@/components/net/LoadNotice'
+import { classifyFailure, fetchJson, type FailureKind } from '@/lib/net/loadState'
 import { buildNextActions } from './_lib/accountability'
 import { PHASE_META, PHASE_ORDER, inferPhase, type StormPhase } from './_lib/phase'
 import { loadProfile, isProfileComplete, type StormProfile, EMPTY_PROFILE } from './_lib/profile'
@@ -51,8 +54,8 @@ export default function StormPrepDashboard() {
   const [loaded, setLoaded] = useState(false)
   const [checkup, setCheckup] = useState<CheckupSignal | null>(null)
   const [checkupLoaded, setCheckupLoaded] = useState(false)
-  const [devices, setDevices] = useState<DeviceSignal[]>([])
-  const [devicesLoaded, setDevicesLoaded] = useState(false)
+  const [checkupFailure, setCheckupFailure] = useState<FailureKind | null>(null)
+  const { devices, devicesLoaded, failure: devicesFailure, retry: retryDevices } = useHubDevices()
   const [familyPlanSaved, setFamilyPlanSaved] = useState(false)
   const [resourcesTracked, setResourcesTracked] = useState(false)
   const [outageActive, setOutageActive] = useState(false)
@@ -78,15 +81,14 @@ export default function StormPrepDashboard() {
   }, [])
 
   useEffect(() => {
-    fetch('/api/hub/energy-checkup')
-      .then((r) => (r.ok ? r.json() : { checkup: null }))
+    fetchJson<{ checkup: CheckupSignal | null }>('/api/hub/energy-checkup')
       .then((d) => setCheckup(d.checkup ?? null))
-      .catch(() => setCheckup(null))
+      .catch((e) => {
+        setCheckup(null)
+        setCheckupFailure(classifyFailure(e, navigator.onLine !== false))
+      })
       .finally(() => setCheckupLoaded(true))
 
-    fetchDevices()
-      .then(setDevices)
-      .finally(() => setDevicesLoaded(true))
   }, [])
 
   // Counted against the current admin-edited checklist, not the raw
@@ -111,14 +113,16 @@ export default function StormPrepDashboard() {
   const hasBackupDevice = devices.some((d) => d.hasBattery)
   const checkupScore = checkup ? 100 : 0
   const backupScore = hasBackupDevice ? 100 : 0
-  const readinessScore = signalsLoaded ? Math.round((pct + checkupScore + backupScore) / 3) : null
+  // A part that didn't load is left out of the score rather than counted as 0 (audit §24.3).
+  const scoreParts = [pct, ...(checkupFailure ? [] : [checkupScore]), ...(devicesFailure ? [] : [backupScore])]
+  const readinessScore = signalsLoaded ? Math.round(scoreParts.reduce((a, b) => a + b, 0) / scoreParts.length) : null
 
   const { reserveDevices, totalReserveWh, unmeasuredBackupDevices } = computeReserve(devices)
 
   const nextActions = signalsLoaded
     ? buildNextActions({
-        checkupDone: Boolean(checkup),
-        hasBackupDevice: hasBackupDevice,
+        checkupDone: Boolean(checkup) || !!checkupFailure,
+        hasBackupDevice: hasBackupDevice || !!devicesFailure,
         checklistPct: pct,
         familyPlanSaved,
         resourcesTracked,
@@ -176,9 +180,9 @@ export default function StormPrepDashboard() {
                   style={{
                     flex: '1 1 120px', padding: '10px 14px', borderRadius: 12, cursor: 'pointer',
                     border: active ? '1.5px solid var(--ke-green-500)' : '1.5px solid var(--color-border)',
-                    background: active ? 'var(--ke-green-50)' : 'var(--color-surface)',
+                    background: active ? 'var(--color-primary-soft)' : 'var(--color-surface)',
                     fontFamily: 'var(--font-mono)', fontSize: 10.5, letterSpacing: '.1em',
-                    color: active ? 'var(--ke-green-700)' : 'var(--color-text-subtle)', fontWeight: 700,
+                    color: active ? 'var(--color-primary-strong)' : 'var(--color-text-muted)', fontWeight: 700,
                   }}
                 >
                   {PHASE_META[phase].short}
@@ -194,7 +198,7 @@ export default function StormPrepDashboard() {
                 <button
                   type="button"
                   onClick={() => { setPhaseOverride(null); localStorage.removeItem(PHASE_OVERRIDE_KEY) }}
-                  style={{ border: 'none', background: 'none', color: 'var(--ke-green-600)', cursor: 'pointer', fontSize: 12.5, padding: 0 }}
+                  style={{ border: 'none', background: 'none', color: 'var(--color-primary)', cursor: 'pointer', fontSize: 12.5, padding: 0 }}
                 >
                   Reset to automatic
                 </button>
@@ -204,7 +208,7 @@ export default function StormPrepDashboard() {
 
           {profileLoaded && !isProfileComplete(profile) && (
             <Link href="/hub/storm-prep/setup" style={{ textDecoration: 'none' }}>
-              <div style={{ ...wizardCard, display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18, background: 'var(--ke-green-50)', border: '1px solid var(--ke-green-200, #b8e0c4)' }}>
+              <div style={{ ...wizardCard, display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18, background: 'var(--color-primary-soft)', border: '1px solid var(--ke-green-200, #b8e0c4)' }}>
                 <ClipboardList size={18} color="var(--ke-green-600)" style={{ flexShrink: 0 }} />
                 <div>
                   <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5 }}>Set up your storm profile</div>
@@ -258,7 +262,7 @@ export default function StormPrepDashboard() {
                 {nextActions.map((action, i) => (
                   <Link key={action.id} href={action.href} style={{ textDecoration: 'none', color: 'inherit' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 12, border: '1px solid var(--color-border)', borderRadius: 12, padding: '12px 14px' }}>
-                      <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 13, color: 'var(--ke-green-600)', flexShrink: 0 }}>{i + 1}</span>
+                      <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 13, color: 'var(--color-primary)', flexShrink: 0 }}>{i + 1}</span>
                       <span style={{ fontSize: 13, lineHeight: 1.5 }}>{action.text}</span>
                     </div>
                   </Link>
@@ -281,11 +285,11 @@ export default function StormPrepDashboard() {
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-text-subtle)' }}>
                   Overall
                 </div>
-                <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 34, margin: '6px 0 2px', color: 'var(--ke-green-700)' }}>
+                <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 34, margin: '6px 0 2px', color: 'var(--color-primary-strong)' }}>
                   {readinessScore === null ? '—' : `${readinessScore}%`}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>
-                  {readinessScore === null ? 'Loading…' : 'Checklist + checkup + backup power'}
+                  {readinessScore === null ? 'Loading…' : checkupFailure || devicesFailure ? `Checklist${checkupFailure ? '' : ' + checkup'}${devicesFailure ? '' : ' + backup power'} — the rest didn’t load` : 'Checklist + checkup + backup power'}
                 </div>
               </div>
 
@@ -296,7 +300,7 @@ export default function StormPrepDashboard() {
                     <span style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>Checklist</span>
                   </div>
                   <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 22, margin: '6px 0 2px' }}>{pct}%</div>
-                  <div style={{ fontSize: 12, color: 'var(--color-text-subtle)' }}>{done} of {content.checklist.length} items done</div>
+                  <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>{done} of {content.checklist.length} items done</div>
                 </div>
               </Link>
 
@@ -307,15 +311,17 @@ export default function StormPrepDashboard() {
                 </div>
                 {!checkupLoaded ? (
                   <div style={{ fontSize: 13, color: 'var(--color-text-subtle)', marginTop: 10 }}>Loading…</div>
+                ) : checkupFailure ? (
+                  <div style={{ fontSize: 13, color: 'var(--color-text-muted)', marginTop: 10 }} role="alert" data-testid="storm-checkup-state">Couldn’t load just now.</div>
                 ) : checkup ? (
                   <>
-                    <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 22, margin: '6px 0 2px', color: 'var(--ke-green-600)' }}>Done</div>
+                    <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 22, margin: '6px 0 2px', color: 'var(--color-primary)' }}>Done</div>
                     <div style={{ fontSize: 12, color: 'var(--color-text-subtle)' }}>~{Math.round(checkup.estimatedKwh)} kWh/mo estimated</div>
                   </>
                 ) : (
                   <>
                     <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 22, margin: '6px 0 2px', color: 'var(--color-text-subtle)' }}>Not done</div>
-                    <Link href="/hub/energy-checkup" style={{ fontSize: 12, color: 'var(--ke-green-600)', textDecoration: 'none' }}>Run it →</Link>
+                    <Link href="/hub/energy-checkup" style={{ fontSize: 12, color: 'var(--color-primary)', textDecoration: 'none' }}>Run it →</Link>
                   </>
                 )}
               </div>
@@ -327,15 +333,17 @@ export default function StormPrepDashboard() {
                 </div>
                 {!devicesLoaded ? (
                   <div style={{ fontSize: 13, color: 'var(--color-text-subtle)', marginTop: 10 }}>Loading…</div>
+                ) : devicesFailure ? (
+                  <div style={{ fontSize: 13, color: 'var(--color-text-muted)', marginTop: 10 }} role="alert">Couldn’t load just now. <button type="button" onClick={retryDevices} style={{ background: 'none', border: 0, padding: 0, color: 'var(--color-primary-strong)', fontWeight: 600, cursor: 'pointer', font: 'inherit', textDecoration: 'underline' }}>Try again</button></div>
                 ) : hasBackupDevice ? (
                   <>
-                    <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 22, margin: '6px 0 2px', color: 'var(--ke-green-600)' }}>Registered</div>
-                    <Link href="/hub/devices" style={{ fontSize: 12, color: 'var(--ke-green-600)', textDecoration: 'none' }}>View devices →</Link>
+                    <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 22, margin: '6px 0 2px', color: 'var(--color-primary)' }}>Registered</div>
+                    <Link href="/hub/devices" style={{ fontSize: 12, color: 'var(--color-primary)', textDecoration: 'none' }}>View devices →</Link>
                   </>
                 ) : (
                   <>
                     <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 22, margin: '6px 0 2px', color: 'var(--color-text-subtle)' }}>None found</div>
-                    <Link href="/hub/storm-prep/resources" style={{ fontSize: 12, color: 'var(--ke-green-600)', textDecoration: 'none' }}>See the kit →</Link>
+                    <Link href="/hub/storm-prep/resources" style={{ fontSize: 12, color: 'var(--color-primary)', textDecoration: 'none' }}>See the kit →</Link>
                   </>
                 )}
               </div>
@@ -370,12 +378,12 @@ export default function StormPrepDashboard() {
               </div>
               <p style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: '6px 0 16px', maxWidth: 560 }}>
                 Usable capacity across everything you&apos;ve registered under{' '}
-                <Link href="/hub/devices" style={{ color: 'var(--ke-green-600)' }}>My devices</Link>, after real-world
+                <Link href="/hub/devices" style={{ color: 'var(--color-primary)' }}>My devices</Link>, after real-world
                 battery losses — not the raw advertised total.
               </p>
 
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, marginBottom: 14 }}>
-                <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 30, color: 'var(--ke-green-700)' }}>
+                <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 30, color: 'var(--color-primary-strong)' }}>
                   {totalReserveWh >= 1000 ? `${(totalReserveWh / 1000).toFixed(2)} kWh` : `${Math.round(totalReserveWh)} Wh`}
                 </span>
                 <span style={{ fontSize: 12.5, color: 'var(--color-text-muted)' }}>

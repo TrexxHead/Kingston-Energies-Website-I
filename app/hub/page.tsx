@@ -4,7 +4,6 @@ import { authOptions } from '@/lib/authOptions'
 import { prisma } from '@/lib/prisma'
 import { fmt } from '@/lib/catalog'
 import { getShopProducts } from '@/lib/products'
-import { co2SavedKg, formatCo2 } from '@/lib/impact'
 import { loyaltyPoints } from '@/lib/loyalty'
 import { countsTowardCustomerHistory } from '@/lib/customerHistory'
 import { recommendProductsForNeed, customerNeedLabel, NEED_PITCH, type CustomerNeed } from '@/lib/crm'
@@ -12,6 +11,7 @@ import { ArrowRight } from 'lucide-react'
 import Topbar from './_components/Topbar'
 import RecentlyViewed from './_components/RecentlyViewed'
 import WarrantyTracker from './_components/WarrantyTracker'
+import PasskeyPrompt from './_components/PasskeyPrompt'
 import { hubScreen, hubCard, hubH3, hubEyebrow } from './_components/ui'
 
 const PROGRESS: Record<string, { label: string; pct: number }> = {
@@ -22,7 +22,7 @@ const PROGRESS: Record<string, { label: string; pct: number }> = {
   CANCELLED: { label: 'Cancelled', pct: 0 },
 }
 
-// Recommended "smart picks" — a curated slice of the live catalog.
+// Shown until we know what the customer needs.
 const RECOMMENDED_IDS = ['pb20', 'acpo', 'st300']
 
 async function loadHubUser(id: string) {
@@ -59,20 +59,11 @@ export default async function HubPage() {
     ? new Date(user.createdAt).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
     : 'N/A'
 
-  // Impact metrics derived from purchase activity (0 for a fresh account — honest).
-  const lifetimeSavings = Math.round(totalSpent * 0.08)
-  const treesSaved = (itemsPurchased * 0.15).toFixed(1)
-  const carbonOffset = formatCo2(co2SavedKg(itemsPurchased))
-
   const stats: { label: string; value: string }[] = [
     { label: 'Products purchased', value: String(itemsPurchased) },
     { label: 'Orders completed', value: String(completed) },
     { label: 'Loyalty points', value: String(points) },
     { label: 'Customer since', value: customerSince },
-    { label: 'Lifetime savings', value: fmt(lifetimeSavings) },
-    { label: 'Referral rewards', value: fmt(0) },
-    { label: 'Trees saved', value: treesSaved },
-    { label: 'Carbon offset', value: carbonOffset },
   ]
 
   // IDIC "Customize": if we know the customer's primary need, tailor the picks
@@ -91,8 +82,9 @@ export default async function HubPage() {
 
   return (
     <>
-      <Topbar title={`Good afternoon, ${firstName}`} subtitle="Your Kingston hub: orders, devices and rewards" />
+      <Topbar title={`Hello, ${firstName}`} subtitle="Your Kingston hub: orders, devices and rewards" />
       <div className="ke-screen" style={hubScreen}>
+        <PasskeyPrompt />
         {/* Stat grid */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 22 }} className="hub-stat-grid">
           {stats.map((s) => (
@@ -107,13 +99,13 @@ export default async function HubPage() {
           {/* Recommended */}
           <div style={hubCard}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: need ? 6 : 16 }}>
-              <h3 style={{ ...hubH3, margin: 0 }}>Recommended for you</h3>
-              <span style={{ ...hubEyebrow, color: 'var(--ke-green-700)' }}>{need ? customerNeedLabel(need) : 'Smart picks'}</span>
+              <h3 style={{ ...hubH3, margin: 0 }}>{need ? 'Picked for what you told us' : 'A good place to start'}</h3>
+              {need && <span style={{ ...hubEyebrow, color: 'var(--color-primary-strong)' }}>{customerNeedLabel(need)}</span>}
             </div>
             {need && (
               <p style={{ fontSize: 12.5, color: 'var(--color-text-muted)', margin: '0 0 14px' }}>
                 {NEED_PITCH[need]}{' '}
-                <Link href="/hub/profile" style={{ color: 'var(--ke-green-700)', textDecoration: 'underline' }}>
+                <Link href="/hub/profile" style={{ color: 'var(--color-primary-strong)', textDecoration: 'underline' }}>
                   Change
                 </Link>
               </p>
@@ -145,7 +137,7 @@ export default async function HubPage() {
                       padding: '7px 16px',
                       borderRadius: 999,
                       border: '1.5px solid var(--ke-green-500)',
-                      color: 'var(--ke-green-700)',
+                      color: 'var(--color-primary-strong)',
                       textDecoration: 'none',
                       whiteSpace: 'nowrap',
                     }}
@@ -170,7 +162,7 @@ export default async function HubPage() {
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.1em' }}>{active.orderNo}</span>
-                  <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--ke-green-700)' }}>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600, color: 'var(--color-primary-strong)' }}>
                     <span style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--ke-green-500)' }} />
                     {activeMeta.label.toUpperCase()}
                   </span>
@@ -193,7 +185,7 @@ export default async function HubPage() {
                     height: 44,
                     borderRadius: 999,
                     background: 'var(--color-primary)',
-                    color: '#fff',
+                    color: 'var(--color-primary-contrast)',
                     fontFamily: 'var(--font-display)',
                     fontWeight: 600,
                     fontSize: 14,
@@ -209,7 +201,7 @@ export default async function HubPage() {
                 <p style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: '0 0 16px' }}>
                   Your next order&apos;s delivery progress will show here.
                 </p>
-                <Link href="/shop" style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.14em', color: 'var(--ke-green-700)' }}>
+                <Link href="/shop" style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.14em', color: 'var(--color-primary-strong)' }}>
                   BROWSE SHOP →
                 </Link>
               </div>

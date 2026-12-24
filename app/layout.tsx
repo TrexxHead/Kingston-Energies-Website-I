@@ -1,38 +1,39 @@
 import type { Metadata } from 'next'
+import BottomBar from '@/components/nav/BottomBar'
 import './globals.css'
 import './_design-system/tokens.css'
+import './_design-system/calc-kit.css'
+import './_design-system/load-states.css'
+import './_design-system/motion.css'
 import Providers from '@/components/Providers'
 import Camille from '@/components/camille/DeferredCamille'
+import OwnPolicyLoader from '@/components/nav/OwnPolicyLoader'
 import CookieConsent from '@/components/CookieConsent'
+import { OfflineBanner } from '@/components/net/LoadNotice'
 import CampaignClickCapture from '@/components/CampaignClickCapture'
 import AnnouncementBar from '@/components/AnnouncementBar'
 import JsonLd from '@/components/JsonLd'
 import GoogleAnalytics from '@/components/GoogleAnalytics'
 import { WebVitals } from '@/components/WebVitals'
 import { ClientLogger } from '@/components/ClientLogger'
-import StorefrontTheme from '@/components/StorefrontTheme'
+import ThemeController from '@/components/theme/ThemeController'
+import { themeInitScript } from '@/lib/theme'
 import { siteGraph } from '@/lib/structuredData'
 import { keFontVariables } from './_design-system/fonts'
 
-// Runs during HTML parsing, before first paint — pins <html> to the light
-// theme unless this is an admin route (which sets its own data-theme via
-// ThemeToggle). Without this, a customer's OS dark mode alone flips
-// `color-scheme` to dark site-wide, and any text relying on the browser's
-// unstyled default color renders near-white on the storefront's light
-// backgrounds. StorefrontTheme (mounted below) covers client-side
-// navigation; this covers the first, server-rendered paint.
-const storefrontThemeInitScript = `(function(){try{if(!location.pathname.startsWith('/admin')){document.documentElement.setAttribute('data-theme','light')}}catch(e){}})()`
+// Colour mode is set before first paint by themeInitScript (lib/theme.ts); ThemeController keeps it in step
+// on client navigation. Unless the visitor chooses, it follows their device (audit §23.3).
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'Kingston Energies: Portable Power, Built in Kingston',
+    default: 'Kingston Energies: Backup Power and Solar in Jamaica',
     template: '%s · Kingston Energies',
   },
   description:
-    'Premium portable power for everyone: power banks, fast chargers, cables and power stations, built in Kingston, Jamaica. Free delivery over J$10,000, 14-day replacement guarantee.',
+    'Power banks, chargers, backup batteries and solar for Jamaican homes and businesses, from a Kingston shop. Free delivery over J$10,000, 14-day replacement guarantee.',
   keywords: [
     'Kingston Energies',
     'power bank Jamaica',
@@ -44,20 +45,10 @@ export const metadata: Metadata = {
   ],
   applicationName: 'Kingston Energies',
   authors: [{ name: 'Kingston Energies' }],
-  openGraph: {
-    type: 'website',
-    siteName: 'Kingston Energies',
-    title: 'Kingston Energies: Portable Power, Built in Kingston',
-    description:
-      'Premium portable power for everyone: power banks, fast chargers and power stations, built in Kingston, Jamaica.',
-    url: siteUrl,
-    locale: 'en_JM',
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Kingston Energies: Portable Power, Built in Kingston',
-    description: 'Premium portable power for everyone, built in Kingston, Jamaica.',
-  },
+  // No title, description or address here: each page's own are used, so a shared link shows that page
+  // and not the homepage. The picture is app/opengraph-image.jpg unless a page has a better one.
+  openGraph: { type: 'website', siteName: 'Kingston Energies', locale: 'en_JM' },
+  twitter: { card: 'summary_large_image' },
   robots: { index: true, follow: true },
   // Google Search Console's "HTML tag" verification method — paste the
   // content value it gives you (Settings → Ownership verification) into
@@ -78,7 +69,7 @@ export default function RootLayout({
         className={`${keFontVariables} ke-root`}
         style={{ background: 'var(--color-bg)', color: 'var(--color-text)' }}
       >
-        <script dangerouslySetInnerHTML={{ __html: storefrontThemeInitScript }} />
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         {/* Organization + WebSite — on every page, so Google always has a
             stable answer for who runs the site, independent of which page
             it crawled first. */}
@@ -86,13 +77,16 @@ export default function RootLayout({
         <Providers>
           <AnnouncementBar />
           {children}
+          <BottomBar />
           <Camille />
           <CampaignClickCapture />
           <CookieConsent />
+          <OwnPolicyLoader />
+          <OfflineBanner />
           <GoogleAnalytics />
           <WebVitals />
           <ClientLogger />
-          <StorefrontTheme />
+          <ThemeController />
         </Providers>
       </body>
     </html>

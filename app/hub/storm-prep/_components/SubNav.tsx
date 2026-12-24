@@ -57,8 +57,8 @@ export default function StormPrepSubNav() {
               whiteSpace: 'nowrap',
               flexShrink: 0,
               border: active ? '1.5px solid var(--ke-green-500)' : '1.5px solid var(--color-border)',
-              background: active ? 'var(--ke-green-50)' : 'var(--color-surface)',
-              color: active ? 'var(--ke-green-700)' : 'var(--color-text-muted)',
+              background: active ? 'var(--color-primary-soft)' : 'var(--color-surface)',
+              color: active ? 'var(--color-primary-strong)' : 'var(--color-text-muted)',
             }}
           >
             {t.label}

@@ -1,4 +1,5 @@
-import type { FaqSectionData } from '@/components/ui/habit-faq-scroller'
+export interface FaqItem { id: string; question: string; answer: string }
+export interface FaqSectionData { rows: { id: string; title: string; faqItems: FaqItem[] }[] }
 
 /**
  * The site's one FAQ dataset — grounded in the actual policy pages
@@ -7,19 +8,22 @@ import type { FaqSectionData } from '@/components/ui/habit-faq-scroller'
  * placement never drift out of sync with each other.
  */
 export const SITE_FAQ: FaqSectionData = {
-  mainTitle: 'Frequently asked questions',
-  mainSubtitle: "Have a question that isn't here? Reach out and we'll answer it directly.",
   rows: [
     {
       id: 'orders',
-      speed: '55s',
-      direction: 'left',
+      title: 'Ordering and delivery',
       faqItems: [
         {
           id: 'delivery',
           question: 'How do I get my order?',
           answer:
             'Every order can be delivered by our own courier, shipped islandwide via Knutsford Express, or collected free at one of our pickup locations — whichever suits you at checkout.',
+        },
+        {
+          id: 'track',
+          question: 'Where is my order?',
+          answer:
+            'Go to Track an order and enter your order number and the email you used. If you have an account, every order is in it too.',
         },
         {
           id: 'payment',
@@ -31,8 +35,7 @@ export const SITE_FAQ: FaqSectionData = {
     },
     {
       id: 'coverage',
-      speed: '65s',
-      direction: 'right',
+      title: 'Warranty and returns',
       faqItems: [
         {
           id: 'warranty',
@@ -50,9 +53,14 @@ export const SITE_FAQ: FaqSectionData = {
     },
     {
       id: 'business',
-      speed: '75s',
-      direction: 'left',
+      title: 'Choosing and buying for a team',
       faqItems: [
+        {
+          id: 'plane',
+          question: 'Can I take a power bank on a plane?',
+          answer:
+            'In your carry-on, yes; never in checked bags. Most airlines allow packs under 100 Wh without asking. Check your airline before you fly.',
+        },
         {
           id: 'bulk',
           question: 'Do you offer pricing for bulk or business orders?',

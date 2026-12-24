@@ -5,9 +5,9 @@ import type { CSSProperties, ReactNode } from 'react'
 type BadgeTone = 'green' | 'blue' | 'orange' | 'neutral'
 
 const BADGE_TONES: Record<BadgeTone, { bg: string; text: string }> = {
-  green: { bg: 'var(--ke-green-50)', text: 'var(--ke-green-700)' },
+  green: { bg: 'var(--color-primary-soft)', text: 'var(--color-primary-strong)' },
   blue: { bg: 'var(--ke-blue-50)', text: 'var(--ke-blue-600)' },
-  orange: { bg: 'var(--ke-sun-50)', text: 'var(--ke-sun-500)' },
+  orange: { bg: 'var(--ke-sun-50)', text: 'var(--ke-gold-dark)' },
   neutral: { bg: 'var(--ke-gray-100)', text: 'var(--ke-gray-600)' },
 }
 
@@ -38,10 +38,10 @@ export function Badge({ tone = 'neutral', dot = false, children }: { tone?: Badg
 type FeatureTone = 'green' | 'blue' | 'teal' | 'orange'
 
 const FEATURE_TONES: Record<FeatureTone, { bg: string; fg: string }> = {
-  green: { bg: 'var(--ke-green-50)', fg: 'var(--ke-green-600)' },
+  green: { bg: 'var(--color-primary-soft)', fg: 'var(--ke-green-600)' },
   blue: { bg: 'var(--ke-blue-50)', fg: 'var(--ke-blue-600)' },
   teal: { bg: 'var(--ke-teal-100)', fg: 'var(--ke-teal-700)' },
-  orange: { bg: 'var(--ke-sun-50)', fg: 'var(--ke-sun-500)' },
+  orange: { bg: 'var(--ke-sun-50)', fg: 'var(--ke-gold-dark)' },
 }
 
 export function FeatureIcon({ tone = 'green', size = 48, children }: { tone?: FeatureTone; size?: number; children: ReactNode }) {
@@ -68,6 +68,7 @@ export function FeatureIcon({ tone = 'green', size = 48, children }: { tone?: Fe
 interface ButtonProps {
   variant?: 'primary' | 'outline' | 'ghost'
   size?: 'sm' | 'lg'
+  type?: 'button' | 'submit'
   block?: boolean
   onClick?: () => void
   disabled?: boolean
@@ -79,6 +80,7 @@ interface ButtonProps {
 export function Button({
   variant = 'primary',
   size = 'lg',
+  type = 'button',
   block = false,
   onClick,
   disabled = false,
@@ -105,14 +107,14 @@ export function Button({
     border: 'none',
   }
   const variants: Record<string, CSSProperties> = {
-    primary: { background: 'var(--color-primary)', color: '#fff', boxShadow: isSm ? 'none' : 'var(--shadow-green)' },
-    outline: { background: '#fff', color: 'var(--color-text)', border: '1.5px solid var(--color-border)' },
+    primary: { background: 'var(--color-primary)', color: 'var(--color-primary-contrast)', boxShadow: isSm ? 'none' : 'var(--shadow-green)' },
+    outline: { background: 'var(--color-surface)', color: 'var(--color-text)', border: '1.5px solid var(--color-border)' },
     ghost: { background: 'transparent', color: 'var(--color-text)' },
   }
 
   return (
     <button
-      type="button"
+      type={type}
       onClick={onClick}
       disabled={disabled}
       style={{ ...base, ...variants[variant] }}
@@ -146,9 +148,8 @@ export const inputStyle: CSSProperties = {
   borderRadius: 12,
   fontFamily: 'var(--font-body)',
   fontSize: 14,
-  background: '#fff',
+  background: 'var(--color-surface)',
   color: 'var(--color-text)',
-  outline: 'none',
 }
 
 export function Radio({ name, label, checked, onChange }: { name: string; label: string; checked: boolean; onChange: () => void }) {
@@ -183,12 +184,12 @@ export function Checkbox({ label, checked, onChange }: { label: string; checked:
           height: 18,
           borderRadius: 6,
           border: `2px solid ${checked ? 'var(--color-primary)' : 'var(--color-border-strong)'}`,
-          background: checked ? 'var(--color-primary)' : '#fff',
+          background: checked ? 'var(--color-primary)' : 'var(--color-surface)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           flexShrink: 0,
-          color: '#fff',
+          color: 'var(--color-primary-contrast)',
           fontSize: 12,
         }}
       >

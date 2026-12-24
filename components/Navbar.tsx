@@ -2,17 +2,20 @@
 
 import Link from 'next/link'
 import Image from 'next/image'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { useSession } from 'next-auth/react'
-import { ChevronLeft, ShoppingBag } from 'lucide-react'
+import { ShoppingBag } from 'lucide-react'
 import { useCart } from '@/components/cart/CartContext'
 import ProfileNav from '@/components/ProfileNav'
+import NavMenu from '@/components/nav/EnergyMenu'
+import { TOOL_GROUPS, SOLUTION_GROUPS, LEARN_GROUPS } from '@/components/nav/energyNav'
+import MobileMenu from '@/components/nav/MobileMenu'
+import NavSearch from '@/components/nav/NavSearch'
 
 export default function Navbar() {
   const [scrolled, setScrolled] = useState(false)
   const pathname = usePathname()
-  const router = useRouter()
   const { count } = useCart()
   const { status } = useSession()
   const isHome = pathname === '/'
@@ -27,16 +30,18 @@ export default function Navbar() {
 
   return (
     <nav
+      // Over the home page's dark hero the bar is see-through, so it keeps the dark look (audit §23.3).
+      data-ke-mode={navSolid ? undefined : 'dark'}
       style={{
         position: 'fixed',
         top: 'var(--ke-ann-h, 0px)',
         left: 0,
         right: 0,
         zIndex: 50,
-        background: navSolid ? 'rgba(10,18,15,.82)' : 'transparent',
+        background: navSolid ? 'rgb(var(--ke-bg-rgb) / .95)' : 'transparent',
         backdropFilter: navSolid ? 'blur(16px)' : 'none',
         WebkitBackdropFilter: navSolid ? 'blur(16px)' : 'none',
-        borderBottom: navSolid ? '1px solid rgba(255,255,255,.08)' : '1px solid transparent',
+        borderBottom: navSolid ? '1px solid rgb(var(--ke-fg-rgb) / .08)' : '1px solid transparent',
         transition: 'background .3s ease, border-color .3s ease',
       }}
     >
@@ -49,108 +54,51 @@ export default function Navbar() {
           height: 64,
           display: 'flex',
           alignItems: 'center',
-          gap: 36,
+          gap: 28,
         }}
       >
-        {!isHome && (
-          <button
-            type="button"
-            onClick={() => router.back()}
-            aria-label="Go back"
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 999,
-              border: '1px solid rgba(255,255,255,.16)',
-              background: 'transparent',
-              color: '#fff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              cursor: 'pointer',
-              flex: 'none',
-              marginRight: -18,
-            }}
-          >
-            <ChevronLeft size={18} />
-          </button>
-        )}
-
-        <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <Image src="/images/logo-mark.png" alt="Kingston Energies" width={26} height={26} style={{ objectFit: 'contain' }} />
+        <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 'none' }}>
+          <Image src="/images/logo-sun.png" alt="" width={34} height={34} style={{ objectFit: 'contain' }} />
           <span
+            className="ke-nav-word"
             style={{
               fontFamily: 'var(--font-display)',
               fontWeight: 800,
               fontSize: 14,
               letterSpacing: '.22em',
-              color: '#fff',
+              color: 'var(--ke-ink-strong)',
+              whiteSpace: 'nowrap',
             }}
           >
-            KINGSTON ENERGIES
+            <span>KINGSTON</span> <span>ENERGIES</span>
           </span>
         </Link>
 
-        <div className="kad-hide-sm" style={{ display: 'flex', gap: 28, marginLeft: 12 }}>
-          <Link href="/shop" style={{ fontSize: 13.5, color: 'rgba(234,242,236,.72)' }}>
-            Shop
-          </Link>
-          <Link href="/services" style={{ fontSize: 13.5, color: 'rgba(234,242,236,.72)' }}>
-            Services
-          </Link>
-          <Link href="/about" style={{ fontSize: 13.5, color: 'rgba(234,242,236,.72)' }}>
-            About
-          </Link>
-          <Link href="/#ke-roadmap" style={{ fontSize: 13.5, color: 'rgba(234,242,236,.72)' }}>
-            Roadmap
-          </Link>
+        <div className="ke-nav-links">
+          <NavLink href="/shop" on={pathname.startsWith('/shop') || pathname.startsWith('/product')}>Shop</NavLink>
+          <NavMenu label="Energy Tools" groups={TOOL_GROUPS} />
+          <NavMenu label="Solutions" groups={SOLUTION_GROUPS} />
+          <NavMenu label="Learn" groups={LEARN_GROUPS} wide={false} />
+          <NavLink href="/about" on={pathname.startsWith('/about')}>About</NavLink>
+          <NavLink href="/my-energy" on={pathname.startsWith('/my-energy')}>My Energy</NavLink>
         </div>
 
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 22 }}>
-          <a
-            href="tel:+18763389958"
-            className="kad-hide-sm"
-            style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: 12,
-              letterSpacing: '.08em',
-              color: 'rgba(234,242,236,.6)',
-            }}
-          >
-            876-338-9958
-          </a>
-
-          <Link
-            href="/shop"
-            style={{
-              height: 36,
-              display: 'flex',
-              alignItems: 'center',
-              padding: '0 16px',
-              borderRadius: 999,
-              background: 'var(--color-primary)',
-              color: '#fff',
-              fontFamily: 'var(--font-display)',
-              fontWeight: 600,
-              fontSize: 12.5,
-            }}
-          >
-            Get yours
-          </Link>
-
+        <div className="ke-nav-actions" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
+          <NavSearch />
           <Link
             href="/cart"
-            aria-label="Open cart"
+            className="ke-nav-cart"
+            aria-label={`Cart, ${count} item${count === 1 ? '' : 's'}`}
             style={{
               position: 'relative',
               width: 40,
               height: 40,
               borderRadius: 999,
-              border: '1px solid rgba(255,255,255,.16)',
+              border: '1px solid rgb(var(--ke-fg-rgb) / .16)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#fff',
+              color: 'var(--ke-ink-strong)',
               flex: 'none',
             }}
           >
@@ -181,14 +129,19 @@ export default function Navbar() {
           </Link>
 
           {status !== 'authenticated' ? (
-            <Link href="/login" style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, color: '#fff' }}>
+            <Link href="/login" className="ke-nav-signin" style={{ padding: '12px 6px', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14, color: 'var(--ke-ink-strong)', whiteSpace: 'nowrap' }}>
               Sign in
             </Link>
           ) : (
             <ProfileNav />
           )}
+          <MobileMenu signedIn={status === 'authenticated'} />
         </div>
       </div>
     </nav>
   )
+}
+
+function NavLink({ href, on, children }: { href: string; on: boolean; children: React.ReactNode }) {
+  return <Link href={href} className={`ke-nav-link${on ? ' is-active' : ''}`} aria-current={on ? 'page' : undefined}>{children}</Link>
 }

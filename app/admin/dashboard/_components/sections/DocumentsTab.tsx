@@ -10,6 +10,8 @@ import TextInput from '../ui/TextInput'
 import { fmt } from '../mockData'
 import { EXPENSE_CATEGORIES } from '@/lib/finance'
 import { useExpenseCategories } from './useFinanceData'
+import ProgressButton from '@/components/motion/ProgressButton'
+import { postWithProgress } from '@/lib/net/upload'
 
 /**
  * Receipts and bills.
@@ -59,7 +61,7 @@ export default function DocumentsTab() {
         </div>
 
         {!data.storageConfigured && (
-          <div style={{ fontSize: 13, color: 'var(--ke-sun-600,#b45309)', marginBottom: 12, lineHeight: 1.55 }}>
+          <div style={{ fontSize: 13, color: 'var(--color-warning-strong)', marginBottom: 12, lineHeight: 1.55 }}>
             File storage is not configured, so documents cannot be kept yet. Add the Supabase storage keys and this
             starts working.
           </div>
@@ -165,7 +167,7 @@ interface DocumentsData {
 function UploadModal({ onClose, onDone }: { onClose: () => void; onDone: (id: string) => void }) {
   const [file, setFile] = useState<File | null>(null)
   const [kind, setKind] = useState('Receipt')
-  const [busy, setBusy] = useState(false)
+  const [progress, setProgress] = useState<number | null>(null)
   const [error, setError] = useState('')
 
   const KINDS: Record<string, string> = { Receipt: 'RECEIPT', 'Supplier bill': 'BILL', Statement: 'STATEMENT', Other: 'OTHER' }
@@ -173,15 +175,14 @@ function UploadModal({ onClose, onDone }: { onClose: () => void; onDone: (id: st
   const upload = async () => {
     if (!file) return setError('Choose a file first.')
     setError('')
-    setBusy(true)
+    setProgress(0)
     const body = new FormData()
     body.append('file', file)
     body.append('kind', KINDS[kind] ?? 'RECEIPT')
-    const res = await fetch('/api/admin/finance/documents', { method: 'POST', body })
-    setBusy(false)
-    const json = await res.json().catch(() => ({}))
-    if (!res.ok) return setError(json.error || 'Could not upload that document.')
-    onDone(json.id)
+    const res = await postWithProgress<{ id: string }>('/api/admin/finance/documents', body, setProgress).catch(() => null)
+    setProgress(null)
+    if (!res?.ok) return setError(res?.data.error || 'Could not upload that document.')
+    onDone(res.data.id)
   }
 
   return (
@@ -194,9 +195,9 @@ function UploadModal({ onClose, onDone }: { onClose: () => void; onDone: (id: st
           a short-lived link from this dashboard.
         </p>
         {error && <div style={{ color: 'var(--color-danger,#dc2626)', fontSize: 13 }}>{error}</div>}
-        <Button onClick={upload} disabled={busy || !file}>
-          {busy ? 'Uploading…' : 'Upload'}
-        </Button>
+        <ProgressButton progress={progress} workingText="Reading it…" busyLabel="Uploading document" onClick={upload} disabled={!file}>
+          Upload
+        </ProgressButton>
       </div>
     </Modal>
   )
@@ -286,7 +287,7 @@ function DocumentModal({ id, categories, onClose, onChanged }: { id: string; cat
             href={doc.fileUrl}
             target="_blank"
             rel="noreferrer"
-            style={{ fontSize: 13, color: 'var(--ke-green-700,#15803d)', display: 'inline-flex', alignItems: 'center', gap: 6 }}
+            style={{ fontSize: 13, color: 'var(--color-primary-strong)', display: 'inline-flex', alignItems: 'center', gap: 6 }}
           >
             Open {doc.filename} <ExternalLink size={13} />
           </a>

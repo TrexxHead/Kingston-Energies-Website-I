@@ -41,10 +41,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid signup details' }, { status: 400 })
   }
 
-  const { name, email, password } = parsed.data
+  const { name, password } = parsed.data
+  // Ann@x and ann@x are the same inbox, so they are the same account.
+  const email = parsed.data.email.toLowerCase()
   const username = parsed.data.username ? parsed.data.username.trim() : null
 
-  const existing = await prisma.user.findUnique({ where: { email } })
+  const existing = await prisma.user.findFirst({ where: { email: { equals: email, mode: 'insensitive' } } })
   if (existing) {
     return NextResponse.json({ error: 'An account with this email already exists' }, { status: 409 })
   }

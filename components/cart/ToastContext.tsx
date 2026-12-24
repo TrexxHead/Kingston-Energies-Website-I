@@ -1,6 +1,7 @@
 'use client'
 
 import { createContext, useCallback, useContext, useRef, useState } from 'react'
+import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { Check, Tag, X, Star } from 'lucide-react'
 
@@ -11,10 +12,12 @@ interface Toast {
   icon: ToastIcon
   title: string
   sub: string
+  action?: ToastAction
 }
+export interface ToastAction { label: string; href: string }
 
 interface ToastContextValue {
-  pushToast: (icon: ToastIcon, title: string, sub: string) => void
+  pushToast: (icon: ToastIcon, title: string, sub: string, action?: ToastAction) => void
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null)
@@ -25,20 +28,21 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([])
   const counter = useRef(0)
 
-  const pushToast = useCallback((icon: ToastIcon, title: string, sub: string) => {
+  const pushToast = useCallback((icon: ToastIcon, title: string, sub: string, action?: ToastAction) => {
     counter.current += 1
     const id = counter.current
-    setToasts((prev) => [...prev, { id, icon, title, sub }])
-    setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 3200)
+    setToasts((prev) => [...prev.slice(-1), { id, icon, title, sub, action }])
+    setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), action ? 6000 : 3200)
   }, [])
 
   return (
     <ToastContext.Provider value={{ pushToast }}>
       {children}
       <div
+        role="status"
         style={{
           position: 'fixed',
-          bottom: 20,
+          bottom: 'calc(var(--ke-bb-h, 0px) + 20px)',
           right: 20,
           zIndex: 100,
           display: 'flex',
@@ -85,6 +89,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--ke-dark-text-muted)', marginTop: 2 }}>{t.sub}</div>
               </div>
+              {t.action && (
+                <Link href={t.action.href} onClick={() => setToasts([])} style={{ pointerEvents: 'auto', marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', minHeight: 44, padding: '0 16px', borderRadius: 999, background: 'var(--color-primary)', color: 'var(--color-primary-contrast)', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14, whiteSpace: 'nowrap' }}>
+                  {t.action.label}
+                </Link>
+              )}
             </div>
           )
         })}

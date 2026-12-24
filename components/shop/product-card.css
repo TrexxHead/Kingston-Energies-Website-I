@@ -1,0 +1,17 @@
+.ke-pc{display:flex;flex-direction:column;height:100%;background:var(--color-surface);border:1px solid var(--color-border);border-radius:20px;overflow:hidden;transition:border-color .25s,translate .25s}
+.ke-pc-photo{position:relative;aspect-ratio:1;background:#eef3ee;cursor:pointer;overflow:hidden}
+.ke-pc-photo img{transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+@media (hover:hover){.ke-pc:hover{translate:0 -2px;border-color:var(--color-border-strong,var(--color-text-muted))}.ke-pc:hover .ke-pc-photo img{transform:scale(1.04)}}
+.ke-root .ke-pc-heart{position:absolute;top:8px;right:8px;width:44px;height:44px;border-radius:999px;border:0;background:rgb(255 255 255/.92);display:grid;place-items:center;cursor:pointer;color:#4c5a53}
+.ke-pc-out{position:absolute;top:12px;left:12px;padding:5px 11px;border-radius:999px;background:#0d1714;color:#fff;font-family:var(--font-display);font-weight:600;font-size:12.5px}
+.ke-pc-body{flex:1;display:flex;flex-direction:column;padding:16px}
+.ke-pc-name{font-family:var(--font-display);font-weight:700;font-size:17px;line-height:1.25;letter-spacing:-.01em;color:var(--color-text);text-decoration:none}
+.ke-pc-name:hover{text-decoration:underline}
+.ke-pc-spec{margin:6px 0 0;font-size:13.5px;line-height:1.45;color:var(--color-text-muted)}
+.ke-pc-price{margin-top:auto;padding-top:12px;font-family:var(--font-display);font-weight:800;font-size:21px;letter-spacing:-.01em}
+.ke-pc-price s{margin-left:8px;font-weight:500;font-size:14px;color:var(--color-text-muted)}
+.ke-pc-acts{display:flex;align-items:center;gap:8px;margin-top:12px}
+.ke-root .ke-pc-add{flex:1;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:var(--color-primary);color:var(--color-primary-contrast);font-family:var(--font-display);font-weight:700;font-size:14.5px;cursor:pointer}
+.ke-root .ke-pc-add:disabled{background:var(--color-border);color:var(--color-text);cursor:default}
+.ke-root .ke-pc-cmp{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:999px;border:1.5px solid var(--color-border);background:none;color:var(--color-text);cursor:pointer}
+@media (max-width:620px){.ke-pc{border-radius:16px}.ke-pc-body{padding:12px}.ke-pc-name{font-size:15.5px}.ke-pc-spec{font-size:13px}.ke-pc-price{font-size:18px}.ke-root .ke-pc-cmp{display:none}.ke-pc-photo{aspect-ratio:1/.92}}

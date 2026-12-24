@@ -4,7 +4,9 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Phone, BatteryCharging, ClipboardList, PowerOff, Power, MapPin } from 'lucide-react'
 import Topbar from '../../_components/Topbar'
-import { computeReserve, fetchDevices, type DeviceSignal } from '../_lib/reserve'
+import { computeReserve } from '../_lib/reserve'
+import { useHubDevices } from '../_lib/useHubDevices'
+import { LoadNotice } from '@/components/net/LoadNotice'
 import { loadChecked, CHECKLIST, loadCachedContent } from '../_lib/checklist'
 
 const OUTAGE_KEY = 'ke-storm-outage'
@@ -40,14 +42,12 @@ function formatDuration(ms: number): string {
 export default function CommandCentrePage() {
   const [outage, setOutage] = useState<OutageState>({ startedAt: null })
   const [now, setNow] = useState(() => Date.now())
-  const [devices, setDevices] = useState<DeviceSignal[]>([])
-  const [devicesLoaded, setDevicesLoaded] = useState(false)
+  const { devices, devicesLoaded, failure: devicesFailure, retry: retryDevices } = useHubDevices()
   const [checkedCount, setCheckedCount] = useState(0)
 
   useEffect(() => {
     setOutage(loadOutage())
     setCheckedCount(loadChecked().size)
-    fetchDevices().then(setDevices).finally(() => setDevicesLoaded(true))
   }, [])
 
   useEffect(() => {
@@ -77,11 +77,12 @@ export default function CommandCentrePage() {
       <Topbar title="Storm prep" subtitle="Command centre" />
       <div style={{ minHeight: '100vh', background: '#0a0f0d', color: 'var(--ke-dark-text)', padding: 24 }}>
         <div style={{ maxWidth: 640, margin: '0 auto' }}>
+          {devicesFailure && <div data-ke-mode="dark" style={{ marginBottom: 14 }}><LoadNotice status={devicesFailure === 'offline' ? 'offline' : 'failed'} failure={devicesFailure} what="your registered devices" then="Backup power isn’t counted here until they load." onRetry={retryDevices} testId="storm-devices-state" /></div>}
           <div style={{ textAlign: 'center', marginBottom: 20 }}>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.24em', textTransform: 'uppercase', color: 'rgba(234,242,236,.5)' }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.24em', textTransform: 'uppercase', color: 'rgb(var(--ke-text-rgb) / max(.5, var(--ke-text-min-a)))' }}>
               Storm command centre
             </div>
-            <p style={{ fontSize: 12.5, color: 'rgba(234,242,236,.55)', margin: '6px 0 0' }}>
+            <p style={{ fontSize: 12.5, color: 'rgb(var(--ke-text-rgb) / max(.55, var(--ke-text-min-a)))', margin: '6px 0 0' }}>
               Big buttons, dark screen — built for during the event, not before it.
             </p>
           </div>
@@ -107,27 +108,27 @@ export default function CommandCentrePage() {
           </button>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginBottom: 16 }}>
-            <div style={{ background: '#111a16', borderRadius: 16, padding: 18 }}>
+            <div style={{ background: 'var(--ke-dark-raised)', borderRadius: 16, padding: 18 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
                 <BatteryCharging size={14} color="var(--ke-green-400)" />
-                <span style={{ fontSize: 11, color: 'rgba(234,242,236,.6)' }}>Reserve</span>
+                <span style={{ fontSize: 11, color: 'rgb(var(--ke-text-rgb) / max(.6, var(--ke-text-min-a)))' }}>Reserve</span>
               </div>
               <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 22 }}>
                 {!devicesLoaded ? '—' : totalReserveWh >= 1000 ? `${(totalReserveWh / 1000).toFixed(1)} kWh` : `${Math.round(totalReserveWh)} Wh`}
               </div>
-              <Link href="/hub/storm-prep/energy-budget" style={{ fontSize: 11.5, color: 'var(--ke-green-400)' }}>Budget it →</Link>
+              <Link href="/hub/storm-prep/energy-budget" style={{ fontSize: 11.5, color: 'var(--ke-accent-text)' }}>Budget it →</Link>
             </div>
-            <div style={{ background: '#111a16', borderRadius: 16, padding: 18 }}>
+            <div style={{ background: 'var(--ke-dark-raised)', borderRadius: 16, padding: 18 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 6 }}>
                 <ClipboardList size={14} color="var(--ke-green-400)" />
-                <span style={{ fontSize: 11, color: 'rgba(234,242,236,.6)' }}>Checklist left</span>
+                <span style={{ fontSize: 11, color: 'rgb(var(--ke-text-rgb) / max(.6, var(--ke-text-min-a)))' }}>Checklist left</span>
               </div>
               <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 22 }}>{remainingChecklist}</div>
-              <Link href="/hub/storm-prep/checklist" style={{ fontSize: 11.5, color: 'var(--ke-green-400)' }}>Open →</Link>
+              <Link href="/hub/storm-prep/checklist" style={{ fontSize: 11.5, color: 'var(--ke-accent-text)' }}>Open →</Link>
             </div>
           </div>
 
-          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, letterSpacing: '.14em', textTransform: 'uppercase', color: 'rgba(234,242,236,.5)', margin: '4px 0 10px' }}>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, letterSpacing: '.14em', textTransform: 'uppercase', color: 'rgb(var(--ke-text-rgb) / max(.5, var(--ke-text-min-a)))', margin: '4px 0 10px' }}>
             Emergency numbers
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 16 }}>
@@ -141,14 +142,14 @@ export default function CommandCentrePage() {
                 }}
               >
                 <span style={{ fontSize: 15, fontWeight: 600 }}>{n.name}</span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 20, color: 'var(--ke-green-400)' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 20, color: '#93c93f' }}>
                   <Phone size={16} /> {n.phone}
                 </span>
               </a>
             ))}
             <Link
               href="/hub/storm-prep/directory"
-              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, textDecoration: 'none', color: 'rgba(234,242,236,.7)', padding: '10px 0', fontSize: 12.5 }}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, textDecoration: 'none', color: 'rgb(var(--ke-text-rgb) / .7)', padding: '10px 0', fontSize: 12.5 }}
             >
               <MapPin size={13} /> Full resource directory →
             </Link>

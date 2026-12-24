@@ -7,7 +7,7 @@ import { getShopProducts } from '@/lib/products'
 import BackInStockList from './BackInStockList'
 
 export const metadata = {
-  title: 'Back in stock: Kingston Energies',
+  title: 'Back in stock',
   description: 'Sold out for now — join the waitlist and we’ll email you the moment it’s back.',
 }
 
@@ -17,7 +17,7 @@ const overline = {
   fontFamily: 'var(--font-mono)',
   fontSize: 12,
   letterSpacing: '.3em',
-  color: 'var(--ke-green-400)',
+  color: 'var(--ke-accent-text)',
 } as const
 
 export default async function BackInStockPage() {
@@ -31,7 +31,6 @@ export default async function BackInStockPage() {
       <main style={{ paddingTop: 64 }}>
         <section style={{ maxWidth: 1240, margin: '0 auto', padding: '96px 32px 48px' }}>
           <Reveal>
-            <div style={overline}>BACK IN STOCK</div>
             <h1
               style={{
                 fontFamily: 'var(--font-display)',
@@ -39,14 +38,14 @@ export default async function BackInStockPage() {
                 fontSize: 'clamp(40px,7vw,72px)',
                 lineHeight: 1.02,
                 letterSpacing: '-.03em',
-                color: '#fff',
+                color: 'var(--ke-ink-strong)',
                 margin: '18px 0 0',
                 maxWidth: 780,
               }}
             >
               Sold out now, not for long.
             </h1>
-            <p style={{ fontSize: 18, lineHeight: 1.65, color: 'rgba(234,242,236,.72)', margin: '24px 0 0', maxWidth: 600 }}>
+            <p style={{ fontSize: 18, lineHeight: 1.65, color: 'rgb(var(--ke-text-rgb) / .72)', margin: '24px 0 0', maxWidth: 600 }}>
               Leave your email on any sold-out item below and we&apos;ll notify you the moment it&apos;s back — no spam,
               one message, right when it lands.
             </p>
@@ -65,10 +64,10 @@ export default async function BackInStockPage() {
                   textAlign: 'center',
                 }}
               >
-                <p style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 20, color: '#fff', margin: 0 }}>
+                <p style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 20, color: 'var(--ke-ink-strong)', margin: 0 }}>
                   Everything&apos;s in stock right now.
                 </p>
-                <p style={{ fontSize: 15, color: 'rgba(234,242,236,.6)', margin: '10px 0 0' }}>
+                <p style={{ fontSize: 15, color: 'rgb(var(--ke-text-rgb) / max(.6, var(--ke-text-min-a)))', margin: '10px 0 0' }}>
                   Good time to shop — check back here if that ever changes.
                 </p>
               </div>

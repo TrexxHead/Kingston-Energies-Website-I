@@ -1,5 +1,7 @@
 'use client'
 
+import { signInMessage } from '@/lib/auth/messages'
+import PasswordInput from '@/components/ui/PasswordInput'
 import { signIn, signOut, getSession, useSession } from 'next-auth/react'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -34,7 +36,7 @@ export default function AdminLogin() {
     })
 
     if (result?.error) {
-      setError('Invalid email or password')
+      setError(signInMessage(result.error, 'Invalid email or password'))
       setSubmitting(false)
       return
     }
@@ -80,8 +82,7 @@ export default function AdminLogin() {
 
             <div>
               <label className="block text-sm font-semibold mb-2">Password</label>
-              <input
-                type="password"
+              <PasswordInput
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required

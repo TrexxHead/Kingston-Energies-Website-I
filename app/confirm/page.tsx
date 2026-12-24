@@ -120,7 +120,7 @@ function ConfirmInner() {
   if (!orderNo && !detailFailed) {
     return (
       <CommerceShell>
-        <section style={{ maxWidth: 600, margin: '0 auto', padding: '120px 32px', textAlign: 'center' }}>
+        <section style={{ maxWidth: 600, margin: '0 auto', padding: '120px var(--ke-gutter)', textAlign: 'center' }}>
           <p style={{ fontSize: 15, color: 'var(--color-text-muted)' }}>Loading your order…</p>
         </section>
       </CommerceShell>
@@ -130,7 +130,7 @@ function ConfirmInner() {
   if (!orderNo) {
     return (
       <CommerceShell>
-        <section style={{ maxWidth: 480, margin: '0 auto', padding: '96px 32px', textAlign: 'center' }}>
+        <section style={{ maxWidth: 480, margin: '0 auto', padding: '96px var(--ke-gutter)', textAlign: 'center' }}>
           <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 28, margin: 0 }}>We couldn&apos;t find that order.</h1>
           <p style={{ fontSize: 15, color: 'var(--color-text-muted)', margin: '12px 0 0', lineHeight: 1.6 }}>
             If you just completed a purchase, check your email for the confirmation, or track it with your order number.
@@ -151,7 +151,7 @@ function ConfirmInner() {
 
   return (
     <CommerceShell>
-      <section style={{ maxWidth: 600, margin: '0 auto', padding: '72px 32px 96px', textAlign: 'center' }}>
+      <section style={{ maxWidth: 600, margin: '0 auto', padding: '72px var(--ke-gutter) 96px', textAlign: 'center' }}>
         <svg width="92" height="92" viewBox="0 0 92 92" style={{ display: 'block', margin: '0 auto' }}>
           <circle
             cx="46"
@@ -186,13 +186,13 @@ function ConfirmInner() {
           {deliveryLine}
         </p>
         {pointsEarned !== null && pointsEarned > 0 && (
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--ke-green-50)', borderRadius: 999, padding: '8px 16px', marginTop: 18, fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.18em', color: 'var(--ke-green-700)' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--color-primary-soft)', borderRadius: 999, padding: '8px 16px', marginTop: 18, fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.18em', color: 'var(--color-primary-strong)' }}>
             <Sparkles size={13} />
             +{pointsEarned}&nbsp;POINTS&nbsp;EARNED
           </div>
         )}
         {paidByCard && (
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--ke-green-50)', color: 'var(--ke-green-700)', borderRadius: 999, padding: '8px 16px', marginTop: 14, fontSize: 13, fontWeight: 600 }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: 'var(--color-primary-soft)', color: 'var(--color-primary-strong)', borderRadius: 999, padding: '8px 16px', marginTop: 14, fontSize: 13, fontWeight: 600 }}>
             <BadgeCheck size={15} /> Card payment received, thank you!
           </div>
         )}

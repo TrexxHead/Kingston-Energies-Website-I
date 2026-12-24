@@ -38,55 +38,46 @@ body {
   }
 }
 
-/* ---------------------------------------------------------------------------
-   Horizontal FAQ scroller (components/ui/habit-faq-scroller.tsx).
-
-   Tailwind 3 project — no "@import tailwindcss"/"tw-animate-css" needed, the
-   @tailwind directives above already cover that. Plain keyframes + utility
-   classes instead of a tailwind.config.js animation extension, since that's
-   simpler for a one-off marquee and keeps the config file untouched.
-   Neutralised automatically on prefers-reduced-motion by the sitewide
-   `.ke-root *` rule below.
-   --------------------------------------------------------------------------- */
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+/* Native dropdown lists are drawn by the browser in its own colours, but
+   inherit the <select>'s text colour — so a white-text select on one of the
+   dark tool pages opened as white-on-white. Give option lists the browser's
+   matching field colours: dark on dark controls (color-scheme: dark), light
+   elsewhere, always readable. */
+select option,
+select optgroup {
+  color: FieldText;
+  background-color: Field;
 }
 
-@keyframes scroll-horizontal {
-  0% {
-    transform: translateX(0);
-  }
-  100% {
-    transform: translateX(-50%);
-  }
+/* Scroll reveal (audit §23.5b): content starts hidden ONLY when scripts are
+   running (html.ke-js, set by the inline head script), and a failsafe shows
+   it after 3s even if the reveal script never runs. Reduced motion: never hidden. */
+html.ke-js .ke-rv-pending{opacity:0;transform:translateY(var(--ke-rv-y,30px))}
+/* Failsafe only until the page's scripts have started (ke-hydrated). */
+html.ke-js:not(.ke-hydrated) .ke-rv-pending{animation:ke-rv-failsafe 0s linear 3s forwards}
+@keyframes ke-rv-failsafe{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){html.ke-js .ke-rv-pending{opacity:1;transform:none;animation:none}}
+
+/* Audit §23.5a (WCAG 1.4.1): a link inside running text must not rely on colour alone. */
+main :is(p, li, dd, td, small, label) a:not([class]) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+}
+main :is(p, li, dd, td, small, label) a:not([class]):hover { text-decoration-thickness: 2px; }
+
+/* Keyboard focus is always visible (WCAG 2.4.7 / 2.4.11). */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--ke-blue-400, #29abe2);
+  outline-offset: 2px;
 }
 
-@keyframes scroll-horizontal-reverse {
-  0% {
-    transform: translateX(-50%);
-  }
-  100% {
-    transform: translateX(0);
-  }
-}
+/* Tailwind's reset strips every list. Plain lists in page copy get their marks
+   back; any component that styles its own list still wins. */
+main ul:where(:not([class], [role], [style])) { list-style: disc; padding-left: 1.3em; }
+main ol:where(:not([class], [role], [style])) { list-style: decimal; padding-left: 1.5em; }
 
-.animate-scroll-horizontal {
-  animation: scroll-horizontal var(--scroll-duration, 40s) linear infinite;
-}
-
-.animate-scroll-horizontal-reverse {
-  animation: scroll-horizontal-reverse var(--scroll-duration, 40s) linear infinite;
-}
-
-/* Fades the row's edges to transparent instead of a hard clip. */
-.scroller-mask {
-  mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
-  -webkit-mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+/* iPhones zoom the page in when a box with text under 16px is tapped. */
+@media (max-width:767px) and (pointer:coarse){
+  .ke-root input:not([type=checkbox],[type=radio],[type=range]),.ke-root select,.ke-root textarea{font-size:16px!important}
 }

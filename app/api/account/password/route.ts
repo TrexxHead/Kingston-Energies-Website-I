@@ -36,10 +36,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Account not found' }, { status: 404 })
   }
 
-  // Accounts created via Google have no password set.
+  // Accounts made with Google, Microsoft or an e-mailed code have no password.
   if (!user.password) {
     return NextResponse.json(
-      { error: 'This account signs in with Google, so it has no password to change.' },
+      { error: 'This account doesn’t use a password, so there’s nothing to change. To add one, sign out and choose “Forgot password?”.' },
       { status: 400 }
     )
   }

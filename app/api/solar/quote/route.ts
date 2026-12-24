@@ -55,7 +55,7 @@ export async function POST(request: Request) {
     e.survey?.sections.length ? `Measured sections: ${e.survey.sections.join('; ')}.` : null,
     e.survey ? `Estimate confidence: ${e.survey.confidence}. Rooftop equipment: ${e.survey.equipment.length ? e.survey.equipment.join(', ') : 'none listed'}.` : null,
     e.survey?.checks.length ? `To check on site: ${e.survey.checks.join('; ')}.` : null,
-    `Estimated system: ${e.modules} panels, ${e.kwp.toFixed(2)} kWp${e.annualKwhBase != null ? `, ~${Math.round(e.annualKwhBase).toLocaleString('en-JM')} kWh/yr (PVGIS)` : ''}.`,
+    `Estimated system: ${e.modules} panels, ${e.kwp.toFixed(2)} kWp${e.annualKwhBase != null ? `, ~${Math.round(e.annualKwhBase).toLocaleString('en-JM')} kWh/yr` : ''}.`,
     e.monthlyUsageKwh != null ? `Customer's usage: ${Math.round(e.monthlyUsageKwh)} kWh/month.` : 'Customer did not enter usage.',
     `Calculator version ${CALC_ENGINE_VERSION}. Estimate only — needs a site visit (shading, roof condition, structure).`,
     note ? `Customer note: ${note}` : null,

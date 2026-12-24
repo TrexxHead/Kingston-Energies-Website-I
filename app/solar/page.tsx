@@ -6,7 +6,7 @@ import SolarClient from './_components/SolarClient'
 
 export const metadata = {
   title: 'Rooftop solar estimator for Jamaica',
-  description: 'Tap your roof on the map to estimate panels, yearly solar output and savings on your JPS bill — free, using EU PVGIS solar data.',
+  description: 'Tap your roof on the map to estimate panels, yearly solar output and savings on your JPS bill — free, using satellite solar data.',
 }
 
 const breadcrumbs = buildBreadcrumbs([{ name: 'Home', path: '/' }, { name: 'Rooftop solar estimator' }])

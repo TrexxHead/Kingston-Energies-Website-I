@@ -147,9 +147,9 @@ export default function ProductionHealth() {
   const usedDays = readings.filter((r) => !excluded.includes(r.date)).length
   const healthWorkings = buildWorkings({
     method: [
-      'Expected each day = system size × the typical kWh per kWp for that month at your parish and angle (EU PVGIS) ÷ days in the month, less panel ageing.',
+      'Expected each day = system size × the typical kWh per kWp for that month at your parish and angle ÷ days in the month, less panel ageing.',
       sun ? 'Where NASA has published it, that day’s sunlight ÷ the usual for the month scales the day’s expected output, so a cloudy week isn’t read as a fault.' : '',
-      'Each 7, 30 and 90-day window gets an expected range from PVGIS’s year-to-year spread, wider for shorter windows because one week’s weather varies more than a season’s.',
+      `Each 7, 30 and 90-day window gets an expected range from ${typical.y && !typical.y.monthlySd ? 'an assumed 8% monthly spread (this source gives none)' : 'the source’s own year-to-year spread'}, wider for shorter windows because one week’s weather varies more than a season’s.`,
       'Days with almost no output are set aside as downtime (outage, inverter off, missing data), not counted as low output.',
       'Performance ratio = kWh made ÷ (kWp × sunlight on the panels); about 0.75–0.85 is normal.',
       zeroExport && batteryFull ? 'With zero export and a battery that is often full, the inverter holds the panels back — that is treated as curtailment, not a fault.' : '',
@@ -231,7 +231,7 @@ export default function ProductionHealth() {
         {sunFailed && <p role="status" style={{ ...muted, margin: '10px 0 0', fontSize: 13.5 }}>Day-by-day sunlight didn’t load, so days are compared with the long-term average, not their own weather.</p>}
         {typical.state === 'error' && (
           <div style={{ marginTop: 10 }}>
-            <LoadNotice status={typical.kind === 'offline' ? 'offline' : 'failed'} failure={typical.kind} message={typical.msg} what="typical sun data (PVGIS) for your parish" then="Your readings can’t be compared until it loads." onRetry={() => setTypicalAttempt((a) => a + 1)} testId="ph-typical-state" />
+            <LoadNotice status={typical.kind === 'offline' ? 'offline' : 'failed'} failure={typical.kind} message={typical.msg} what="typical sun data for your parish" then="Your readings can’t be compared until it loads." onRetry={() => setTypicalAttempt((a) => a + 1)} testId="ph-typical-state" />
           </div>
         )}
       </section>

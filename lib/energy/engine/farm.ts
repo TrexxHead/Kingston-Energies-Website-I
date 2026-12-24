@@ -192,7 +192,7 @@ export function solarPumpSize(i: PumpInput): CalcResult<PumpResult> {
   const hasRange = pvKwp.high - pvKwp.low > pvKwp.base * 0.01
 
   assumptions.push({ id: 'pump.worst_month', description: yLow != null ? 'Sized for the least sunny month of an average year; the upper figure covers that month in a duller-than-usual year (one standard deviation below average).' : 'Sized for the least sunny month of an average year.' })
-  assumptions.push({ id: 'pump.pvgis_losses', description: 'Solar yield includes PVGIS’s 14% system losses; a direct-drive pump controller’s losses may differ.' })
+  assumptions.push({ id: 'pump.pvgis_losses', description: 'Solar yield includes 14% system losses; a direct-drive pump controller’s losses may differ.' })
   warnings.push('An average-year figure isn’t a guarantee: a duller month, dirty panels or a falling water level can still leave you short — storage and some spare panel capacity help.')
   if (staticLift != null && friction == null) warnings.push('Pipe friction isn’t included — add it from your pipe supplier’s chart; long or narrow pipes can add several metres of head.')
   if (staticLift == null) warnings.push('Using the total head you entered — check it includes pipe friction and the dry-season water level.')

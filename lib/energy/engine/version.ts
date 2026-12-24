@@ -143,5 +143,10 @@
  *   days still use the typical. The expected range is unchanged (kept wide:
  *   satellite sunlight is itself uncertain). A low week whose weather is
  *   accounted for is no longer put down to weather.
+ * 1.24.0 (2026-12-24) — a second solar source: when PVGIS is down, panel
+ *   output comes from NASA POWER's 25-year average sunlight turned onto the
+ *   panel (engine/panelSun.ts). It gives no year-to-year spread, so the
+ *   stated ±10% (yearly) and 8% (monthly) ranges apply. PVGIS results are
+ *   unchanged and always preferred.
  */
-export const CALC_ENGINE_VERSION = '1.23.0'
+export const CALC_ENGINE_VERSION = '1.24.0'

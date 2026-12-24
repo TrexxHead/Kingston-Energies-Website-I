@@ -481,7 +481,7 @@ export default function SolarEstimator() {
         const by = new Map(keys.map((k, i) => [k, res[i]]))
         const data = combineYields(list.map((f) => ({ y: by.get(`${f.tilt}/${f.aspect}`)!.yield, weight: f.weight })))
         if (!data) throw new Error('Solar data unavailable.')
-        setYieldState({ status: 'ok', data, attribution: res[0].attribution })
+        setYieldState({ status: 'ok', data, attribution: [...new Set(res.map((r) => r.attribution))].join('; ') })
       })
       .catch((e) => {
         if (ctrl.signal.aborted) return
@@ -603,7 +603,7 @@ export default function SolarEstimator() {
           : 'Panels = roof area × usable share ÷ panel area, rounded down.',
         recommendation?.ok ? 'With your use entered, the system is sized so a year’s output roughly matches a year’s use — never more than fits on the roof.' : 'Without your use, this is what the roof can hold.',
         'System size (kWp) = panels × panel watts ÷ 1000.',
-        `Output = system size × what 1 kWp makes a year at this spot and angle (EU PVGIS), after ${loss}% losses${faces.length > 1 ? ', weighted by each section’s area' : ''}. The range is the year-to-year weather spread.`,
+        `Output = system size × what 1 kWp makes a year at this spot and angle, after ${loss}% losses${faces.length > 1 ? ', weighted by each section’s area' : ''}. ${yieldState.data?.annualSd != null ? 'The range is the year-to-year weather spread.' : 'The range is ±10%, because this source gives no year-to-year spread.'}`,
         savings?.ok ? 'Savings = the JPS bill without solar minus the bill with it, at the tariff’s top (marginal) rate. The low figure counts only what you use while the sun is up; the high one counts every solar kWh. Export credits are not counted.' : '',
         cost?.ok ? 'Price = system size × our approved installed price per kWp (low–high). Payback = price ÷ yearly saving, before loan interest.' : '',
       ],
@@ -633,7 +633,7 @@ export default function SolarEstimator() {
           place: { parish: roof.parish ? (PARISHES.find((p) => p.id === roof.parish)?.name ?? null) : null, lat: Math.round(roof.center.lat * 1e5) / 1e5, lng: Math.round(roof.center.lng * 1e5) / 1e5 },
           roof: { type: ROOF_LABEL[roofType], areaM2: Math.round(roof.areaM2), source: roof.source, ring: simplifyRing(outerRing(roof.geometry)) },
           system: { modules: system.modules, kwp: system.kwp, tiltDeg: faces[0].tilt, facing: mixedFaces ? 'several directions' : aspectText(faces[0].aspect), lossPct: loss },
-          production: production?.ok ? { low: production.value.annualKwh.low, base: production.value.annualKwh.base, high: production.value.annualKwh.high, monthly: production.value.monthlyKwh.map((m) => Math.round(m)), source: 'PVGIS (EU Joint Research Centre)' } : null,
+          production: production?.ok ? { low: production.value.annualKwh.low, base: production.value.annualKwh.base, high: production.value.annualKwh.high, monthly: production.value.monthlyKwh.map((m) => Math.round(m)), source: yieldState.attribution ?? 'not recorded' } : null,
           usage: usage.trim() ? { monthlyKwh: usageKwh, daytimePct: Math.round(dayFrac * 100), evKwh: addEv ? evMonthlyKwh : null } : null,
           savings: savings?.ok && tariffRecord ? { daytime: savings.value.annualDaytime, upper: savings.value.annualUpper, tariff: tariffRecord.name } : null,
           battery: battery?.ok && battery.value.batteryKwh > 0 ? { kwh: battery.value.batteryKwh, daytime: batterySavings?.ok ? batterySavings.value.annualDaytime : null, upper: batterySavings?.ok ? batterySavings.value.annualUpper : null } : null,
@@ -770,7 +770,7 @@ export default function SolarEstimator() {
           <ol style={{ ...muted, margin: 0, paddingLeft: 20, display: 'grid', gap: 4 }}>
             <li>Search your address or area, then zoom in.</li>
             <li>Tap your roof (or draw it if the outline is missing or wrong). The locate button finds you; “Measure” lets you type the roof’s length and width instead.</li>
-            <li>Tell us the roof type — we estimate panels, yearly output from PVGIS solar data, and what it could save on your JPS bill.</li>
+            <li>Tell us the roof type — we estimate panels, yearly output from satellite solar data, and what it could save on your JPS bill.</li>
           </ol>
         </section>
       )}

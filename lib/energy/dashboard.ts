@@ -155,7 +155,7 @@ export function buildDashboard(input: DashInput): { metrics: Metric[]; reconcile
   // 6 Solar.
   metrics.push(
     input.solar
-      ? { id: 'solar', label: 'Solar potential', value: `${input.solar.kwp.toFixed(1)} kWp`, detail: input.solar.annualKwh ? `≈${n(input.solar.annualKwh)} kWh a year` : `Estimate from ${input.solar.date}`, href: '/solar', how: [`Your saved rooftop estimate from ${input.solar.date}: roof area, PVGIS sunshine data for the location, stated panel and usable-area assumptions.`, 'A site visit confirms shading, structure and wiring.'] }
+      ? { id: 'solar', label: 'Solar potential', value: `${input.solar.kwp.toFixed(1)} kWp`, detail: input.solar.annualKwh ? `≈${n(input.solar.annualKwh)} kWh a year` : `Estimate from ${input.solar.date}`, href: '/solar', how: [`Your saved rooftop estimate from ${input.solar.date}: roof area, satellite sunshine data for the location, stated panel and usable-area assumptions.`, 'A site visit confirms shading, structure and wiring.'] }
       : { id: 'solar', label: 'Solar potential', value: null, needs: 'Needs a roof assessment', href: '/solar', how: ['Tap your roof on the map for an estimate in about a minute.'] },
   )
 

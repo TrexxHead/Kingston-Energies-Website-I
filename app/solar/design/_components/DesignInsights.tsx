@@ -88,7 +88,7 @@ export default function DesignInsights({
           </div>
         </div>
         {sunState === 'loading' && <p role="status" style={{ ...muted, fontSize: 13 }}>Fetching sun data…</p>}
-        {sunState === 'error' && <LoadNotice status={sunKind === 'offline' ? 'offline' : 'failed'} failure={sunKind} what="month-by-month sun data (PVGIS)" then="The month rows need it; the rest uses design sun hours." onRetry={() => setSunAttempt((a) => a + 1)} compact testId="di-sun-state" />}
+        {sunState === 'error' && <LoadNotice status={sunKind === 'offline' ? 'offline' : 'failed'} failure={sunKind} what="month-by-month sun data" then="The month rows need it; the rest uses design sun hours." onRetry={() => setSunAttempt((a) => a + 1)} compact testId="di-sun-state" />}
         <table className="ke-di-table" data-testid="design-scenarios">
           <thead><tr><th scope="col">Day</th><th scope="col">Panels make</th><th scope="col">You use</th><th scope="col">From the sun</th><th scope="col">From JPS</th><th scope="col">Left over</th></tr></thead>
           <tbody>
@@ -123,7 +123,7 @@ export default function DesignInsights({
 
         <h3 style={{ ...h2, fontSize: 17, marginTop: 18 }}>Month by month</h3>
         <p style={{ ...muted, margin: '2px 0 8px', fontSize: 13 }}>
-          {monthly ? `Panel output from PVGIS for ${PARISHES.find((p) => p.id === parish)?.name} (15° tilt, facing south) against your use.` : 'Choose your parish to see real monthly sun data — until then every month uses the design sun hours.'}
+          {monthly ? `Panel output for ${PARISHES.find((p) => p.id === parish)?.name} (15° tilt, facing south) against your use.` : 'Choose your parish to see real monthly sun data — until then every month uses the design sun hours.'}
         </p>
         <div className="ke-di-legend" aria-hidden><span><i className="g" /> Solar output</span><span><i className="u" /> Your use</span></div>
         <div className="ke-di-chart" role="img" aria-label="Monthly solar output compared with your use; a table follows." data-testid="monthly-chart">

@@ -245,8 +245,8 @@ export function systemHealth(i: HealthInput): CalcResult<HealthResult> {
     high: 'Higher than possible — check the figures',
   }
   const assumptions: Assumption[] = [
-    { id: 'health.typical', description: 'Expected output is PVGIS’s long-term typical for that month at this place, tilt and direction' + (weatherDays ? ', scaled by that day’s sunlight against the usual for the month where NASA has it.' : ' — not that day’s weather.'), value: 1 },
-    { id: 'health.range', description: `Expected range is ±${HEALTH.bandSpreads} × the year-to-year spread for those months${i.typical.monthlySd ? ' (PVGIS)' : ` (assumed ${HEALTH.fallbackMonthlySpread * 100}%)`}, widened for shorter windows.`, value: HEALTH.bandSpreads },
+    { id: 'health.typical', description: 'Expected output is the long-term typical for that month at this place, tilt and direction' + (weatherDays ? ', scaled by that day’s sunlight against the usual for the month where NASA has it.' : ' — not that day’s weather.'), value: 1 },
+    { id: 'health.range', description: `Expected range is ±${HEALTH.bandSpreads} × the year-to-year spread for those months${i.typical.monthlySd ? ' (from the solar data)' : ` (assumed ${HEALTH.fallbackMonthlySpread * 100}%)`}, widened for shorter windows.`, value: HEALTH.bandSpreads },
     { id: 'health.downtime', description: `Days under ${HEALTH.downtimeShare * 100}% of expected count as downtime.`, value: HEALTH.downtimeShare },
     { id: 'health.ageing', description: `Panels lose ${(HEALTH.degradationPerYear * 100).toFixed(1)}% a year.`, value: HEALTH.degradationPerYear },
   ]

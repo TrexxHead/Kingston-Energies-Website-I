@@ -72,7 +72,7 @@ export default function PumpCalc() {
     ...(lift.trim() ? [{ label: 'Lift', value: `${lift} m`, source: 'entered' as const }] : []),
     ...(friction.trim() ? [{ label: 'Pipe friction', value: `${friction} m`, source: 'entered' as const }] : []),
     ...(drop.trim() ? [{ label: 'Dry-season drop', value: `${drop} m`, source: 'entered' as const }] : []),
-    { label: 'Parish sunshine (EU PVGIS)', value: 'monthly kWh per kW of panels, 15° tilt facing south', source: 'reference' as const },
+    { label: 'Parish sunshine', value: 'monthly kWh per kW of panels, 15° tilt facing south', source: 'reference' as const },
     { label: 'Pump efficiency', value: eff.trim() ? `${eff}%` : '30% / 40% / 50% (typical small solar pumps)', source: eff.trim() ? ('entered' as const) : ('assumed' as const) },
     ...(ctrl.trim() ? [{ label: 'Controller efficiency', value: `${ctrl}%`, source: 'entered' as const }] : []),
     ...(hours.trim() ? [{ label: 'Pumping hours', value: `${hours} h a day`, source: 'entered' as const }] : []),
@@ -86,8 +86,8 @@ export default function PumpCalc() {
       'Total head = lift + pipe friction + dry-season drop (metres).',
       'Energy to lift the water each day = 1000 kg/m³ × 9.81 m/s² × cubic metres × head, converted to kWh.',
       'Electricity needed = that energy ÷ (pump efficiency × controller efficiency).',
-      'Panels = electricity a day ÷ what 1 kW of panels makes on an average day in the parish’s least sunny month (EU PVGIS).',
-      'Where PVGIS gives the year-to-year spread, the higher figure sizes for that month in a duller-than-usual year.',
+      'Panels = electricity a day ÷ what 1 kW of panels makes on an average day in the parish’s least sunny month.',
+      'Where the source gives the year-to-year spread, the higher figure sizes for that month in a duller-than-usual year.',
     ],
     inputs: sourced,
     sources: [solar && !('error' in solar) ? { name: `Solar data for ${parishName} (parish centre)`, publisher: solar.attribution } : null],
@@ -97,7 +97,7 @@ export default function PumpCalc() {
 
   const inputs = (
     <CalcInputs title="Solar water pump: how many panels?" id="pump-title">
-      <p style={{ ...muted, margin: 0 }}>For irrigation, livestock or a tank. Sized for the least sunny month of an average year in your parish, using EU PVGIS solar data — with the spread for a duller year where PVGIS gives it.</p>
+      <p style={{ ...muted, margin: 0 }}>For irrigation, livestock or a tank. Sized for the least sunny month of an average year in your parish, using satellite solar data — with the spread for a duller year where the source gives it.</p>
       <div className="ke-bt-fields">
         <div>
           <label htmlFor="pump-parish" style={label}>Parish</label>

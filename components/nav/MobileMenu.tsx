@@ -97,8 +97,9 @@ const CSS = `
 .ke-nav-link:hover,.ke-nav-link.is-active{color:var(--ke-ink-strong)}
 .ke-nav-link.is-active{box-shadow:inset 0 -2px var(--ke-green-500)}
 @media (max-width:1179px){.ke-nav-links{display:none}.ke-mm{display:block}}
-@media (max-width:767px){.ke-nav-inner{gap:12px!important;padding:0 16px!important}.ke-nav-cart,.ke-nav-signin{display:none!important}}
-@media (max-width:440px){.ke-nav-word{font-size:13px!important;letter-spacing:.12em!important}}
+@media (max-width:767px){.ke-nav-inner{position:relative;gap:12px!important;padding:0 16px!important}.ke-nav-cart,.ke-nav-signin{display:none!important}}
+/* Phones: the name stacks beside the sun, so search, profile and menu all have room. */
+@media (max-width:440px){.ke-nav-word{font-size:12.5px!important;line-height:1.25;letter-spacing:.16em!important}.ke-nav-word span{display:block}.ke-nav-actions{gap:8px!important}}
 @media (max-width:340px){.ke-nav-word{display:none}}
 .ke-mm__btn{display:grid;place-items:center;width:40px;height:40px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .16);background:transparent;color:var(--ke-ink-strong);cursor:pointer}
 .ke-mm__sheet{position:fixed;left:0;right:0;top:calc(var(--ke-ann-h, 0px) + 64px);bottom:0;z-index:60;overflow-y:auto;overscroll-behavior:contain;outline:none;padding:14px 20px calc(96px + env(safe-area-inset-bottom));background:rgb(var(--ke-bg-rgb));border-top:1px solid rgb(var(--ke-fg-rgb) / .08);animation:ke-mm-in .16s ease-out}

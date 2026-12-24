@@ -2,7 +2,10 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { rateLimit, clientIp } from '@/lib/rateLimit'
 import { pvgisUrl, parsePvgis, PVGIS_ATTRIBUTION } from '@/lib/solar/pvgis'
+import { nasaClimateUrl, parseNasaClimate, NASA_CLIMATE_ATTRIBUTION } from '@/lib/solar/nasaClimate'
 import { JAMAICA_BOUNDS } from '@/lib/map/parishes'
+
+const MONTH = 60 * 60 * 24 * 30
 
 const q = z.object({
   lat: z.coerce.number().min(JAMAICA_BOUNDS.south - 0.1).max(JAMAICA_BOUNDS.north + 0.1),
@@ -15,7 +18,8 @@ const q = z.object({
 /**
  * GET /api/solar/yield?lat&lng&tilt&aspect[&loss] — PVGIS specific yield
  * for 1 kWp. Rounded to ~1 km so nearby roofs share a cached answer.
- * If PVGIS can't be reached the caller gets 503 and must say so.
+ * If PVGIS is down, NASA POWER averages stand in and the attribution says so;
+ * if both are down the caller gets 503 and must say so.
  */
 export async function GET(request: Request) {
   const rl = await rateLimit(`solar-yield:${clientIp(request)}`, 30, 10 * 60_000)
@@ -25,13 +29,25 @@ export async function GET(request: Request) {
   const p = parsed.data
   const query = { lat: Math.round(p.lat * 100) / 100, lng: Math.round(p.lng * 100) / 100, tiltDeg: Math.round(p.tilt), aspectDeg: Math.round(p.aspect / 5) * 5, lossPct: Math.round(p.loss) }
   try {
-    const res = await fetch(pvgisUrl(query), { next: { revalidate: 60 * 60 * 24 * 30 }, signal: AbortSignal.timeout(15_000) })
-    if (!res.ok) throw new Error(`PVGIS ${res.status}`)
+    // redirect: 'manual' — when PVGIS is closed it redirects to a notice page. Following that would
+    // save the notice as if it were data for 30 days, long after the service is back.
+    const res = await fetch(pvgisUrl(query), { redirect: 'manual', next: { revalidate: MONTH }, signal: AbortSignal.timeout(9_000) })
+    if (res.status !== 200) throw new Error(`PVGIS ${res.status}`)
     const y = parsePvgis(await res.json(), query)
     if (!y) throw new Error('PVGIS response not understood')
     return NextResponse.json({ yield: y, attribution: PVGIS_ATTRIBUTION, query }, { headers: { 'Cache-Control': 'public, max-age=86400' } })
   } catch (e) {
-    console.warn('[solar] PVGIS unavailable:', (e as Error).message)
-    return NextResponse.json({ error: 'Solar data (PVGIS) is unavailable right now, so we can’t estimate output. Please try again later.' }, { status: 503 })
+    console.warn('[solar] PVGIS unavailable, trying NASA POWER:', (e as Error).message)
+  }
+  try {
+    const res = await fetch(nasaClimateUrl(query.lat, query.lng), { next: { revalidate: MONTH }, signal: AbortSignal.timeout(12_000) })
+    if (!res.ok) throw new Error(`NASA POWER ${res.status}`)
+    const y = parseNasaClimate(await res.json(), query)
+    if (!y) throw new Error('NASA POWER response not understood')
+    // Kept briefly, so PVGIS takes over again soon after it returns.
+    return NextResponse.json({ yield: y, attribution: NASA_CLIMATE_ATTRIBUTION, query }, { headers: { 'Cache-Control': 'public, max-age=3600' } })
+  } catch (e) {
+    console.warn('[solar] NASA POWER unavailable:', (e as Error).message)
+    return NextResponse.json({ error: 'Both of our solar data sources are unavailable right now, so we can’t estimate output. Please try again later.' }, { status: 503 })
   }
 }

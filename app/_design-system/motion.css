@@ -92,6 +92,13 @@
 .ke-ns-list [role=option][aria-selected=true]{background:rgb(var(--ke-fg-rgb)/.09)}
 .ke-ns-list small{display:block;font-size:12.5px;color:var(--ke-dark-text-muted)}
 .ke-ns-ic{position:relative;flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:10px;overflow:hidden;background:rgb(var(--ke-fg-rgb)/.08);color:var(--ke-accent-text)}
+@media (max-width:767px){
+/* Phones: the open box spans the header, gutter to gutter, over the logo and profile */
+.ke-ns[data-open]{position:static}
+.ke-ns[data-open] .ke-ns-box{left:16px;right:16px;top:10px;width:auto;height:44px;z-index:2;animation:ke-ns-in .34s cubic-bezier(.3,1,.35,1)}
+.ke-ns-list{left:16px;right:16px;top:62px;width:auto;z-index:2}
+}
+@keyframes ke-ns-in{from{clip-path:inset(0 0 0 calc(100% - 44px) round 999px)}to{clip-path:inset(0 round 999px)}}
 
 /* 9 · Velocity tilt slider */
 .ke-tilt{position:relative;display:block;padding-top:36px;--t:22px}

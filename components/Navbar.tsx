@@ -57,7 +57,7 @@ export default function Navbar() {
           gap: 28,
         }}
       >
-        <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 'none' }}>
           <Image src="/images/logo-sun.png" alt="" width={34} height={34} style={{ objectFit: 'contain' }} />
           <span
             className="ke-nav-word"
@@ -70,7 +70,7 @@ export default function Navbar() {
               whiteSpace: 'nowrap',
             }}
           >
-            KINGSTON ENERGIES
+            <span>KINGSTON</span> <span>ENERGIES</span>
           </span>
         </Link>
 
@@ -83,7 +83,7 @@ export default function Navbar() {
           <NavLink href="/my-energy" on={pathname.startsWith('/my-energy')}>My Energy</NavLink>
         </div>
 
-        <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div className="ke-nav-actions" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 12 }}>
           <NavSearch />
           <Link
             href="/cart"

@@ -153,7 +153,7 @@ export const CATALOG: Product[] = [
     name: 'USB-C to Lightning Cable',
     spec: '6FT · USB-C TO LIGHTNING · FAST CHARGE',
     price: 1500,
-    image: null,
+    image: '/images/lightning-cable.jpg',
     warranty: KE_WARRANTY,
   },
   {
@@ -171,7 +171,7 @@ export const CATALOG: Product[] = [
     name: 'USB-C Wall Adapter, Black',
     spec: 'USB-C POWER ADAPTER · WALL PLUG',
     price: 1500,
-    image: null,
+    image: '/images/adapter-black.jpg',
     warranty: KE_WARRANTY,
   },
   {

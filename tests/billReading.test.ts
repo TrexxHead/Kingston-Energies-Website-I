@@ -15,7 +15,7 @@ const base = (): BillReading => ({
   credits: f(2_000),
   amountDue: f(18_000),
   fuelRatePerKwh: f(null, 'low'),
-  notes: null,
+  notes: null, document: 'bill' as const, appRows: [],
 })
 
 describe('bill reading checks', () => {

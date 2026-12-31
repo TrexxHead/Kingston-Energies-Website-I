@@ -42,7 +42,7 @@ import type { SourcedInput } from '@/lib/energy/reliability'
 import { tariffFromPublic } from '@/lib/refdata/types'
 import { drivingEnergy } from '@/lib/energy/engine/ev'
 import { weeklyToYearly } from '@/lib/energy/engine/units'
-import { roofUtilisation, combineYields, ROOF_LAYOUT, type Equipment } from '@/lib/energy/engine/roofLayout'
+import { roofUtilisation, combineYields, choosePanels, toLocalMetres, likelyFacing, nearestAspect, buildingAspects, defaultSpot, toObstacle, ROOF_LAYOUT, type Equipment, type EquipmentKind, type PlacedItem, type Pt } from '@/lib/energy/engine/roofLayout'
 import { roofSuitability, roofConfidence, type RoofAnswers } from '@/lib/energy/engine/roofSurvey'
 import { MeasureRoof, RoofQuestions, SuitabilityList, ConfidenceBadge, UtilisationTable, FACINGS, newSection, type MeasuredSection } from './RoofDetails'
 import { analytics } from '@/lib/analytics'
@@ -50,6 +50,8 @@ import Glide from '@/components/motion/Glide'
 import { useBills, usualMonthlyKwh } from '@/lib/bills/useBills'
 import SolarPlay from './SolarPlay'
 import CompassDial from './CompassDial'
+import RoofView from './RoofView'
+import { panelArt, NO_ART } from './panelArt'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 interface Roof {
@@ -160,10 +162,15 @@ export default function SolarEstimator() {
   const [appendTo, setAppendTo] = useState<Roof | null>(null)
   const dragIdx = useRef<number | null>(null)
   const [sunShare, setSunShare] = useState<'half' | 'one' | 'unsure'>('unsure')
-  const [equipment, setEquipment] = useState<Equipment[]>([])
+  const [placed, setPlaced] = useState<PlacedItem[]>([])
   const [nothingOnRoof, setNothingOnRoof] = useState(false)
   const [answers, setAnswers] = useState<RoofAnswers>({})
   const [setbackM, setSetbackM] = useState('')
+  const equipment = useMemo<Equipment[]>(() => {
+    const by = new Map<EquipmentKind, Equipment>()
+    for (const p of placed) by.set(p.kind, { kind: p.kind, count: (by.get(p.kind)?.count ?? 0) + 1, ...(p.kind === 'other' ? { areaM2: p.areaM2 } : {}) })
+    return [...by.values()]
+  }, [placed])
 
   // ── Map ────────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -178,11 +185,16 @@ export default function SolarEstimator() {
         m.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right') // bottom-right sat under the attribution badge on phones (audit §23.5a, target size)
         m.on('load', () => {
           m.addSource('roof', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
-          m.addLayer({ id: 'roof-fill', type: 'fill', source: 'roof', paint: { 'fill-color': '#f7b500', 'fill-opacity': 0.45 } })
-          m.addLayer({ id: 'roof-line', type: 'line', source: 'roof', paint: { 'line-color': '#c07d00', 'line-width': 2.5 } })
+          m.addLayer({ id: 'roof-fill', type: 'fill', source: 'roof', paint: { 'fill-color': '#d9d5c9', 'fill-opacity': 0.95 } })
+          m.addLayer({ id: 'roof-line', type: 'line', source: 'roof', paint: { 'line-color': '#e0a100', 'line-width': 2.5 } })
           m.addSource('panels', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
-          m.addLayer({ id: 'panels-fill', type: 'fill', source: 'panels', paint: { 'fill-color': '#1f3a68', 'fill-opacity': 0.85 } })
-          m.addLayer({ id: 'panels-line', type: 'line', source: 'panels', paint: { 'line-color': '#9cc3ff', 'line-width': 0.8 } })
+          const only = (k: string) => ['==', ['get', 'k'], k] as any
+          m.addLayer({ id: 'panels-ridge', type: 'line', source: 'panels', filter: only('ridge'), paint: { 'line-color': '#8d877a', 'line-width': 2 } })
+          m.addLayer({ id: 'panels-shadow', type: 'fill', source: 'panels', filter: only('shadow'), paint: { 'fill-color': '#1c1a14', 'fill-opacity': 0.28, 'fill-antialias': false } })
+          m.addLayer({ id: 'panels-fill', type: 'fill', source: 'panels', filter: only('panel'), paint: { 'fill-color': '#14233f' } })
+          m.addLayer({ id: 'panels-cells', type: 'line', source: 'panels', filter: only('cell'), minzoom: 18.5, paint: { 'line-color': '#5f7596', 'line-width': 0.6 } })
+          m.addLayer({ id: 'panels-line', type: 'line', source: 'panels', filter: only('panel'), paint: { 'line-color': '#d5dade', 'line-width': 1 } })
+          m.addLayer({ id: 'panels-items', type: 'fill', source: 'panels', filter: only('item'), paint: { 'fill-color': '#2b2e31', 'fill-outline-color': '#6c7277' } })
           m.addSource('draft', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
           m.addLayer({ id: 'draft-line', type: 'line', source: 'draft', paint: { 'line-color': '#2f80ed', 'line-width': 2, 'line-dasharray': [2, 1] } })
           m.addLayer({ id: 'draft-pts', type: 'circle', source: 'draft', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 5, 'circle-color': '#fff', 'circle-stroke-color': '#2f80ed', 'circle-stroke-width': 2 } })
@@ -245,6 +257,12 @@ export default function SolarEstimator() {
     const m = map.current
     if (mapState !== 'ready' || !m) return
     m.getSource('roof')?.setData({ type: 'FeatureCollection', features: roof?.geometry ? [{ type: 'Feature', properties: {}, geometry: roof.geometry }] : [] })
+    if (!roof?.geometry) return
+    // Come in close enough to see the panels.
+    const pts = outerRings(roof.geometry).flat()
+    const box = [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))] as const
+    if (viewRef.current === 'map') m.fitBounds([[box[0], box[1]], [box[2], box[3]]], { padding: { top: 130, bottom: 150, left: 40, right: 40 }, maxZoom: 21, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 900 })
+    else if (sat.current && sat.current.zoom() < 20) sat.current.moveTo((box[1] + box[3]) / 2, (box[0] + box[2]) / 2, 20)
   }, [roof, mapState])
   useEffect(() => {
     const m = map.current
@@ -445,11 +463,11 @@ export default function SolarEstimator() {
     }
   }
 
-  const shownPanels = useRef<[number, number][][]>([])
+  const shownPanels = useRef(NO_ART)
   // Our roof and the outline being drawn, on top of the imagery.
   useEffect(() => {
     if (gState !== 'ready') return
-    sat.current?.drawShapes(roof?.geometry ? outerRing(roof.geometry) : null, draft, shownPanels.current)
+    sat.current?.drawShapes(outerRings(roof?.geometry ?? null), draft, shownPanels.current)
   }, [roof, draft, gState])
 
   const finishDraw = useCallback(() => {
@@ -475,15 +493,65 @@ export default function SolarEstimator() {
 
   // ── Solar resource (PVGIS) ─────────────────────────────────────────────
   const tilt = roofType === 'flat' ? SOLAR_DEFAULTS.flatTiltDeg : Math.min(60, Math.max(0, Number(pitch) || SOLAR_DEFAULTS.pitchedTiltDeg))
-  // Flat roofs are racked facing south; pitched roofs face where the roof faces.
+  // For the simple area method only: flat roofs racked south, pitched roofs where they face.
   const aspect = roofType === 'flat' ? 0 : facing
   const loss = Math.min(40, Math.max(0, Number(lossPct) || SOLAR_DEFAULTS.systemLossPct))
   // Measured sections can face different ways: one PVGIS query per direction, weighted by area.
   const measuredRows = useMemo(() => sections.map((x) => ({ l: Number(x.lengthM) || 0, w: Number(x.widthM) || 0, facing: x.facing, pitch: Math.min(60, Math.max(0, Number(x.pitch) || SOLAR_DEFAULTS.pitchedTiltDeg)) })), [sections])
+  // Every section's outline in metres, for guessing the slope and placing things on it.
+  const outlines = useMemo<Pt[][]>(
+    () => (!roof ? [] : roof.source === 'measured' ? measuredRows.map((r) => [[0, 0], [r.l, 0], [r.l, r.w], [0, r.w]] as Pt[]) : outerRings(roof.geometry).map((ring) => toLocalMetres(ring).pts)),
+    [roof, measuredRows],
+  )
+  const sectionAspect = (i: number) => (roof?.source === 'measured' ? (isSloped(roofType) ? measuredRows[i]?.facing ?? 0 : 0) : isSloped(roofType) ? nearestAspect(outlines[i], facing) : buildingAspects(outlines[i])[0])
+  // A new outline: guess which slope gets the sun from the building's shape, and clear what was on the last roof.
+  useEffect(() => {
+    setPlaced([])
+    if (roof && roof.source !== 'measured' && outlines[0]?.length >= 3) setFacing(likelyFacing(outlines[0]))
+  }, [outlines]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Match what the visitor says is up there; anything new starts at the back of the roof until they drag it. */
+  const changeEquipment = (list: Equipment[]) =>
+    setPlaced((now) => {
+      const next: PlacedItem[] = []
+      for (const e of list) {
+        const have = now.filter((p) => p.kind === e.kind).slice(0, e.count).map((p) => ({ ...p, areaM2: e.areaM2 }))
+        next.push(...have)
+        for (let n = have.length; n < e.count && outlines.length; n++) {
+          const blank: PlacedItem = { kind: e.kind, section: 0, x: 0, y: 0, areaM2: e.areaM2 }
+          const [x, y] = defaultSpot(outlines[0], sectionAspect(0), [...now.filter((p) => !list.some((l) => l.kind === p.kind) || p.kind !== e.kind), ...next].filter((p) => p.section === 0).map(toObstacle), toObstacle(blank))
+          next.push({ ...blank, x, y })
+        }
+      }
+      return next
+    })
+  const placedIndex = (section: number, index: number) => placed.map((p, i) => ({ p, i })).filter((q) => q.p.section === section)[index]?.i ?? -1
+
+  // ── The layout ─────────────────────────────────────────────────────────
+  // Whole panels set out on the roof (audit §11.3). The “usable %” override keeps the simple area method.
+  const utilisation = useMemo(
+    () =>
+      roof && !usablePct.trim()
+        ? roofUtilisation({
+            sections: roof.source === 'measured' ? measuredRows.map((r) => ({ lengthM: r.l, widthM: r.w, aspectDeg: r.facing, pitchDeg: r.pitch })) : outerRings(roof.geometry).map((ring, i) => ({ ring, pitchDeg: tilt, aspectDeg: isSloped(roofType) ? nearestAspect(outlines[i], facing) : undefined })),
+            roofType,
+            latDeg: roof.center.lat,
+            sunFacingShare: roof.source === 'measured' ? 1 : sunShare === 'one' ? 1 : undefined,
+            equipment: [],
+            placed,
+            setbackM: setbackM.trim() ? Number(setbackM) : undefined,
+            moduleWatts: Number(moduleW),
+            moduleAreaM2: Number(moduleM2),
+          })
+        : null,
+    [roof, usablePct, measuredRows, outlines, roofType, tilt, facing, sunShare, placed, setbackM, moduleW, moduleM2],
+  )
+  // The sun figures use the direction the panels really look, to the nearest 5°.
   const faces = useMemo(() => {
+    if (utilisation?.ok) return utilisation.value.plan.map((p) => ({ tilt: p.tiltDeg, aspect: Math.round(p.aspectDeg / 5) * 5 || 0, weight: Math.max(p.cells.length, 0.01) }))
     if (roof?.source !== 'measured' || roofType === 'flat') return [{ tilt, aspect, weight: 1 }]
     return measuredRows.map((r) => ({ tilt: r.pitch, aspect: r.facing, weight: r.l * r.w }))
-  }, [roof?.source, roofType, measuredRows, tilt, aspect])
+  }, [utilisation, roof?.source, roofType, measuredRows, tilt, aspect])
   const facesKey = JSON.stringify(faces)
   const mixedFaces = new Set(faces.map((f) => `${f.tilt}/${f.aspect}`)).size > 1
   useEffect(() => {
@@ -510,23 +578,6 @@ export default function SolarEstimator() {
   }, [roof, facesKey, loss, yieldAttempt])
 
   // ── Engine ─────────────────────────────────────────────────────────────
-  // Audit §11.3: whole panels laid out inside the outline, with a breakdown. The "usable %" override keeps the simple area method.
-  const utilisation = useMemo(
-    () =>
-      roof && !usablePct.trim()
-        ? roofUtilisation({
-            sections: roof.source === 'measured' ? measuredRows.map((r) => ({ lengthM: r.l, widthM: r.w })) : outerRings(roof.geometry).map((ring) => ({ ring })),
-            roofType,
-            latDeg: roof.center.lat,
-            sunFacingShare: roof.source === 'measured' ? 1 : sunShare === 'one' ? 1 : undefined,
-            equipment,
-            setbackM: setbackM.trim() ? Number(setbackM) : undefined,
-            moduleWatts: Number(moduleW),
-            moduleAreaM2: Number(moduleM2),
-          })
-        : null,
-    [roof, usablePct, measuredRows, roofType, sunShare, equipment, setbackM, moduleW, moduleM2],
-  )
   const sizing = useMemo(
     () =>
       utilisation ??
@@ -560,14 +611,17 @@ export default function SolarEstimator() {
     return { modules, kwp: modules === sizing.value.modules ? sizing.value.kwp : (modules * (Number(moduleW) || SOLAR_DEFAULTS.moduleWatts)) / 1000 }
   }, [sizing, panelPick, suggested, moduleW])
   useEffect(() => setPanelPick(null), [roof, roofType])
-  // Lay the chosen number of panels out on the map or the satellite picture.
+  // Lay the chosen number of panels out on the roof, the map and the satellite picture.
+  const chosen = useMemo(() => (utilisation?.ok ? choosePanels(utilisation.value.plan, system?.modules ?? 0) : []), [utilisation, system?.modules])
   useEffect(() => {
-    const rings = (utilisation?.ok ? utilisation.value.panelRings : []).slice(0, system?.modules ?? 0)
-    shownPanels.current = rings
+    const art = utilisation?.ok ? panelArt(utilisation.value.plan, chosen) : NO_ART
+    shownPanels.current = art
     const m = map.current
-    if (mapState === 'ready' && m) m.getSource('panels')?.setData({ type: 'FeatureCollection', features: rings.map((r) => ({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [r] } })) })
-    if (gStateRef.current === 'ready') sat.current?.drawShapes(roof?.geometry ? outerRing(roof.geometry) : null, draft, rings)
-  }, [utilisation, system?.modules, mapState, gState]) // eslint-disable-line react-hooks/exhaustive-deps
+    const poly = (k: string, rings: [number, number][][]) => rings.map((r) => ({ type: 'Feature', properties: { k }, geometry: { type: 'Polygon', coordinates: [r] } }))
+    const line = (k: string, rows: [number, number][][]) => rows.map((r) => ({ type: 'Feature', properties: { k }, geometry: { type: 'LineString', coordinates: r } }))
+    if (mapState === 'ready' && m) m.getSource('panels')?.setData({ type: 'FeatureCollection', features: [...line('ridge', art.ridges), ...poly('shadow', art.shadows), ...poly('panel', art.panels), ...line('cell', art.cells), ...poly('item', art.items)] })
+    if (gStateRef.current === 'ready') sat.current?.drawShapes(outerRings(roof?.geometry ?? null), draft, art)
+  }, [utilisation, chosen, mapState, gState]) // eslint-disable-line react-hooks/exhaustive-deps
   const production = useMemo(() => (system && yieldState.status === 'ok' && yieldState.data ? estimateProduction(system.kwp, yieldState.data) : null), [system?.kwp, yieldState]) // eslint-disable-line react-hooks/exhaustive-deps
   const tariff = tariffRecord ? tariffFromPublic(tariffRecord) : null
   const savings = useMemo(
@@ -624,7 +678,7 @@ export default function SolarEstimator() {
     return buildWorkings({
       method: [
         utilisation?.ok
-          ? 'Panels = whole panels laid out inside the roof outline, after edge setbacks and anything you marked on the roof.'
+          ? 'Panels = whole panels set out on the side of the roof that gets the sun, clear of the edges and of anything you placed up there.'
           : 'Panels = roof area × usable share ÷ panel area, rounded down.',
         panelPick != null ? 'You chose the number of panels.' : recommendation?.ok ? 'With your use entered, the system is sized so a year’s output roughly matches a year’s use — never more than fits on the roof.' : 'Without your use, this is what the roof can hold.',
         'System size (kWp) = panels × panel watts ÷ 1000.',
@@ -809,6 +863,23 @@ export default function SolarEstimator() {
       {roof && system?.modules === 0 && (
         <p role="status" style={{ ...card, margin: 0, color: 'var(--ke-dark-text)' }}>That outline is too small for a full-size panel. Redraw it, or tap a bigger part of the roof.</p>
       )}
+      {roof && utilisation?.ok && system && system.modules > 0 && (
+        <RoofView
+          plan={utilisation.value.plan}
+          chosen={chosen}
+          roofType={roofType}
+          latDeg={roof.center.lat}
+          onMove={(section, index, x, y) => {
+            const at = placedIndex(section, index)
+            setPlaced((now) => now.map((p, i) => (i === at ? { ...p, x, y } : p)))
+          }}
+          onAdd={(kind) => (setNothingOnRoof(false), changeEquipment(equipment.some((e) => e.kind === kind) ? equipment.map((e) => (e.kind === kind ? { ...e, count: e.count + 1 } : e)) : [...equipment, { kind, count: 1 }]))}
+          onRemove={(section, index) => {
+            const at = placedIndex(section, index)
+            setPlaced((now) => now.filter((_, i) => i !== at))
+          }}
+        />
+      )}
       {roof && system && system.modules > 0 && sizing?.ok && (
         <SolarPlay
           modules={system.modules}
@@ -882,7 +953,7 @@ export default function SolarEstimator() {
             <RoofNote type={roofType} condition={roofCondition} />
             {isSloped(roofType) && roof.source !== 'measured' && (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr))', gap: 14, alignItems: 'center' }}>
-                <CompassDial value={facing} onChange={setFacing} />
+                <CompassDial value={outlines[0] ? nearestAspect(outlines[0], facing) : facing} options={outlines[0] ? buildingAspects(outlines[0]) : undefined} onChange={setFacing} />
                 <div>
                   <label htmlFor="s-pitch" style={label}>Roof pitch (°)</label>
                   <input id="s-pitch" style={input} inputMode="numeric" value={pitch} onChange={(e) => setPitch(e.target.value.replace(/[^\d.]/g, ''))} />
@@ -895,7 +966,7 @@ export default function SolarEstimator() {
               onSunShare={setSunShare}
               measured={roof.source === 'measured'}
               equipment={equipment}
-              onEquipment={setEquipment}
+              onEquipment={changeEquipment}
               nothingOnRoof={nothingOnRoof}
               onNothing={setNothingOnRoof}
               answers={answers}
@@ -927,7 +998,7 @@ export default function SolarEstimator() {
                 </div>
               </div>
               <p style={{ ...muted, fontSize: 12.5, margin: '8px 0 0' }}>
-                By default we lay whole panels out inside your outline after the edge clearance and take out what’s on the roof (see the breakdown). Typing a usable roof % instead switches to a simple share of the area ({SOLAR_DEFAULTS.usableFractionFlat * 100}% flat, {SOLAR_DEFAULTS.usableFractionPitched * 100}% zinc or sloped is typical). Flat roofs are assumed racked at {SOLAR_DEFAULTS.flatTiltDeg}° facing south; on zinc and sloped roofs panels follow the roof.
+                By default we lay whole panels out inside your outline after the edge clearance and take out what’s on the roof (see the breakdown). Typing a usable roof % instead switches to a simple share of the area ({SOLAR_DEFAULTS.usableFractionFlat * 100}% flat, {SOLAR_DEFAULTS.usableFractionPitched * 100}% zinc or sloped is typical). Flat roofs are assumed racked at {SOLAR_DEFAULTS.flatTiltDeg}°, square to the building on the side nearest south; on zinc and sloped roofs panels follow the roof.
               </p>
             </details>
           </section>
@@ -1315,6 +1386,8 @@ const CSS = `
 
 .ke-solar-map.is-full{position:fixed;inset:0;z-index:1000;height:auto;border-radius:0;box-shadow:none}
 @media (min-width:601px){.ke-solar-map .maplibregl-ctrl-top-right{top:58px;right:4px}}
+@media (max-width:600px){.ke-solar-map .maplibregl-ctrl-bottom-right,.ke-solar-map .maplibregl-ctrl-bottom-left{bottom:112px}}
+@media (max-width:380px){.ke-solar-tools button{padding:0 6px!important;font-size:12px!important}}
 .ke-solar-views{position:absolute;top:14px;right:14px;z-index:5;display:flex;gap:8px;align-items:center}
 .ke-solar-seg{display:flex;padding:4px;border-radius:14px;background:rgb(255 255 255 / .9);box-shadow:0 8px 28px rgba(11,52,79,.28)}
 .ke-solar-seg button{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1f1f23;font-weight:600;font-size:13.5px;cursor:pointer}

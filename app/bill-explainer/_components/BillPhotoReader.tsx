@@ -58,6 +58,7 @@ export default function BillPhotoReader({ onRead }: { onRead: (r: BillReading, c
 
   async function read(payload: Blob, preview: BillPreview) {
     const j = await readBill(payload)
+    if (j.app) throw new Error('That’s the bill list from the JPS app. Choose “Several bills” above to add every month in it, or use the bill itself here.')
     onRead(j.reading, j.checks, preview)
     setState('idle')
   }

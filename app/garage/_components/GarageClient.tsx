@@ -111,7 +111,7 @@ export default function GarageClient({ tripPlanner = false }: { tripPlanner?: bo
 function Showcase({ v, onEdit, onRemove, onPrimary, onPaint, single, tripPlanner }: { tripPlanner: boolean; v: Vehicle; onEdit: () => void; onRemove: () => void; onPrimary: () => void; onPaint: (c: string) => void; single: boolean }) {
   const s = v.specs
   const ev = plugsIn(v.powertrain)
-  const lastBill = useBills().bills.filter((b) => b.kwh > 0 && b.currentCharges > 0).pop()
+  const lastBill = useBills().bills.filter((b) => b.kwh > 0 && b.currentCharges > 0 && b.source !== 'app').pop()
   return (
     <section className="ke-gar-show" aria-label={vehicleName(v)}>
       <div className="ke-gar-stage">

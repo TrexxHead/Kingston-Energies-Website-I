@@ -154,5 +154,14 @@
  *   bills ≥30% from the median daily use. A yearly total needs bills covering
  *   ≥335 days of the last year; hot/cool months are compared only with three
  *   bills in each. "Beat your best" is a scenario at the latest bill's price.
+ * 1.26.0 (2026-12-31) — roof layout follows the real building: a sloped roof
+ *   is split at a ridge and only the sunnier face takes panels, with their
+ *   length foreshortened by the pitch; flat-roof rows sit square to the
+ *   building on the side nearest south (no longer always due south), and
+ *   yields are asked for in that direction, to the nearest 5°. Tanks and other
+ *   items have a place on the roof: panels keep 0.5 m clear of them and
+ *   avoid spots they shade in 10% or more of nine checks (three days, three
+ *   hours each). Bills: months from the JPS app are marked, allow 14 days
+ *   either side when looking for gaps, and never replace a real bill.
  */
-export const CALC_ENGINE_VERSION = '1.25.0'
+export const CALC_ENGINE_VERSION = '1.26.0'

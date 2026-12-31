@@ -56,8 +56,8 @@ describe('roof utilisation breakdown', () => {
     expect(cl).toBeCloseTo(22.56 * 0.5, 6)
     expect(un).toBeCloseTo(73.44 * 0.5, 6)
     expect(usable).toBeCloseTo(total - eq - un - cl, 6)
-    // displaced = ceil(6.76 / 1.95) = 4
-    expect(r.value.modules).toBe(Math.floor(r.value.fitted * 0.5) - 4)
+    // Panels are already only on the sunny face; the loose tank takes ceil(6.76 / 1.95) = 4 off.
+    expect(r.value.modules).toBe(r.value.fitted - 4)
     expect(r.value.kwp).toBeCloseTo((r.value.modules * 430) / 1000, 6)
   })
   it('flat roofs use the whole plan and say how rows are spaced', () => {

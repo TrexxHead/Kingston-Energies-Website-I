@@ -15,12 +15,14 @@ CREATE TABLE IF NOT EXISTS "EnergyBill" (
     "arrears" DOUBLE PRECISION,
     "credits" DOUBLE PRECISION,
     "fuelRatePerKwh" DOUBLE PRECISION,
+    "source" TEXT NOT NULL DEFAULT 'bill',
     "filePath" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
     CONSTRAINT "EnergyBill_pkey" PRIMARY KEY ("id"),
     CONSTRAINT "EnergyBill_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
+ALTER TABLE "EnergyBill" ADD COLUMN IF NOT EXISTS "source" TEXT NOT NULL DEFAULT 'bill';
 CREATE UNIQUE INDEX IF NOT EXISTS "EnergyBill_userId_periodStart_periodEnd_key" ON "EnergyBill"("userId", "periodStart", "periodEnd");
 
 CREATE TABLE IF NOT EXISTS "BillObservation" (

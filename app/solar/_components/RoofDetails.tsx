@@ -125,7 +125,7 @@ export function MeasureRoof({
 }
 
 const ICON = { ok: CheckCircle2, check: AlertTriangle, concern: XCircle, unknown: HelpCircle } as const
-const TONE = { ok: 'var(--ke-green-400)', check: '#ffc857', concern: '#ff8a7a', unknown: 'var(--ke-dark-muted, #9aa)' } as const
+const TONE = { ok: 'var(--ke-accent-text)', check: 'var(--ke-amber-text)', concern: 'var(--ke-danger-text)', unknown: 'var(--ke-dark-text-muted)' } as const
 const WORD = { ok: 'OK', check: 'Check', concern: 'Concern', unknown: 'Unknown' } as const
 
 export function RoofQuestions({
@@ -196,7 +196,7 @@ export function RoofQuestions({
         <label style={{ ...muted, display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}>
           <input type="checkbox" checked={nothingOnRoof} onChange={(e) => (onNothing(e.target.checked), e.target.checked && onEquipment([]))} data-testid="roof-nothing" /> Nothing on the roof
         </label>
-        <small style={{ ...muted, fontSize: 12 }}>Typical sizes (e.g. a tank about 1.6 × 1.6 m) plus {ROOF_LAYOUT.equipmentClearanceM} m access around each are set aside.</small>
+        <small style={{ ...muted, fontSize: 12 }}>Typical sizes (e.g. a tank about 1.6 × 1.6 m) with {ROOF_LAYOUT.equipmentClearanceM} m kept clear around each. Drag them to their real spots on the roof picture above.</small>
       </fieldset>
       {ROOF_QUESTIONS.map((q) => (
         <fieldset key={q.id} style={{ border: 0, padding: 0, margin: '10px 0 0', display: 'grid', gap: 6 }} data-testid={`roof-q-${q.id}`}>
@@ -276,7 +276,7 @@ export function UtilisationTable({ u, assumptions, warnings, moduleAreaM2 }: { u
         </tbody>
       </table>
       <small style={{ ...muted, fontSize: 12 }}>
-        Laid out as whole {u.orientation === 'mixed' ? '' : `${u.orientation} `}panels: {u.fitted} fit inside the edge clearance{u.fitted !== u.modules ? `, then ${u.fitted - u.modules} come out for ${[u.steps[2].m2 > 0 ? 'faces away from the sun' : '', u.steps[1].m2 > 0 ? 'rooftop equipment' : ''].filter(Boolean).join(' and ')}` : ''}. The rest of the usable area is gaps between rows and corners too small for a panel
+        Laid out as whole {u.orientation === 'mixed' ? '' : `${u.orientation} `}panels: {u.fitted} fit inside the edge clearance{u.fitted !== u.modules ? `, then ${u.fitted - u.modules} come out for ${[u.steps[1].m2 > 0 ? 'rooftop equipment' : ''].filter(Boolean).join(' and ')}` : ''}. The rest of the usable area is gaps between rows and corners too small for a panel
         {u.modules > 0 ? ` (panels cover about ${fmt(u.modules * moduleAreaM2, 0)} m²)` : ''}.
       </small>
       <ul style={{ ...muted, fontSize: 12, margin: 0, paddingLeft: 18 }}>

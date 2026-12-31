@@ -169,6 +169,8 @@ model EnergyBill {
   arrears        Float?
   credits        Float?
   fuelRatePerKwh Float?
+  /// bill | app (read from the JPS app's list)
+  source         String   @default("bill")
   /// Private storage path of the photo or PDF, only if the customer chose to keep it.
   filePath       String?
   createdAt      DateTime @default(now())

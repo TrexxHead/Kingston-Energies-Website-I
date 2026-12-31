@@ -20,6 +20,8 @@ export const billFigures = z
     arrears: amount.nullish(),
     credits: amount.nullish(),
     fuelRatePerKwh: z.number().finite().min(0).max(1000).nullish(),
+    /** 'app' when it came from the JPS app's list: dates are when bills were made, and the amount isn't split up. */
+    source: z.enum(['bill', 'app']).nullish(),
   })
   .refine((b) => b.periodEnd > b.periodStart && (Date.parse(b.periodEnd) - Date.parse(b.periodStart)) / 86_400_000 <= 62, 'A bill covers up to 62 days.')
   .refine((b) => (b.fixedCharges ?? 0) <= b.currentCharges, 'The customer charge can’t be more than the current charges.')
@@ -40,6 +42,7 @@ export const toBillInput = (b: BillFigures): BillInput => ({
   fixedCharges: b.fixedCharges ?? undefined,
   arrears: b.arrears ?? undefined,
   credits: b.credits ?? undefined,
+  ...(b.source === 'app' ? { fromApp: true } : {}),
 })
 
 export const PEOPLE_BANDS = ['1', '2', '3-4', '5+'] as const

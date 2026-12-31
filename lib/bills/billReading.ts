@@ -32,11 +32,19 @@ export const billReadingSchema = z.object({
   /** Fuel & IPP charge per kWh printed on the bill, if shown. */
   fuelRatePerKwh: field(z.number()),
   notes: z.string().nullable(),
+  /** "bill" for a bill itself; "app_list" for a screenshot of the JPS app's Billing list. */
+  document: z.enum(['bill', 'app_list']),
+  /** Only for app_list: one entry per "Bill Generated" row, top to bottom. Empty for a bill. */
+  appRows: z.array(z.object({ day: z.number().nullable(), month: z.number().nullable(), year: z.number().nullable(), kwh: z.number().nullable(), amount: z.number().nullable() })),
 })
 export type BillReading = z.infer<typeof billReadingSchema>
-export type ReadField = keyof Omit<BillReading, 'isUtilityBill' | 'provider' | 'notes'>
+export type ReadField = keyof Omit<BillReading, 'isUtilityBill' | 'provider' | 'notes' | 'document' | 'appRows'>
 
-export const BILL_READING_PROMPT = `You are reading a Jamaica Public Service (JPS) electricity bill (a photo or a PDF) so a customer can understand it.
+export const BILL_READING_PROMPT = `You are reading a Jamaica Public Service (JPS) electricity bill (a photo or a PDF), or a screenshot of the bill list in the JPS app, so a customer can understand it.
+
+First decide document. "app_list" is a phone screenshot of a list with rows such as "Bill Generated", "… KWH Consumed" and "Payment". Anything else is "bill".
+For "app_list": set isUtilityBill true, fill appRows with one entry for every "Bill Generated" row from top to bottom, skip every payment row, and set every other field's value to null. The app cuts text off with "…". If any digit of an amount or kWh is cut off, set it to null. If the year is cut off (for example "20…"), set year to null; never complete it. month is 1 to 12. Rows only partly on screen: null for what you can't see.
+For "bill": appRows is an empty list.
 
 Fill every field from what is printed. Rules:
 - Only report what you can actually read. If a field isn't on the bill or you can't read it, set value to null and confidence to "low". Never estimate, calculate or guess a value that isn't printed — except dates, which you convert to YYYY-MM-DD.

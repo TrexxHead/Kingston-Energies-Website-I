@@ -16,6 +16,7 @@ const figures = (b: EnergyBill): BillFigures => ({
   arrears: b.arrears,
   credits: b.credits,
   fuelRatePerKwh: b.fuelRatePerKwh,
+  source: b.source === 'app' ? 'app' : 'bill',
 })
 
 export async function listBills(userId: string): Promise<SavedBill[]> {
@@ -26,7 +27,7 @@ export async function listBills(userId: string): Promise<SavedBill[]> {
 export async function saveBills(userId: string, bills: BillFigures[]): Promise<SavedBill[]> {
   await prisma.$transaction(
     bills.map((b) => {
-      const data = { ...b, fixedCharges: b.fixedCharges ?? null, arrears: b.arrears ?? null, credits: b.credits ?? null, fuelRatePerKwh: b.fuelRatePerKwh ?? null }
+      const data = { ...b, fixedCharges: b.fixedCharges ?? null, arrears: b.arrears ?? null, credits: b.credits ?? null, fuelRatePerKwh: b.fuelRatePerKwh ?? null, source: b.source ?? 'bill' }
       return prisma.energyBill.upsert({ where: { userId_periodStart_periodEnd: { userId, periodStart: b.periodStart, periodEnd: b.periodEnd } }, create: { userId, ...data }, update: data })
     }),
   )

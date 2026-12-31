@@ -13,6 +13,8 @@ import { compareBills, summariseBill, type BillComparison, type BillInput, type 
 export const BILL_HISTORY_POLICY = {
   /** Two periods may differ by this many days and still count as back-to-back. */
   gapToleranceDays: 3,
+  /** The same, where a month came from the JPS app: a bill is made some days after the meter is read. */
+  appToleranceDays: 14,
   /** Bills covering at least this many of the last 365 days count as "a year". */
   yearMinDays: 335,
   /** A bill this far from the median daily use is pointed out. */
@@ -45,6 +47,8 @@ export interface BillHistoryAnalysis {
   overlaps: { a: string; b: string }[]
   duplicatesDropped: number
   estimatedReadings: number
+  /** Months that came from the JPS app rather than a bill. */
+  fromApp: number
   unusual: { row: HistoryRow; pct: number }[]
   medianKwhPerDay: number
   /** Latest bill against the one before it. */
@@ -97,8 +101,9 @@ export function analyseBills(input: BillInput[]): CalcResult<BillHistoryAnalysis
   const overlaps: BillHistoryAnalysis['overlaps'] = []
   for (let i = 1; i < rows.length; i++) {
     const d = daysBetween(rows[i - 1].bill.periodEnd, rows[i].bill.periodStart)
-    if (d > BILL_HISTORY_POLICY.gapToleranceDays) gaps.push({ from: rows[i - 1].bill.periodEnd, to: rows[i].bill.periodStart, days: d })
-    else if (d < -BILL_HISTORY_POLICY.gapToleranceDays) overlaps.push({ a: rows[i - 1].month, b: rows[i].month })
+    const near = rows[i - 1].bill.fromApp || rows[i].bill.fromApp ? BILL_HISTORY_POLICY.appToleranceDays : BILL_HISTORY_POLICY.gapToleranceDays
+    if (d > near) gaps.push({ from: rows[i - 1].bill.periodEnd, to: rows[i].bill.periodStart, days: d })
+    else if (d < -near) overlaps.push({ a: rows[i - 1].month, b: rows[i].month })
   }
 
   const totalKwh = rows.reduce((a, r) => a + r.kwh, 0)
@@ -143,6 +148,8 @@ export function analyseBills(input: BillInput[]): CalcResult<BillHistoryAnalysis
   const warnings: string[] = []
   const estimatedReadings = rows.filter((r) => r.bill.readingType === 'estimated').length
   if (estimatedReadings) warnings.push(`${estimatedReadings} of these bills used an estimated reading, so use may be shown in the wrong month.`)
+  const fromApp = rows.filter((r) => r.bill.fromApp).length
+  if (fromApp) warnings.push(`${fromApp === rows.length ? 'These months' : `${fromApp} of these months`} came from the JPS app. Dates are when each bill was made, and amounts may include an old balance or credit.`)
   if (gaps.length) warnings.push('Some months are missing; totals cover only the bills given.')
   if (overlaps.length) warnings.push('Some bills overlap in dates — check them, because the shared days are counted twice.')
 
@@ -163,6 +170,7 @@ export function analyseBills(input: BillInput[]): CalcResult<BillHistoryAnalysis
       overlaps,
       duplicatesDropped,
       estimatedReadings,
+      fromApp,
       unusual:
         rows.length >= BILL_HISTORY_POLICY.unusualMinBills && med > 0
           ? rows.map((row) => ({ row, pct: (row.kwhPerDay / med - 1) * 100 })).filter((u) => Math.abs(u.pct) >= BILL_HISTORY_POLICY.unusualShare * 100)

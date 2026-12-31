@@ -25,7 +25,7 @@ export default function BillTools() {
         </button>
         <button type="button" aria-pressed={view === 'all'} onClick={() => pick('all')} data-testid="bills-all">
           <Files size={20} aria-hidden />
-          <span><strong>Several bills</strong><small>Add them together, see the pattern</small></span>
+          <span><strong>Several bills</strong><small>Photos, PDFs or JPS app screenshots</small></span>
         </button>
       </div>
       {/* Both stay mounted once opened, so switching never loses what was typed. */}

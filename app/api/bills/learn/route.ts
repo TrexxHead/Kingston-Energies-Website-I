@@ -22,7 +22,7 @@ export async function POST(request: Request) {
   const parsed = body.safeParse(await request.json().catch(() => null))
   if (!parsed.success) return NextResponse.json({ error: 'Those figures couldn’t be used.' }, { status: 400 })
   try {
-    return NextResponse.json({ learned: await learnFromBills(parsed.data.bills, parsed.data.context, parsed.data.outcomes) })
+    return NextResponse.json({ learned: await learnFromBills(parsed.data.bills.filter((b) => b.source !== 'app'), parsed.data.context, parsed.data.outcomes) })
   } catch (e) {
     logServerError(e, { path: '/api/bills/learn' })
     return NextResponse.json({ learned: 0 }, { status: 503 })

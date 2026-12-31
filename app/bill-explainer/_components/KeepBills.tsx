@@ -85,7 +85,7 @@ function Row({ b, where, file, onRemove }: { b: BillFigures; where: string; file
   const m = monthName(new Date((Date.parse(b.periodStart) + Date.parse(b.periodEnd)) / 2).toISOString())
   return (
     <li>
-      <span><strong>{m}</strong><small>{fmt(b.kwh, 0)} kWh · J${fmt(b.currentCharges, 0)} · {where}</small></span>
+      <span><strong>{m}</strong><small>{fmt(b.kwh, 0)} kWh · J${fmt(b.currentCharges, 0)} · {b.source === 'app' ? 'JPS app · ' : ''}{where}</small></span>
       {file && <a href={file} target="_blank" rel="noopener" aria-label={`Open the bill for ${m}`}><FileText size={17} /></a>}
       <button type="button" onClick={onRemove} aria-label={`Delete the bill for ${m}`}><Trash2 size={16} /></button>
     </li>

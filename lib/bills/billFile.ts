@@ -1,3 +1,4 @@
+import type { AppBill } from './appList'
 import type { BillReading } from './billReading'
 
 /** Preparing bill files in the browser: photos are shrunk (long side 1800 px, JPEG); PDFs go as they are. */
@@ -34,11 +35,12 @@ export function jpeg(c: HTMLCanvasElement): Promise<Blob> {
 }
 
 /** Send one prepared file to be read. Throws with a sentence the customer can act on. */
-export async function readBill(file: Blob, signal?: AbortSignal): Promise<{ reading: BillReading; checks: string[] }> {
+export async function readBill(file: Blob, signal?: AbortSignal): Promise<{ reading: BillReading; app?: undefined; checks: string[] } | { app: AppBill[]; checks: string[] }> {
   const data = await toBase64(file)
   if (data.length > MAX_BASE64) throw new Error('That file is too large — under 3 MB, please.')
   const res = await fetch('/api/bills/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mediaType: file.type, data }), signal })
   const j = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(j.error ?? 'The bill couldn’t be read.')
+  if (Array.isArray(j.app)) return { app: j.app, checks: j.checks ?? [] }
   return { reading: j.reading, checks: j.checks ?? [] }
 }

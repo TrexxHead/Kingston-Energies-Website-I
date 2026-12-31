@@ -22,8 +22,8 @@ Ask one easy thing, show the answer straight away, let people drag it, and keep 
 | Garage | Empty page, then a form of about 15 fields | Tap your car from 16 pictures. Six or so fields, the rest under "More about this car". A battery slider shows km left, days of driving and time to fill |
 | Hybrid owners | No running-cost figures at all | Petrol a month and cost per km |
 | EV costs | Blank number boxes | Sliders with one-tap starting points, and "How far does J$5,000 take you?" |
-| Solar roof estimator | Answer below three columns of detail | Result directly under the map. Drag the number of panels and they appear on the roof (drawn on satellite view too). A compass replaces the direction menu |
-| Bill explainer | One bill at a time | Up to 36 at once, any period, with a month-by-month chart, what changed and why, and Jordyn's explanation |
+| Solar roof estimator | Answer below three columns of detail | Result directly under the map. Drag the number of panels and they appear on the roof (drawn on satellite view too). A compass replaces the direction menu, showing only the ways the building faces. A 3D roof shows real panel sizes, shadows by hour and season, and tanks you can drag |
+| Bill explainer | One bill at a time | Up to 36 at once, or a screenshot of the JPS app's list, any period, with a month-by-month chart, what changed and why, and Jordyn's explanation |
 | All of them | Use typed again each time | Kept bills fill in usual use in the solar, design, EV, My Energy and net-billing tools |
 
 Faults fixed on the way: desktop map zoom buttons were hidden under the full-screen button; a map hint covered the drawing buttons on phones; someone could draw a "roof" the size of a district; solar health check scrolled sideways on phones; device names were cut off in Storm Ready; step numbers were missing on net billing and solar health; map tabs wrapped onto two lines.

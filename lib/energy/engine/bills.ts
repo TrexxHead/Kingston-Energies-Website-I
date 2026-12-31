@@ -32,6 +32,8 @@ export interface BillInput {
   fixedCharges?: number
   arrears?: number
   credits?: number
+  /** From the JPS app's list: the dates are when bills were made, so they can sit days away from the meter-reading dates. */
+  fromApp?: boolean
 }
 
 export interface BillComparison {

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSession } from 'next-auth/react'
+import { preferBills } from './appList'
 import type { BillFigures, SavedBill } from './savedBill'
 
 /**
@@ -113,8 +114,8 @@ export function useBills() {
 }
 
 /** Average monthly kWh (30.4 days) over the latest year of bills, and how many bills it used. */
-export function usualMonthlyKwh(bills: Pick<BillFigures, 'periodStart' | 'periodEnd' | 'kwh'>[]): { kwh: number; bills: number } | null {
-  const use = [...bills].filter((b) => b.kwh > 0).sort((a, b) => a.periodEnd.localeCompare(b.periodEnd)).slice(-12)
+export function usualMonthlyKwh(bills: Pick<BillFigures, 'periodStart' | 'periodEnd' | 'kwh' | 'source'>[]): { kwh: number; bills: number } | null {
+  const use = preferBills(bills).filter((b) => b.kwh > 0).sort((a, b) => a.periodEnd.localeCompare(b.periodEnd)).slice(-12)
   const days = use.reduce((a, b) => a + billDays(b), 0)
   return use.length ? { kwh: Math.round((use.reduce((a, b) => a + b.kwh, 0) / days) * (365.25 / 12)), bills: use.length } : null
 }

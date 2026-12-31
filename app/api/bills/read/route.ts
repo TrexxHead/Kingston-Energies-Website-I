@@ -5,11 +5,12 @@ import { z } from 'zod'
 import { rateLimit, clientIp } from '@/lib/rateLimit'
 import { logServerError } from '@/lib/clientLog'
 import { currentReadingHint } from '@/lib/bills/learning.server'
+import { appBills } from '@/lib/bills/appList'
 import { BILL_READING_PROMPT, billReadingSchema, checkReading } from '@/lib/bills/billReading'
 
 /**
  * POST /api/bills/read — read a JPS bill from a photo (JPEG/PNG/WebP) or a
- * PDF with Claude, returning each field with a confidence and the text it
+ * PDF with Claude (or the months in a screenshot of the JPS app), returning each field with a confidence and the text it
  * read. The file is sent to Anthropic to be read and is not stored or logged
  * here. Rate-limited per visitor, with a daily cap to bound cost.
  */
@@ -57,6 +58,12 @@ export async function POST(request: Request) {
     if (response.stop_reason === 'max_tokens' || !response.parsed_output) return NextResponse.json({ error: 'The bill couldn’t be read clearly. Try a sharper, well-lit photo of the whole page.' }, { status: 422 })
     const reading = response.parsed_output
     if (!reading.isUtilityBill) return NextResponse.json({ error: 'That doesn’t look like an electricity bill.' }, { status: 422 })
+    if (reading.document === 'app_list') {
+      // Jamaica is five hours behind UTC all year.
+      const app = appBills(reading.appRows, new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 10))
+      if (!app.bills.length) return NextResponse.json({ error: 'No bills could be read from that screenshot. Try one where the dates and kWh are fully on screen.' }, { status: 422 })
+      return NextResponse.json({ app: app.bills, checks: app.checks }, { headers: { 'Cache-Control': 'no-store' } })
+    }
     const { reading: checked, checks } = checkReading(reading)
     return NextResponse.json({ reading: checked, checks }, { headers: { 'Cache-Control': 'no-store' } })
   } catch (err) {

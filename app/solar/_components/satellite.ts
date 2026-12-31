@@ -12,6 +12,8 @@ import { cleanKey } from '@/lib/map/embed'
  */
 
 export type Provider = 'apple' | 'google'
+import type { PanelArt } from './panelArt'
+
 type LngLat = [number, number]
 
 export interface SatelliteView {
@@ -21,7 +23,7 @@ export interface SatelliteView {
   zoom(): number
   moveTo(lat: number, lng: number, zoom: number): void
   setGestures(greedy: boolean): void
-  drawShapes(roof: LngLat[] | null, draft: LngLat[], panels?: LngLat[][]): void
+  drawShapes(roofs: LngLat[][], draft: LngLat[], art?: PanelArt): void
   destroy(): void
 }
 
@@ -150,11 +152,21 @@ async function createApple(o: SatelliteOptions): Promise<SatelliteView> {
       map.isZoomEnabled = true
       o.el.style.touchAction = greedy ? 'none' : 'pan-y'
     },
-    drawShapes(roof, draft, panels = []) {
+    drawShapes(roofs, draft, art) {
       if (shapes.length) map.removeOverlays(shapes)
       shapes = []
-      if (roof) shapes.push(new mk.PolygonOverlay([roof.map(coord)], { enabled: false, style: style({ strokeColor: '#ffc83d', lineWidth: 2.5, fillColor: '#ffc83d', fillOpacity: 0.28 }) }))
-      for (const p of panels) shapes.push(new mk.PolygonOverlay([p.map(coord)], { enabled: false, style: style({ strokeColor: '#9cc3ff', lineWidth: 0.8, fillColor: '#1f3a68', fillOpacity: 0.9 }) }))
+      const area = (p: LngLat[], st: Record<string, unknown>) => shapes.push(new mk.PolygonOverlay([p.map(coord)], { enabled: false, style: style(st) }))
+      const line = (p: LngLat[], st: Record<string, unknown>) => shapes.push(new mk.PolylineOverlay(p.map(coord), { enabled: false, style: style(st) }))
+      const laid = !!art?.panels.length
+      // Once panels are on, the picture of the roof stays clear and only its edge is marked.
+      for (const r of roofs) area(r, { strokeColor: '#ffc83d', lineWidth: laid ? 1.5 : 2.5, fillColor: '#ffc83d', fillOpacity: laid ? 0.04 : 0.28 })
+      if (art) {
+        for (const p of art.shadows) area(p, { strokeOpacity: 0, lineWidth: 0, fillColor: '#000000', fillOpacity: 0.4 })
+        for (const p of art.panels) area(p, { strokeColor: '#cfd5da', lineWidth: 1, fillColor: '#101d36', fillOpacity: 0.97 })
+        for (const p of art.cells) line(p, { strokeColor: '#7d93b5', strokeOpacity: 0.55, lineWidth: 0.5 })
+        for (const p of art.ridges) line(p, { strokeColor: '#ffffff', strokeOpacity: 0.7, lineWidth: 1, lineDash: [4, 3] })
+        for (const p of art.items) area(p, { strokeColor: '#ffffff', strokeOpacity: 0.8, lineWidth: 1, fillColor: '#1d1f21', fillOpacity: 0.55 })
+      }
       if (draft.length > 1) shapes.push(new mk.PolylineOverlay((draft.length > 2 ? [...draft, draft[0]] : draft).map(coord), { enabled: false, style: style({ strokeColor: '#4da3ff', lineWidth: 2 }) }))
       for (const p of draft) shapes.push(new mk.CircleOverlay(coord(p), 0.45, { enabled: false, style: style({ strokeColor: '#2f80ed', lineWidth: 2, fillColor: '#ffffff', fillOpacity: 1 }) }))
       if (shapes.length) map.addOverlays(shapes)
@@ -190,7 +202,7 @@ async function createGoogle(o: SatelliteOptions): Promise<SatelliteView> {
   clampToImagery(g, gm)
   gm.addListener('idle', () => clampToImagery(g, gm))
   gm.addListener('click', (e: any) => o.onTap(e.latLng.lng(), e.latLng.lat(), gm.getZoom()))
-  const sh: { roof: any; draft: any; dots: any[]; panels: any[] } = { roof: null, draft: null, dots: [], panels: [] }
+  const sh: { draft: any; dots: any[]; panels: any[] } = { draft: null, dots: [], panels: [] }
   const ll = ([lng, lat]: LngLat) => ({ lat, lng })
   return {
     provider: 'google',
@@ -201,13 +213,26 @@ async function createGoogle(o: SatelliteOptions): Promise<SatelliteView> {
     zoom: () => gm.getZoom() ?? o.zoom,
     moveTo: (lat, lng, zoom) => gm.moveCamera({ center: { lat, lng }, zoom }),
     setGestures: (greedy) => gm.setOptions({ gestureHandling: greedy ? 'greedy' : 'cooperative' }),
-    drawShapes(roof, draft, panels = []) {
+    drawShapes(roofs, draft, art) {
       sh.panels.forEach((d) => d.setMap(null))
-      sh.panels = panels.map((p) => new g.maps.Polygon({ map: gm, paths: p.map(ll), strokeColor: '#9cc3ff', strokeWeight: 0.8, fillColor: '#1f3a68', fillOpacity: 0.9, clickable: false, zIndex: 2 }))
-      sh.roof?.setMap(null)
+      const laid = !!art?.panels.length
+      const area = (p: LngLat[], st: Record<string, unknown>) => new g.maps.Polygon({ map: gm, paths: p.map(ll), clickable: false, ...st })
+      const line = (p: LngLat[], st: Record<string, unknown>) => new g.maps.Polyline({ map: gm, path: p.map(ll), clickable: false, ...st })
+      sh.panels = [
+        // Once panels are on, the picture of the roof stays clear and only its edge is marked.
+        ...roofs.map((r) => area(r, { strokeColor: '#ffc83d', strokeWeight: laid ? 1.5 : 2.5, fillColor: '#ffc83d', fillOpacity: laid ? 0.04 : 0.28, zIndex: 1 })),
+        ...(art
+          ? [
+              ...art.shadows.map((p) => area(p, { strokeWeight: 0, fillColor: '#000', fillOpacity: 0.4, zIndex: 2 })),
+              ...art.panels.map((p) => area(p, { strokeColor: '#cfd5da', strokeWeight: 1, fillColor: '#101d36', fillOpacity: 0.97, zIndex: 3 })),
+              ...art.cells.map((p) => line(p, { strokeColor: '#7d93b5', strokeOpacity: 0.55, strokeWeight: 0.5, zIndex: 4 })),
+              ...art.ridges.map((p) => line(p, { strokeColor: '#fff', strokeOpacity: 0.7, strokeWeight: 1, zIndex: 2 })),
+              ...art.items.map((p) => area(p, { strokeColor: '#fff', strokeOpacity: 0.8, strokeWeight: 1, fillColor: '#1d1f21', fillOpacity: 0.55, zIndex: 5 })),
+            ]
+          : []),
+      ]
       sh.draft?.setMap(null)
       sh.dots.forEach((d) => d.setMap(null))
-      sh.roof = roof ? new g.maps.Polygon({ map: gm, paths: roof.map(ll), strokeColor: '#ffc83d', strokeWeight: 2.5, fillColor: '#ffc83d', fillOpacity: 0.28, clickable: false }) : null
       sh.draft = draft.length > 1 ? new g.maps.Polyline({ map: gm, path: (draft.length > 2 ? [...draft, draft[0]] : draft).map(ll), strokeColor: '#4da3ff', strokeWeight: 2, clickable: false }) : null
       sh.dots = draft.map((p) => new g.maps.Marker({ map: gm, position: ll(p), clickable: false, icon: { path: g.maps.SymbolPath.CIRCLE, scale: 5, fillColor: '#fff', fillOpacity: 1, strokeColor: '#2f80ed', strokeWeight: 2 } }))
     },

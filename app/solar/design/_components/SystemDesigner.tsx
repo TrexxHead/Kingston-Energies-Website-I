@@ -23,6 +23,7 @@ import SystemVisual from './SystemVisual'
 import QuoteRequest from './QuoteRequest'
 import DesignInsights from './DesignInsights'
 import type { DesignSnapshot } from '@/lib/solarProjects'
+import { loadSavedEstimates, type SolarSnapshot } from '@/lib/solar/report'
 import { DAYS_PER_MONTH } from '@/lib/energy/engine/units'
 import Glide from '@/components/motion/Glide'
 import TiltRange from '@/components/motion/TiltRange'
@@ -74,6 +75,15 @@ export default function SystemDesigner() {
   const [showWorking, setShowWorking] = useState(false)
   const [saved, setSaved] = useState(false)
   const [quoteOpen, setQuoteOpen] = useState(false)
+
+  // A saved roof estimate is the ceiling on what will physically fit.
+  const [roof, setRoof] = useState<SolarSnapshot | null>(null)
+  useEffect(() => {
+    const est = loadSavedEstimates()[0]
+    if (!est) return
+    setRoof(est)
+    if (est.usage?.monthlyKwh) setBillKwh((x) => x || String(Math.round(est.usage!.monthlyKwh)))
+  }, [])
 
   // Prefill from kept bills (this device or the account), unless something has been typed.
   const { bills } = useBills()
@@ -251,6 +261,17 @@ export default function SystemDesigner() {
                 <Moon size={15} aria-hidden />
                 <span>
                   When JPS goes out at dusk, a full battery keeps {backup === 'essentials' ? 'your essentials' : 'your evening use'} on for about <strong>{fmt(Math.min(backupHours, 72), 0)}{backupHours > 72 ? '+' : ''} hours</strong>.
+                </span>
+              </p>
+            )}
+            {roof && (
+              <p className="ke-sd-out" data-testid="sd-roof">
+                <Sun size={15} aria-hidden />
+                <span>
+                  {d.array.kwp <= roof.system.kwp + 0.05
+                    ? <>This fits the roof you saved, which has room for about <strong>{fmt(roof.system.kwp, 1)} kW</strong>.</>
+                    : <><strong>Bigger than your saved roof plan.</strong> That plan holds about {fmt(roof.system.kwp, 1)} kW; this design needs {fmt(d.array.kwp, 1)} kW.</>}{' '}
+                  <Link href="/solar">See the roof</Link>
                 </span>
               </p>
             )}

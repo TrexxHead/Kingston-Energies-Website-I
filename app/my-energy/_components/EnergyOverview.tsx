@@ -1,55 +1,34 @@
 'use client'
 
-import { useBills } from '@/lib/bills/useBills'
-import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Car, Receipt, Sun, CloudLightning, ArrowRight, PlugZap } from 'lucide-react'
-import { muted, h2, fmt } from './ui'
+import { Car, ArrowRight, PlugZap } from 'lucide-react'
+import { h2, fmt } from './ui'
 import type { EnergyProfile } from '@/lib/energy/profileSchema'
 import { POWERTRAIN_LABEL, plugsIn, primaryVehicle, vehicleName } from '@/lib/vehicles/vehicle'
-import { loadSavedEstimates, type SolarSnapshot } from '@/lib/solar/report'
-import { loadChecked } from '@/app/hub/storm-prep/_lib/checklist'
 
 import VehicleIllustration from '@/components/garage/VehicleIllustration'
 
 /**
- * “Your energy at a glance”: one card per part of the profile — car, home,
- * bills, solar, storm readiness — and the next useful step. Everything is
- * read from what the visitor has already entered on this site.
+ * Your car, and the one step it still needs. Bills, home, solar and storm
+ * readiness live in the overview above it.
  */
 export default function EnergyOverview({ profile }: { profile: EnergyProfile }) {
-  const { bills } = useBills()
-  const [solar, setSolar] = useState<SolarSnapshot[]>([])
-  const [stormTicks, setStormTicks] = useState(0)
-  useEffect(() => {
-    setSolar(loadSavedEstimates())
-    try {
-      setStormTicks(loadChecked().size)
-    } catch {
-      /* storage unavailable */
-    }
-  }, [])
-
   const car = primaryVehicle(profile.vehicles)
-  const est = solar[0]
 
   const next: { href: string; text: string; Icon: typeof Car }[] = []
   if (!car) next.push({ href: '/garage', text: 'Add your EV or hybrid to My Garage', Icon: Car })
-  if (!bills.length) next.push({ href: '/bill-explainer', text: 'Read your latest JPS bill from a photo', Icon: Receipt })
-  if (!est) next.push({ href: '/solar', text: 'Tap your roof for a solar estimate', Icon: Sun })
   if (car && plugsIn(car.powertrain) && car.homeCharging !== 'level2') next.push({ href: '/home-charging', text: 'See if you need a home charger', Icon: PlugZap })
-  if (stormTicks === 0) next.push({ href: '/storm-ready', text: 'Start the storm checklist', Icon: CloudLightning })
 
   return (
     <section className="ke-ov" aria-labelledby="ov-title">
       <style>{CSS}</style>
-      <h2 id="ov-title" style={{ ...h2, fontSize: 18 }}>Your car and next steps</h2>
+      <h2 id="ov-title" style={{ ...h2, fontSize: 18 }}>Your car</h2>
       <div className="ke-ov-grid">
         <Tile href="/garage" Icon={Car} title="My Garage" testId="ov-car">
           {car ? (
             <>
               <div className="ke-ov-car">
-                <VehicleIllustration bodyStyle={car.bodyStyle} colour={car.colour} powertrain={car.powertrain} make={car.make} model={car.model} year={car.year} height={150} />
+                <VehicleIllustration bodyStyle={car.bodyStyle} colour={car.colour} powertrain={car.powertrain} make={car.make} model={car.model} year={car.year} look={car.look} height={150} />
               </div>
               <strong>{vehicleName(car)}</strong>
               <span>
@@ -64,7 +43,6 @@ export default function EnergyOverview({ profile }: { profile: EnergyProfile }) 
       </div>
       {next.length > 0 && (
         <div className="ke-ov-next">
-          <span style={{ ...muted, fontSize: 13 }}>Next steps</span>
           <ul>
             {next.slice(0, 3).map((n) => (
               <li key={n.href}>

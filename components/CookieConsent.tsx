@@ -9,8 +9,7 @@ import { CONSENT_KEY as KEY, dispatchConsentChange, getStoredConsent, OPEN_COOKI
 /**
  * A small cookie button in the bottom-left corner; tapping it opens the choice.
  *   not chosen yet — the button, with a dot and a label that folds away
- *   essential only — the plain button stays, so the choice can be changed
- *   accepted       — nothing. "Cookie choices" in the footer opens it again.
+ *   chosen         — nothing, so it never sits on a field. "Cookie choices" in the footer opens it again.
  * Analytics stays off until "Accept" is pressed (lib/consent.ts), so leaving the
  * button alone is the same as saying no. The choice is kept in localStorage and
  * for a year in a cookie. Not shown in the account and admin areas, where the
@@ -61,11 +60,10 @@ export default function CookieConsent() {
     dispatchConsentChange(next)
     setConsent(next)
     setOpen(false)
-    if (next === 'denied') icon.current?.focus()
   }
 
   if (consent === null || /^\/(hub|admin)(\/|$)/.test(pathname)) return null
-  const showIcon = consent !== 'granted'
+  const showIcon = consent === 'unknown'
   if (!showIcon && !open) return null
 
   return (

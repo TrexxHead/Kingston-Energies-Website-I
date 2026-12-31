@@ -78,7 +78,7 @@ function stockText(p: ShopProduct): string {
   return 'In stock'
 }
 
-function needsAc(a: Answers): boolean {
+export function needsAc(a: Answers): boolean {
   if (a.needAc === 'yes') return true
   // An outage with only phones and tablets to keep going needs no wall outlet.
   if ((a.goal === 'outage' || a.goal === 'offgrid') && !a.devices.length) return a.needAc !== 'no'

@@ -1,14 +1,12 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import VehicleSide2D from './VehicleSide2D'
 import CarPhoto from './CarPhoto'
-import { designFor } from '@/lib/vehicles/designs'
-import { photoFor } from '@/lib/vehicles/carPhotos'
-import type { BodyStyle, Powertrain } from '@/lib/vehicles/vehicle'
+import { photoMatch } from '@/lib/vehicles/carPhotos'
+import { BODY_LABEL, type BodyStyle, type Powertrain } from '@/lib/vehicles/vehicle'
 
 /**
- * Which picture the garage shows. The 2D side view is the default; the 3D
+ * Which picture the garage shows. Studio pictures are the default; the 3D
  * model (VehicleModel3D + carBuilder) is kept and can be switched back on here.
  */
 export const VEHICLE_VIEW: '2d' | '3d' = '2d'
@@ -22,18 +20,13 @@ export interface VehicleIllustrationProps {
   make?: string
   model?: string
   year?: number
+  look?: string
   height?: number
 }
 
 export default function VehicleIllustration(props: VehicleIllustrationProps) {
   if (VEHICLE_VIEW === '3d') return <VehicleModel3D {...props} />
-  // A rendered picture for the most common models in Jamaica; the drawn side view for the rest.
-  const photo = photoFor(designFor(props.make, props.model, props.year)?.id)
-  if (photo) return <CarPhoto photo={photo} colour={props.colour} height={props.height} label={`Picture of a ${props.make} ${props.model}`} />
-  return (
-    // Sized by its width (a side view is wide and short), up to the slot's height.
-    <div style={{ minHeight: Math.min(props.height ?? 300, 200) * 0.6, maxHeight: props.height, display: 'grid', alignItems: 'center', padding: '4% 4% 0' }}>
-      <VehicleSide2D {...props} height={(props.height ?? 300) * 0.9} />
-    </div>
-  )
+  const m = photoMatch(props.make, props.model, props.year, props.bodyStyle, props.look)
+  // Keyed so a new model drives in instead of its picture swapping in place.
+  return <CarPhoto key={m.photo.slug} photo={m.photo} colour={props.colour} height={props.height} label={m.kind === 'model' ? `Picture of a ${m.car.make} ${m.car.model}` : `Picture of a typical ${BODY_LABEL[props.bodyStyle].toLowerCase()}`} />
 }

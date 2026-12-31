@@ -28,6 +28,10 @@ Ask one easy thing, show the answer straight away, let people drag it, and keep 
 
 Faults fixed on the way: desktop map zoom buttons were hidden under the full-screen button; a map hint covered the drawing buttons on phones; someone could draw a "roof" the size of a district; solar health check scrolled sideways on phones; device names were cut off in Storm Ready; step numbers were missing on net billing and solar health; map tabs wrapped onto two lines.
 
+## Draft 3
+
+The suggestions below that were still open are now built: My Energy’s single next step, Storm Ready’s pictures and draining battery, the bill reminder and best month, the map’s folded filters, solar design from the roof estimate, and the home-charging clock. Find My Power, financing, the work tools, solar health, net billing and the going-solar guide were rebuilt on the same pattern. The table is kept as the record of why. Next useful evidence: watch a few customers use them.
+
 ## Suggested next, in order
 
 | # | Tool | Suggestion | Why | Size |

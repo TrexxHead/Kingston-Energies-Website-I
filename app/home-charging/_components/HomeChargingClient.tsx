@@ -16,6 +16,9 @@ import { LoadNotice } from '@/components/net/LoadNotice'
 import { buildWorkings } from '@/lib/energy/workings'
 import { reliability, type SourcedInput } from '@/lib/energy/reliability'
 import { analytics } from '@/lib/analytics'
+import SlideField from '@/components/calc/SlideField'
+import ChargeClock from './ChargeClock'
+import { parkedHours } from '@/lib/charging/clock'
 
 const num = (v: string) => (v.trim() === '' ? undefined : Number(v.replace(/,/g, '')))
 const digits = (v: string) => v.replace(/[^\d.,]/g, '')
@@ -38,6 +41,12 @@ export default function HomeChargingClient() {
       acKw: sp.acChargeKw ? String(sp.acChargeKw.value) : x.acKw,
     }))
   }, [vehicle?.clientId]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [night, setNight] = useState({ from: 20, to: 6, touched: false })
+  const setPark = (from: number, to: number) => {
+    setNight({ from, to, touched: true })
+    setF((x) => ({ ...x, window: String(parkedHours(from, to)) }))
+  }
+  const put = (k: keyof typeof f) => (v: string) => setF((x) => ({ ...x, [k]: v }))
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: digits(e.target.value) })
 
   // Same engine as /ev-costs: distance → car kWh → wall kWh (÷ efficiency), 365.25-day year.
@@ -70,7 +79,7 @@ export default function HomeChargingClient() {
     ['kwh100', 'Energy use', `${f.kwh100} kWh per 100 km`],
     ['battery', 'Battery size', `${f.battery} kWh`],
     ['acKw', 'Car’s AC charging limit', `${f.acKw} kW`],
-    ['window', 'Hours parked at home', `${f.window} h`, f.window === '10'],
+    ['window', 'Hours parked at home', `${f.window} h`, !night.touched],
     ['eff', 'Charging efficiency', `${f.eff}%`, f.eff === effDefault],
     ['household', 'Home use now', `${f.household} kWh a month`],
     ['price', 'Your price per kWh', `J$${f.price}`],
@@ -101,15 +110,10 @@ export default function HomeChargingClient() {
 
   const inputs = (
     <CalcInputs title="Your driving" id="hc-you">
-      <div className="ke-hc-row">
-        <Field id="hc-km" l="Kilometres a week" v={f.km} on={set('km')} />
-        <Field id="hc-kwh" l="Energy use (kWh / 100 km)" v={f.kwh100} on={set('kwh100')} hint="e.g. 14–18 small car" />
-      </div>
-      <div className="ke-hc-row">
-        <Field id="hc-bat" l="Battery size (kWh)" v={f.battery} on={set('battery')} />
-        <Field id="hc-ac" l="Car’s AC charging limit (kW)" v={f.acKw} on={set('acKw')} hint="Onboard charger" />
-      </div>
-      <Field id="hc-win" l="Hours parked at home overnight" v={f.window} on={set('window')} />
+      <SlideField id="hc-km" text="How far you drive" unit="km a week" value={f.km} onChange={put('km')} min={0} max={800} step={10} />
+      <SlideField id="hc-kwh" text="Energy use" unit="kWh/100 km" value={f.kwh100} onChange={put('kwh100')} min={8} max={35} step={0.5} hint={f.kwh100 ? undefined : 'On the car’s trip screen or spec sheet. Small cars are often 14–18.'} />
+      <h3 className="ke-hc-h3">When it’s home</h3>
+      <ChargeClock from={night.from} to={night.to} onChange={setPark} needHours={dailyKwh > 0 && picked ? picked.hoursPerDay : null} chargerLabel={picked?.label ?? null} />
       <h3 className="ke-hc-h3">What it adds to your bill</h3>
       {tariff ? (
         <Field id="hc-house" l="Your home’s use now (kWh / month)" v={f.household} on={set('household')} hint="From your JPS bill" />
@@ -117,7 +121,11 @@ export default function HomeChargingClient() {
         <Field id="hc-price" l="Your price (J$ per kWh)" v={f.price} on={set('price')} hint="Bill total ÷ kWh" />
       )}
       {tariffState.failed && <LoadNotice status={tariffState.status} failure={tariffState.failure} what="today’s JPS tariff" onRetry={tariffState.retry} compact testId="hc-tariff-state" />}
-      <CalcAdvanced summary="More options">
+      <CalcAdvanced summary="Battery size and more options">
+        <div className="ke-hc-row">
+          <Field id="hc-bat" l="Battery size (kWh)" v={f.battery} on={set('battery')} hint="For 20% to full" />
+          <Field id="hc-ac" l="Car’s AC charging limit (kW)" v={f.acKw} on={set('acKw')} hint="Onboard charger" />
+        </div>
         <div className="ke-hc-row">
           <Field id="hc-eff" l="Charging efficiency (%)" v={f.eff} on={set('eff')} hint="Typical 85–92" />
           <Field id="hc-other" l="Other appliances on while charging (kW)" v={f.otherKw} on={set('otherKw')} hint="e.g. 2 for an AC and fridge" />

@@ -2,14 +2,17 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Plus, Trash2 } from 'lucide-react'
 import { card, label, input, muted, h2, fmt, StatusTag, BasisChip } from '@/app/my-energy/_components/ui'
 import { useProfileSnapshot } from '@/lib/energy/useEnergyProfile'
 import { vehicleBackup } from '@/lib/energy/engine/ev'
 import { evaluateScenario } from '@/lib/energy/engine/scenario'
 import { primaryVehicle, vehicleName } from '@/lib/vehicles/vehicle'
 import { scenarioDevices, type EnergyProfile } from '@/lib/energy/profileSchema'
-import { backupEstimate, quickDevices, type QuickLoad } from '@/lib/storm/backup'
+import { backupEstimate, capacityFor, quickDevices, whatEachCosts, type QuickLoad } from '@/lib/storm/backup'
+import { pictureFor } from '@/lib/energy/appliancePictures'
+import SlideField from '@/components/calc/SlideField'
+import DevicePicker, { type Row } from './DevicePicker'
+import DrainView from './DrainView'
 import { PACK_KEYS, type BackupSummary } from '@/lib/storm/pack'
 import type { CapacityBasis, ScenarioDevice } from '@/lib/energy/engine'
 import { CalcLayout, CalcInputs, CalcAdvanced, CalcResult, CalcReliability, CalcWarnings, CalcWorkings, CalcNextSteps, CalcActions } from '@/components/calc/CalcKit'
@@ -25,9 +28,9 @@ import Glide from '@/components/motion/Glide'
  */
 
 const KEY = 'ke-storm-ready-backup-v1'
+/** Sizes portable stations are commonly sold in: quick taps, not recommendations. */
+const SIZES = [300, 600, 1000, 2000, 5000].map((value) => ({ label: `${value.toLocaleString('en-JM')} Wh`, value }))
 const num = (v: string) => (v.trim() === '' ? null : Number(v.replace(/,/g, '')))
-const newRow = (): QuickLoad & { w: string; h: string; st?: string } => ({ id: Math.random().toString(36).slice(2, 10), name: '', watts: null, hoursPerDay: null, quantity: 1, motor: false, w: '', h: '', st: '' })
-type Row = ReturnType<typeof newRow>
 
 function hoursText(h: number): string {
   if (h >= 48) return `${fmt(h / 24, 1)} days`
@@ -37,7 +40,9 @@ function hoursText(h: number): string {
 export default function BackupRuntime() {
   const [profile, setProfile] = useState<EnergyProfile | null>(null)
   const [source, setSource] = useState<string>('quick')
-  const [rows, setRows] = useState<Row[]>([{ ...newRow(), name: 'Fridge', motor: true }, { ...newRow(), name: 'Lights' }, { ...newRow(), name: 'Phone charging' }])
+  const [rows, setRows] = useState<Row[]>([])
+  // Things left off for now, by device id: they stay in the list but out of the sums.
+  const [off, setOff] = useState<Record<string, boolean>>({})
   const [cap, setCap] = useState('')
   const [basis, setBasis] = useState<CapacityBasis>('nominal')
   const [path, setPath] = useState<'ac' | 'dc'>('ac')
@@ -73,7 +78,9 @@ export default function BackupRuntime() {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null')
       if (saved && Array.isArray(saved.rows)) {
-        setRows(saved.rows)
+        // Rows from before the pictures: the untouched starter rows carried no figures, so they go.
+        setRows(saved.rows.filter((r: Row) => r.key || r.w || r.h))
+        if (saved.off && typeof saved.off === 'object') setOff(saved.off)
         setCap(saved.cap ?? '')
         setBasis(saved.basis ?? 'nominal')
         setPath(saved.path ?? 'ac')
@@ -105,37 +112,35 @@ export default function BackupRuntime() {
   }, [])
   useEffect(() => {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ rows, cap, basis, path, cont, surge, reserve, outageId, customH, customUnit, prio, medical }))
+      localStorage.setItem(KEY, JSON.stringify({ rows, cap, basis, path, cont, surge, reserve, outageId, customH, customUnit, prio, medical, off }))
     } catch {
       /* ignore */
     }
-  }, [rows, cap, basis, path, cont, surge, reserve, outageId, customH, customUnit, prio, medical])
+  }, [rows, cap, basis, path, cont, surge, reserve, outageId, customH, customUnit, prio, medical, off])
 
   const scenarios = useMemo(() => (profile?.properties ?? []).flatMap((p) => p.scenarios.map((s) => ({ key: `${p.clientId}:${s.clientId}`, label: `${p.name} — ${s.name}`, prop: p, s }))), [profile])
 
-  const devices: ScenarioDevice[] = useMemo(() => {
+  const allDevices: ScenarioDevice[] = useMemo(() => {
     if (source !== 'quick') {
       const sc = scenarios.find((x) => x.key === source)
       if (sc) return scenarioDevices(sc.prop, sc.s)
     }
-    return quickDevices(rows.map((r) => ({ ...r, watts: num(r.w), hoursPerDay: num(r.h), startupWatts: r.motor ? num(r.st ?? '') : null })))
+    return quickDevices(rows.map((r) => ({ ...r, typicalWatts: r.tw, typicalHours: r.th, watts: num(r.w), hoursPerDay: num(r.h), startupWatts: r.motor ? num(r.st ?? '') : null })))
   }, [source, scenarios, rows])
+  const devices = useMemo(() => allDevices.filter((d) => !off[d.deviceId]), [allDevices, off])
 
-  const result = useMemo(
-    () =>
-      backupEstimate(devices, {
-        capacityWh: num(cap) ?? 0,
-        capacityBasis: basis,
-        outputPath: path,
-        continuousWatts: num(cont) ?? undefined,
-        surgeWatts: num(surge) ?? undefined,
-        reserveFraction: Math.min(90, Math.max(0, num(reserve) ?? 0)) / 100,
-      }),
-    [devices, cap, basis, path, cont, surge, reserve],
+  const reserveFraction = Math.min(90, Math.max(0, num(reserve) ?? 0)) / 100
+  const battery = useMemo(
+    () => ({ capacityWh: num(cap) ?? 0, capacityBasis: basis, outputPath: path, continuousWatts: num(cont) ?? undefined, surgeWatts: num(surge) ?? undefined, reserveFraction }),
+    [cap, basis, path, cont, surge, reserveFraction],
   )
+  const result = useMemo(() => backupEstimate(devices, battery), [devices, battery])
 
   const outageHours = outageId === 'custom' ? (num(customH) ?? 0) * (customUnit === 'days' ? 24 : 1) : (OUTAGE_SCENARIOS.find((o) => o.id === outageId)?.hours ?? 0)
   const outageName = !(outageHours > 0) ? 'your outage' : outageId === 'evening' ? `an evening outage (about ${outageHours} hours)` : `an outage of ${outageHours >= 48 ? `${fmt(outageHours / 24, outageHours % 24 ? 1 : 0)} days` : `${fmt(outageHours, outageHours % 1 ? 1 : 0)} hours`}`
+  const needed = useMemo(() => (num(cap) ? null : capacityFor(devices, outageHours, reserveFraction)), [cap, devices, outageHours, reserveFraction])
+  const costs = useMemo(() => new Map(whatEachCosts(devices, battery).map((c) => [c.id, c])), [devices, battery])
+  const pics = useMemo(() => new Map(rows.map((r) => [r.id, r.pic])), [rows])
   const priorityOf = (id: string, name: string): Priority => prio[id] ?? suggestPriority(name)
   const checks = useMemo(() => {
     if (!result.ok) return null
@@ -180,7 +185,7 @@ export default function BackupRuntime() {
         plan: plan.map((t) => ({ priority: t.priority, devices: t.devices, neededWh: t.neededWh.base, cumulativeWh: t.cumulativeWh.base, fits: t.fits === 'yes' ? 'Yes' : t.fits === 'tight' ? 'Only just' : 'No', blocked: t.blocked })),
         devices:
           source === 'quick'
-            ? rows.filter((r) => r.name.trim()).map((r) => ({ name: r.name.trim(), watts: num(r.w), hoursPerDay: num(r.h), quantity: r.quantity, motor: r.motor }))
+            ? rows.filter((r) => r.name.trim() && !off[r.id]).map((r) => ({ name: r.name.trim(), watts: num(r.w), hoursPerDay: num(r.h), quantity: r.quantity, motor: r.motor }))
             : (totals?.devices ?? []).map((d) => ({ name: d.name, watts: d.runningWatts, hoursPerDay: null, quantity: 1, motor: false })),
       }
       try {
@@ -190,7 +195,7 @@ export default function BackupRuntime() {
       }
     }, 400)
     return () => clearTimeout(t)
-  }, [result, checks, plan, outageName, cap, basis, cont, surge, reserve, rows, source])
+  }, [result, checks, plan, outageName, cap, basis, cont, surge, reserve, rows, off, source])
 
   // "How this was worked out" (audit §24.2).
   const fromScenario = source !== 'quick' ? scenarios.find((x) => x.key === source) : undefined
@@ -199,8 +204,8 @@ export default function BackupRuntime() {
     ...(fromScenario
       ? [{ label: 'Devices', value: `from “${fromScenario.label}” in My Energy (${devices.length})`, source: 'entered' as const }]
       : rows
-          .filter((r) => r.name.trim())
-          .map((r) => ({ label: r.name.trim(), value: `${r.quantity > 1 ? `${r.quantity} × ` : ''}${r.w ? `${r.w} W` : 'watts not given'}${r.h ? `, ${r.h} h a day` : ''}${r.motor ? ', motor' : ''}`, source: 'entered' as const }))),
+          .filter((r) => r.name.trim() && !off[r.id])
+          .map((r) => ({ label: r.name.trim(), value: `${r.quantity > 1 ? `${r.quantity} × ` : ''}${r.w ? `${r.w} W` : 'watts not given'}${r.h ? `, ${r.h} h a day` : ''}${r.motor ? ', motor' : ''}${r.tw || r.th ? ' (typical figure)' : ''}`, source: r.tw || r.th ? ('assumed' as const) : ('entered' as const) }))),
     ...(num(cap) ? [{ label: 'Battery capacity', value: `${cap} Wh (${BASIS_TEXT[basis]})`, source: 'entered' as const }] : []),
     { label: 'Output', value: path === 'ac' ? 'AC sockets (through the inverter)' : 'DC / USB', source: 'entered' as const },
     ...(num(cont) ? [{ label: 'Continuous output', value: `${cont} W`, source: 'entered' as const }] : []),
@@ -240,14 +245,13 @@ export default function BackupRuntime() {
   )
   const carPeakOver = !!car && loads.ok && loads.value.simultaneousWatts > car.specs.v2lKw!.value * 1000
 
-  const setRow = (id: string, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.id === id ? { ...r, ...patch } : r)))
   const digits = (v: string) => v.replace(/[^\d.,]/g, '')
 
   return (
     <section id="backup-runtime" style={{ ...card, display: 'grid', gap: 16, scrollMarginTop: 90 }} aria-labelledby="br-title">
       <div>
         <h2 id="br-title" style={h2}>How long will my backup last?</h2>
-        <p style={{ ...muted, margin: '6px 0 0' }}>Use the numbers on your devices’ labels and on your battery or power station. Anything you don’t know stays out of the result — we won’t fill it in.</p>
+        <p style={{ ...muted, margin: '6px 0 0' }}>Tap what has to stay on, then drag through the outage to see what’s left.</p>
         {prefilled && (
           <p data-testid="br-prefilled" role="status" style={{ margin: '10px 0 0', padding: '10px 12px', borderRadius: 10, background: 'rgba(95,184,74,.12)', fontSize: 13.5, lineHeight: 1.5 }}>
             {prefilled.missing.length === 3 ? (
@@ -281,59 +285,7 @@ export default function BackupRuntime() {
                 </div>
               )}
               {source === 'quick' ? (
-                <>
-                  <div className="ke-sr-rows" role="table" aria-label="Devices">
-                    <div className="ke-sr-row ke-sr-row--head" role="row">
-                      <span role="columnheader">Device</span>
-                      <span role="columnheader">Watts</span>
-                      <span role="columnheader">Hours / day</span>
-                      <span role="columnheader">Qty</span>
-                      <span role="columnheader">
-                        <span className="sr-only">Remove</span>
-                      </span>
-                    </div>
-                    {rows.map((r) => (
-                      <div key={r.id} className="ke-sr-row" role="row">
-                        <span role="cell"><input aria-label="Device name" style={input} value={r.name} onChange={(e) => setRow(r.id, { name: e.target.value.slice(0, 60) })} placeholder="e.g. Fan" /></span>
-                        <span role="cell"><input aria-label={`${r.name || 'Device'} watts`} style={input} inputMode="decimal" value={r.w} onChange={(e) => setRow(r.id, { w: digits(e.target.value) })} placeholder="label" /></span>
-                        <span role="cell"><input aria-label={`${r.name || 'Device'} hours per day`} style={input} inputMode="decimal" value={r.h} onChange={(e) => setRow(r.id, { h: digits(e.target.value) })} placeholder="h" /></span>
-                        <span role="cell"><input aria-label={`${r.name || 'Device'} quantity`} style={input} inputMode="numeric" value={String(r.quantity)} onChange={(e) => setRow(r.id, { quantity: Math.min(50, Number(e.target.value.replace(/\D/g, '')) || 0) })} /></span>
-                        <span role="cell">
-                          <button type="button" className="ke-sr-icon" aria-label={`Remove ${r.name || 'device'}`} onClick={() => setRows((rs) => rs.filter((x) => x.id !== r.id))}>
-                            <Trash2 size={15} aria-hidden />
-                          </button>
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                  <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <button type="button" className="ke-sr-link" onClick={() => setRows((rs) => (rs.length < 20 ? [...rs, newRow()] : rs))}>
-                      <Plus size={14} aria-hidden /> Add a device
-                    </button>
-                    <span style={{ ...muted, fontSize: 12.5 }}>
-                      For fridges and freezers, hours/day is how long the compressor runs — often about half the day. <Link href="/my-energy" className="ke-sr-link">My Energy</Link> models them more precisely.
-                    </span>
-                  </div>
-                  <div role="group" aria-label="Devices with a motor" style={{ ...muted, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-                    <span>Has a motor (fridge, pump, AC):</span>
-                    {rows.filter((r) => r.name.trim()).map((r) => (
-                      <span key={r.id} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
-                        <input type="checkbox" checked={r.motor} onChange={(e) => setRow(r.id, { motor: e.target.checked })} aria-label={`${r.name} has a motor`} /> {r.name}
-                      </span>
-                    ))}
-                  </div>
-                  {rows.some((r) => r.motor && r.name.trim()) && (
-                    <div role="group" aria-label="Start-up watts" style={{ ...muted, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', fontSize: 13.5 }}>
-                      <span>Start-up watts, if the label or manual gives it (sometimes listed as LRA — amps × your voltage gives a rough figure):</span>
-                      {rows.filter((r) => r.motor && r.name.trim()).map((r) => (
-                        <span key={r.id} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
-                          {r.name}
-                          <input aria-label={`${r.name} start-up watts`} className="ke-sr-mini" style={{ width: 64 }} inputMode="numeric" placeholder="W" value={r.st ?? ''} onChange={(e) => setRow(r.id, { st: digits(e.target.value) })} />
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </>
+                <DevicePicker rows={rows} setRows={setRows} />
               ) : (
                 <p style={{ ...muted, margin: 0 }}>
                   Using {devices.length} device{devices.length === 1 ? '' : 's'} from your My Energy scenario. <Link href="/my-energy" className="ke-sr-link">Edit in My Energy</Link>
@@ -341,28 +293,7 @@ export default function BackupRuntime() {
               )}
             </CalcInputs>
             <CalcInputs title="Your battery or power station" id="br-battery" eyebrow="Your equipment">
-              <div>
-                <label htmlFor="br-cap" style={label}>Capacity (Wh)</label>
-                <input id="br-cap" style={input} inputMode="decimal" placeholder="On the label, e.g. 1,024 Wh" value={cap} onChange={(e) => setCap(digits(e.target.value))} />
-              </div>
-              <div>
-                <label htmlFor="br-basis" style={label}>What that figure is</label>
-                <select id="br-basis" style={input} value={basis} onChange={(e) => setBasis(e.target.value as CapacityBasis)}>
-                  <option value="nominal">The capacity printed on the box (usual)</option>
-                  <option value="usable_dc">The maker’s “usable” capacity</option>
-                  <option value="delivered_ac_measured">What I measured at the AC outlet</option>
-                </select>
-              </div>
-              <div>
-                <span style={label}>Devices plug into</span>
-                <div style={{ display: 'flex', gap: 14 }}>
-                  {(['ac', 'dc'] as const).map((p) => (
-                    <label key={p} style={{ display: 'inline-flex', gap: 6, alignItems: 'center', color: 'var(--ke-dark-text)', fontSize: 14 }}>
-                      <input type="radio" name="br-path" checked={path === p} onChange={() => setPath(p)} /> {p === 'ac' ? 'The AC sockets' : 'USB / 12 V (DC)'}
-                    </label>
-                  ))}
-                </div>
-              </div>
+              <SlideField id="br-cap" text="Capacity" unit="Wh" value={cap} onChange={(v) => setCap(digits(v))} min={0} max={6000} step={50} picks={SIZES} hint={cap ? undefined : 'It’s on the label. No battery yet? Leave it and we’ll show the size you’d need.'} />
               <div className="ke-sr-pair">
                 <div>
                   <label htmlFor="br-cont" style={label}>Rated output (W)</label>
@@ -374,6 +305,24 @@ export default function BackupRuntime() {
                 </div>
               </div>
               <CalcAdvanced summary="More options">
+                <div>
+                  <label htmlFor="br-basis" style={label}>What that figure is</label>
+                  <select id="br-basis" style={input} value={basis} onChange={(e) => setBasis(e.target.value as CapacityBasis)}>
+                    <option value="nominal">The capacity printed on the box (usual)</option>
+                    <option value="usable_dc">The maker’s “usable” capacity</option>
+                    <option value="delivered_ac_measured">What I measured at the AC outlet</option>
+                  </select>
+                </div>
+                <div>
+                  <span style={label}>Devices plug into</span>
+                  <div style={{ display: 'flex', gap: 14 }}>
+                    {(['ac', 'dc'] as const).map((p) => (
+                      <label key={p} style={{ display: 'inline-flex', gap: 6, alignItems: 'center', color: 'var(--ke-dark-text)', fontSize: 14 }}>
+                        <input type="radio" name="br-path" checked={path === p} onChange={() => setPath(p)} /> {p === 'ac' ? 'The AC sockets' : 'USB / 12 V (DC)'}
+                      </label>
+                    ))}
+                  </div>
+                </div>
                 <div>
                   <label htmlFor="br-res" style={label}>Keep in reserve (%)</label>
                   <input id="br-res" style={input} inputMode="numeric" value={reserve} onChange={(e) => setReserve(e.target.value.replace(/\D/g, '').slice(0, 2))} />
@@ -409,8 +358,24 @@ export default function BackupRuntime() {
         results={
           <>
             <CalcResult title="How long it lasts" testId="br-result">
+              {allDevices.length > 0 && (
+                <DrainView
+                  hours={result.ok ? result.value.hours : null}
+                  outageHours={outageHours}
+                  devices={allDevices.map((d) => ({ id: d.deviceId, name: d.name, pic: pics.get(d.deviceId) ?? pictureFor(d.name), off: !!off[d.deviceId], share: costs.get(d.deviceId)?.share ?? null, gain: costs.get(d.deviceId)?.gain ?? null }))}
+                  onToggle={(id, on) => setOff((o) => ({ ...o, [id]: !on }))}
+                />
+              )}
               {!result.ok ? (
-                <p style={{ ...muted, margin: 0 }}>{result.message}</p>
+                needed ? (
+                  <div data-testid="br-needed">
+                    <p style={{ ...muted, margin: 0 }}>For {outageName}, look for about</p>
+                    <strong style={{ display: 'block', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(28px,5vw,40px)', letterSpacing: '-.02em', color: 'var(--ke-ink-strong)' }}>{fmt(Math.ceil(needed.base / 50) * 50, 0)} Wh</strong>
+                    <p style={{ ...muted, margin: 0 }}>on the label ({fmt(Math.floor(needed.low / 50) * 50, 0)} to {fmt(Math.ceil(needed.high / 50) * 50, 0)} depending on losses). Enter a battery to check it.</p>
+                  </div>
+                ) : (
+                  <p style={{ ...muted, margin: 0 }}>{allDevices.length === 0 ? 'Tap the first thing that has to stay on.' : result.message}</p>
+                )
               ) : (
                 <>
                   <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' }}>
@@ -465,7 +430,7 @@ export default function BackupRuntime() {
             {result.ok && <CalcWorkings w={workings} />}
           </>
         }
-        summary={result.ok ? <>{hoursText(result.value.hours.low)} – {hoursText(result.value.hours.high)}{outageHours > 0 ? ` · ${outageName}` : ''}</> : undefined}
+        summary={!result.ok && needed ? <>About {fmt(Math.ceil(needed.base / 50) * 50, 0)} Wh for {outageName}</> : result.ok ? <>{hoursText(result.value.hours.low)} – {hoursText(result.value.hours.high)}{outageHours > 0 ? ` · ${outageName}` : ''}</> : undefined}
         detail={
           <>
             {result.ok && result.value.totals.devices.length > 0 && (

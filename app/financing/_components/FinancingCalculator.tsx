@@ -16,6 +16,7 @@ import { loanDetail, type LoanFee, type LoanDetailResult } from '@/lib/energy/en
 import type { PublicRecord } from '@/lib/refdata/types'
 import Glide from '@/components/motion/Glide'
 import TiltRange from '@/components/motion/TiltRange'
+import SlideField from '@/components/calc/SlideField'
 
 /**
  * Financing calculator (roadmap W2, detailed rebuild). Three questions give
@@ -68,6 +69,26 @@ interface Saved {
   totalPaid: number
   months: number
   rate: number
+}
+
+/** The question people really have: does the saving cover the payment? */
+function PayVsSave({ pay, saving, value, onSaving }: { pay: number; saving: number; value: string; onSaving: (v: string) => void }) {
+  const top = Math.max(pay, saving, 1)
+  const gap = saving - pay
+  return (
+    <div className="ke-fx-vs" data-testid="fx-vs">
+      <div className="ke-fx-vs__row"><span>Payment</span><i style={{ width: `${(pay / top) * 100}%` }} /><b>{money(pay)}</b></div>
+      <div className="ke-fx-vs__row is-save"><span>Bill saving</span><i style={{ width: `${(saving / top) * 100}%` }} /><b>{saving ? money(saving) : '–'}</b></div>
+      <SlideField text="What it takes off your bill" unit="J$/month" value={value} onChange={onSaving} min={0} max={Math.max(60_000, Math.ceil((pay * 1.5) / 5000) * 5000)} step={500} />
+      <p>
+        {!saving
+          ? <>Slide to your expected saving, or get it from the <Link href="/solar" className="ke-fx-link">roof estimator</Link>.</>
+          : gap >= 0
+            ? <><strong>The saving covers it,</strong> with {money(gap)} a month left over while you repay.</>
+            : <><strong>{money(-gap)} a month more than it saves</strong> while you repay. A longer term or bigger deposit narrows that.</>}
+      </p>
+    </div>
+  )
 }
 
 export default function FinancingCalculator() {
@@ -251,7 +272,7 @@ export default function FinancingCalculator() {
           <h2 id="fx-basics" style={h2}>Your loan in three steps</h2>
           <div className="ke-fx-step">
             <span className="ke-fx-num">1</span>
-            {field('fx-price', 'What does it cost? (J$)', f.price, (s) => set('price', s), 'The total on your quote')}
+            <SlideField id="fx-price" text="What does it cost?" unit="J$" value={f.price} onChange={(s) => set('price', s)} min={0} max={6_000_000} step={25_000} hint={f.price ? undefined : 'The total on your quote'} />
           </div>
           <div className="ke-fx-step">
             <span className="ke-fx-num">2</span>
@@ -265,6 +286,13 @@ export default function FinancingCalculator() {
                   <button type="button" aria-pressed={f.depositMode === 'pct'} onClick={() => set('depositMode', 'pct')}>%</button>
                 </div>
               </div>
+              <TiltRange
+                aria-label="Deposit (slider)"
+                format={(x) => `${x}% · ${money((price * x) / 100)}`}
+                min={0} max={80} step={5} disabled={!price}
+                value={price ? Math.min(80, Math.round(((depositJmd / price) * 100) / 5) * 5) : 0}
+                onChange={(e) => setF((x) => ({ ...x, depositMode: 'pct', deposit: e.target.value }))}
+              />
               {f.depositMode === 'pct' && price > 0 && <small style={{ ...muted, fontSize: 12 }}>= {money(depositJmd)}</small>}
             </div>
           </div>
@@ -339,6 +367,7 @@ export default function FinancingCalculator() {
                   <dd>{v.trueAnnualRatePct != null ? `${fmt(v.trueAnnualRatePct, 2)}%` : '—'}</dd>
                 </div>
               </dl>
+              <PayVsSave pay={v.monthlyOutgoing} saving={num(f.saving) ?? 0} value={f.saving} onSaving={(s) => set('saving', s)} />
               <MoneyBar v={v} deposit={depositJmd} />
               {v.upfrontCash > 0 && <p className="ke-fx-sub">Cash needed at the start: {money(depositJmd + v.upfrontCash)} (deposit {money(depositJmd)} + fees {money(v.upfrontCash)})</p>}
               {flags.map((x) => (
@@ -629,7 +658,7 @@ const CSS = `
 .ke-fx-big{font-family:var(--font-display);font-weight:800;font-size:clamp(38px,6vw,54px);letter-spacing:-.03em;color:var(--ke-ink-strong);line-height:1;font-variant-numeric:tabular-nums}
 .ke-fx-sub{margin:0;color:var(--ke-dark-text-muted);font-size:13.5px;line-height:1.5}
 .ke-fx-facts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 0 0}
-.ke-fx-facts div{padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.18)}
+.ke-fx-facts div{padding:10px 12px;border-radius:12px;background:var(--ke-dark-card)}
 .ke-fx-facts dt{font-size:12px;color:var(--ke-dark-text-muted);display:flex;gap:4px;align-items:center}
 .ke-fx-facts dd{margin:2px 0 0;color:var(--ke-ink-strong);font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
 .ke-fx-tip{display:inline-flex;cursor:help;color:var(--ke-dark-text-muted)}
@@ -665,4 +694,12 @@ const CSS = `
 .ke-fx-table tbody th{color:var(--ke-ink-strong);font-weight:600}
 .ke-fx-badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:rgba(110,200,90,.16);color:var(--ke-accent-text);font-size:11px;font-weight:700}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.ke-fx-vs{display:grid;gap:8px;padding:14px;border-radius:14px;background:var(--ke-dark-card)}
+.ke-fx-vs__row{display:grid;grid-template-columns:82px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13.5px;color:var(--ke-dark-text)}
+.ke-fx-vs__row i{height:14px;border-radius:7px;min-width:3px;background:rgb(var(--ke-fg-rgb) / .42);transition:width .25s cubic-bezier(.2,.8,.2,1)}
+.ke-fx-vs__row.is-save i{background:var(--ke-green-400)}
+.ke-fx-vs__row b{color:var(--ke-ink-strong);font-variant-numeric:tabular-nums}
+.ke-fx-vs p{margin:0;font-size:14px;line-height:1.5;color:var(--ke-dark-text)}
+.ke-fx-vs p strong{color:var(--ke-ink-strong)}
+@media (prefers-reduced-motion:reduce){.ke-fx-vs__row i{transition:none}}
 `

@@ -25,7 +25,8 @@ import type { EpaVehicle, MenuItem, VinDecode } from '@/lib/vehicles/lookup'
 import { card, label, input, muted, h2, Btn } from '@/app/my-energy/_components/ui'
 
 import DesignNote from '@/components/garage/DesignNote'
-import { designFor } from '@/lib/vehicles/designs'
+import PaintPicker from '@/components/garage/PaintPicker'
+import { photoMatch, shapesOf, yearsOf } from '@/lib/vehicles/carPhotos'
 import type { QuickPick } from '@/lib/vehicles/quickPicks'
 import VehicleIllustration from '@/components/garage/VehicleIllustration'
 import Glide from '@/components/motion/Glide'
@@ -56,7 +57,7 @@ const MAIN_SPECS = new Set<SpecKey>(['batteryKwh', 'kwhPer100km', 'litresPer100k
 
 export default function VehicleForm({ initial, pick = null, onSave, onCancel }: { initial: Vehicle | null; pick?: QuickPick | null; onSave: (v: Vehicle) => void; onCancel: () => void }) {
   const [v, setV] = useState<Vehicle>(
-    initial ?? { clientId: newClientId('veh'), powertrain: 'bev', make: '', model: '', bodyStyle: 'hatchback', colour: PAINT[5].hex, specs: {}, primary: false, ...(pick ? { make: pick.make, model: pick.model, bodyStyle: pick.bodyStyle, powertrain: pick.powertrain } : {}) },
+    initial ?? { clientId: newClientId('veh'), powertrain: 'bev', make: '', model: '', bodyStyle: 'hatchback', colour: pick ? PAINT[1].hex : PAINT[6].hex, specs: {}, primary: false, ...(pick ? { make: pick.make, model: pick.model, bodyStyle: pick.bodyStyle, powertrain: pick.powertrain, look: pick.id } : {}) },
   )
   const [step, setStep] = useState<'type' | 'find' | 'details'>(initial || pick ? 'details' : 'type')
   const [error, setError] = useState<string | null>(null)
@@ -77,11 +78,13 @@ export default function VehicleForm({ initial, pick = null, onSave, onCancel }: 
     set({ [key]: numIn(t, min, max, decimal) } as Partial<Vehicle>)
   }
   const ownBad = (key: OwnKey, min: number, max: number, decimal = false) => !!own[key] && numIn(own[key]!, min, max, decimal) == null
-  // When we know this model's design, its body style follows (still editable).
-  const design = designFor(v.make, v.model, v.year)
+  // When we know this model's shape, its body style follows (still editable).
+  const match = photoMatch(v.make, v.model, v.year, v.bodyStyle, v.look)
+  const known = match.kind === 'model' ? match.car : null
   useEffect(() => {
-    if (design) setV((x) => (x.bodyStyle === design.bodyStyle ? x : { ...x, bodyStyle: design.bodyStyle }))
-  }, [design?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (known) setV((x) => (x.bodyStyle === known.bodyStyle ? x : { ...x, bodyStyle: known.bodyStyle }))
+  }, [known?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const shapes = shapesOf(v.make, v.model)
   const setSpec = (key: SpecKey, text: string) => {
     setDraft((d) => ({ ...d, [key]: text }))
     const n = Number(text.replace(',', '.'))
@@ -171,16 +174,21 @@ export default function VehicleForm({ initial, pick = null, onSave, onCancel }: 
       {step === 'details' && (
         <div className="ke-vf-grid">
           <div className="ke-vf-preview">
-            <VehicleIllustration bodyStyle={v.bodyStyle} colour={v.colour} powertrain={v.powertrain} make={v.make} model={v.model} year={v.year} height={300} />
-            <div className="ke-vf-paint" role="group" aria-label="Paint colour">
-              {PAINT.map((p) => (
-                <button key={p.hex} type="button" title={p.name} aria-label={p.name} aria-pressed={v.colour.toLowerCase() === p.hex} onClick={() => set({ colour: p.hex })} style={{ background: p.hex }} />
-              ))}
-              <label className="ke-vf-custom" title="Any colour">
-                <input type="color" value={v.colour} onChange={(e) => set({ colour: e.target.value })} aria-label="Pick any colour" />
-              </label>
-            </div>
-            <DesignNote make={v.make} model={v.model} year={v.year} bodyStyle={v.bodyStyle} />
+            <VehicleIllustration bodyStyle={v.bodyStyle} colour={v.colour} powertrain={v.powertrain} make={v.make} model={v.model} year={v.year} look={v.look} height={300} />
+            {shapes.length > 1 && (
+              <div className="ke-vf-shapes" role="group" aria-label="Which shape is yours?">
+                {shapes.map((c) => (
+                  // Picking another shape clears a year that belongs to the one before it.
+                  <button key={c.id} type="button" aria-pressed={known?.id === c.id} onClick={() => set({ look: c.id, ...(v.year && (v.year < c.yearFrom || v.year > (c.yearTo ?? 9999)) ? { year: undefined } : {}) })}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={`/images/cars/${c.photo.slug}-t.webp`} alt="" width={96} height={Math.round((96 * c.photo.h) / c.photo.w)} />
+                    {yearsOf(c)}
+                  </button>
+                ))}
+              </div>
+            )}
+            <PaintPicker value={v.colour} onChange={(colour) => set({ colour })} />
+            <DesignNote make={v.make} model={v.model} year={v.year} bodyStyle={v.bodyStyle} look={v.look} />
             {v.source && v.source.kind !== 'manual' && <p style={{ ...muted, fontSize: 12, textAlign: 'center', margin: 0 }}>Filled in from {v.source.kind === 'epa' ? 'the US EPA list' : 'your VIN'} — check and correct anything that differs on your car.</p>}
           </div>
 
@@ -521,11 +529,10 @@ const CSS = `
 .ke-vf-modes button[aria-selected="true"]{border-color:var(--ke-green-400);background:rgba(62,207,142,.1)}
 .ke-vf-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
 .ke-vf-preview{position:sticky;top:84px;display:grid;gap:8px;border-radius:18px;border:1px solid var(--ke-dark-hairline);background:radial-gradient(110% 80% at 50% 95%,rgba(62,207,142,.14),transparent 55%),var(--ke-dark-raised);padding-bottom:12px}
-.ke-vf-paint{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;padding:0 12px}
-.ke-vf-paint button{width:24px;height:24px;border-radius:50%;border:2px solid rgb(var(--ke-fg-rgb) / .25);cursor:pointer;padding:0}
-.ke-vf-paint button[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 2px var(--ke-green-400)}
-.ke-vf-custom{width:24px;height:24px;border-radius:50%;overflow:hidden;border:2px dashed rgb(var(--ke-fg-rgb) / .4);position:relative;cursor:pointer}
-.ke-vf-custom input{position:absolute;inset:-6px;width:40px;height:40px;border:0;padding:0;cursor:pointer;opacity:.9}
+.ke-vf-shapes{display:flex;justify-content:center;gap:8px;padding:0 12px 12px}
+.ke-vf-shapes button{flex:0 1 132px;min-width:0;display:grid;justify-items:center;gap:4px;padding:8px 6px;border-radius:12px;border:1px solid rgb(var(--ke-fg-rgb) / .14);background:transparent;color:var(--ke-dark-text);font-size:12.5px;font-weight:600;cursor:pointer}
+.ke-vf-shapes button[aria-pressed=true]{border-color:var(--ke-green-400);background:color-mix(in srgb,var(--ke-green-400) 12%,transparent)}
+.ke-vf-shapes img{width:100%;max-width:96px;height:auto}
 .ke-vf-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ke-vf-row4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .ke-vf-specs{border:1px solid rgb(var(--ke-fg-rgb) / .1);border-radius:14px;padding:12px 14px 14px;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}

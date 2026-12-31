@@ -10,6 +10,7 @@ import Camille from '@/components/camille/DeferredCamille'
 import OwnPolicyLoader from '@/components/nav/OwnPolicyLoader'
 import CookieConsent from '@/components/CookieConsent'
 import { OfflineBanner } from '@/components/net/LoadNotice'
+import RememberTool from '@/components/nav/RememberTool'
 import CampaignClickCapture from '@/components/CampaignClickCapture'
 import AnnouncementBar from '@/components/AnnouncementBar'
 import JsonLd from '@/components/JsonLd'
@@ -80,6 +81,7 @@ export default function RootLayout({
           <BottomBar />
           <Camille />
           <CampaignClickCapture />
+          <RememberTool />
           <CookieConsent />
           <OwnPolicyLoader />
           <OfflineBanner />

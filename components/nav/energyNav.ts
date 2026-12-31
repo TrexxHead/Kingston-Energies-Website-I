@@ -108,3 +108,6 @@ export const ENERGY_GROUPS = TOOL_GROUPS
 export const ENERGY_HREFS = TOOL_GROUPS.flatMap((g) => g.links.map((l) => l.href))
 /** Pages a menu owns, for its "you are here" mark. Links into part of another page (?, #) don't count. */
 export const hrefsOf = (groups: NavGroup[]) => groups.flatMap((g) => g.links.map((l) => l.href)).filter((h) => !/[?#]/.test(h))
+
+/** Every tool's own page, for the "pick up where you left off" row on /tools. */
+export const ALL_TOOL_HREFS: string[] = [...new Set([...TOOL_GROUPS.flatMap((g) => g.links.map((l) => l.href)), '/business-tools', '/net-billing', '/guides/going-solar', '/business-power-continuity'])].filter((h) => !h.includes('#'))

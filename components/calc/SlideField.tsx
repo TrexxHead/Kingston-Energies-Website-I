@@ -30,7 +30,7 @@ export default function SlideField({ id, text, unit, value, onChange, min, max, 
       <style>{CSS}</style>
       <div className="ke-sf-top">
         <label htmlFor={fid} style={{ ...label, margin: 0 }}>{text}</label>
-        <span className="ke-sf-box"><input id={fid} style={input} inputMode="decimal" value={value} placeholder="–" onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, ''))} /> <small>{unit}</small></span>
+        <span className="ke-sf-box"><input id={fid} style={{ ...input, '--w': `${Math.max(84, String(max).length * 11 + 36)}px` } as CSSProperties} inputMode="decimal" value={value} placeholder="–" onChange={(e) => onChange(e.target.value.replace(/[^\d.,]/g, ''))} /> <small>{unit}</small></span>
       </div>
       <input type="range" aria-label={`${text}, slider`} min={min} max={max} step={step} value={at} style={{ '--p': `${((at - min) / (max - min)) * 100}%` } as CSSProperties} aria-valuetext={set ? `${value} ${unit}` : 'Not set'} data-unset={!set || undefined} onChange={(e) => onChange(e.target.value)} />
       {picks && (
@@ -47,7 +47,7 @@ const CSS = `
 .ke-sf{display:grid;gap:8px}
 .ke-sf-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .ke-sf-box{display:flex;align-items:center;gap:8px;flex:none}
-.ke-sf-box input{width:84px!important;text-align:right}
+.ke-sf-box input{width:var(--w)!important;text-align:right}
 .ke-sf-box small{font-size:12.5px;color:var(--ke-dark-text-muted);min-width:58px}
 .ke-sf>input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;margin:0;background:transparent;cursor:pointer}
 .ke-sf>input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--ke-green-400) var(--p),rgb(var(--ke-fg-rgb) / .2) var(--p))}

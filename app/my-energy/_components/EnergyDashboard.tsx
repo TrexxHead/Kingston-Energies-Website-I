@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import type { EnergyProfile, ProfileProperty } from '@/lib/energy/profileSchema'
-import { buildDashboard, type DashBattery } from '@/lib/energy/dashboard'
+import { buildDashboard, nextStep, progressOf, type DashBattery, type Metric } from '@/lib/energy/dashboard'
 import { loadSavedEstimates } from '@/lib/solar/report'
 import { loadCachedContent, loadChecked } from '@/app/hub/storm-prep/_lib/checklist'
 import { muted, h2, fmt } from './ui'
@@ -41,32 +41,56 @@ export default function EnergyDashboard({ profile, property }: { profile: Energy
 
   const { metrics, reconcile, reconcileNote } = useMemo(() => buildDashboard({ property, bills, battery, solar, storm }), [property, bills, battery, solar, storm])
   void profile
+  const { known, total } = progressOf(metrics)
+  const next = nextStep(metrics)
+  const missing = metrics.filter((m) => !m.value)
+  const tile = (m: Metric) => (
+    <details key={m.id} className="ke-db-tile" data-testid={`db-${m.id}`}>
+      <summary>
+        <span className="ke-db-label">{m.label}</span>
+        {m.value ? <strong>{m.value}</strong> : <span className="ke-db-needs">{m.needs}</span>}
+        {m.detail && <span className="ke-db-detail">{m.detail}</span>}
+      </summary>
+      <div className="ke-db-how">
+        <span className="ke-db-hhead">How this was worked out</span>
+        <ul>{m.how.map((h) => <li key={h}>{h}</li>)}</ul>
+        <Link href={m.href}>{m.value ? 'Open' : 'Add this'} <ArrowRight size={13} aria-hidden /></Link>
+      </div>
+    </details>
+  )
 
   return (
     <section className="ke-db" aria-labelledby="db-title" data-testid="energy-dashboard">
       <style>{CSS}</style>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', alignItems: 'baseline' }}>
-        <h2 id="db-title" style={h2}>Your energy overview{property ? ` — ${property.name}` : ''}</h2>
-        <span style={{ ...muted, fontSize: 12.5 }}>Tap a figure to see how it was worked out.</span>
+        <h2 id="db-title" style={h2}>Your energy overview{property ? `: ${property.name}` : ''}</h2>
+        {known > 0 && <span style={{ ...muted, fontSize: 12.5 }}>Tap a figure to see how it was worked out.</span>}
       </div>
-      <div className="ke-db-grid">
-        {metrics.map((m) => (
-          <details key={m.id} className="ke-db-tile" data-testid={`db-${m.id}`}>
-            <summary>
-              <span className="ke-db-label">{m.label}</span>
-              {m.value ? <strong>{m.value}</strong> : <span className="ke-db-needs">{m.needs}</span>}
-              {m.detail && <span className="ke-db-detail">{m.detail}</span>}
-            </summary>
-            <div className="ke-db-how">
-              <span className="ke-db-hhead">How this was worked out</span>
-              <ul>{m.how.map((h) => <li key={h}>{h}</li>)}</ul>
-              <Link href={m.href}>{m.value ? 'Open' : 'Add this'} <ArrowRight size={13} aria-hidden /></Link>
-            </div>
-          </details>
-        ))}
+      <div className="ke-db-start" data-testid="db-next">
+        <svg viewBox="0 0 80 80" width="84" height="84" role="img" aria-label={`${known} of ${total} figures known`}>
+          <circle cx="40" cy="40" r="34" />
+          <circle cx="40" cy="40" r="34" className="on" pathLength={total} strokeDasharray={`${known} ${total}`} data-none={!known || undefined} />
+          <text x="40" y="46" textAnchor="middle">{known}/{total}</text>
+        </svg>
+        {next ? (
+          <div>
+            <strong>{next.title}</strong>
+            <p>{next.why}</p>
+            <Link href={next.href === '#quick-add' && !property ? '#properties' : next.href}>{next.cta} <ArrowRight size={15} aria-hidden /></Link>
+          </div>
+        ) : (
+          <div><strong>Your overview is complete</strong><p>Add each new bill as it comes and these figures stay current.</p></div>
+        )}
       </div>
+      {known > 0 && <div className="ke-db-grid">{metrics.filter((m) => m.value).map(tile)}</div>}
+      {missing.length > 0 && (
+        <details className="ke-db-missing">
+          <summary>Still to fill in ({missing.length})</summary>
+          <div className="ke-db-grid">{missing.map(tile)}</div>
+        </details>
+      )}
 
-      <div className="ke-db-rec" data-testid="db-reconcile">
+      {(reconcile || known > 0) && <div className="ke-db-rec" data-testid="db-reconcile">
         <h3 style={{ ...h2, fontSize: 17 }}>Your bill vs your equipment</h3>
         {reconcile ? (
           <>
@@ -93,13 +117,25 @@ export default function EnergyDashboard({ profile, property }: { profile: Energy
         ) : (
           <p style={{ ...muted, margin: '6px 0 0' }}>{reconcileNote}</p>
         )}
-      </div>
+      </div>}
     </section>
   )
 }
 
 const CSS = `
 .ke-db{display:grid;gap:14px}
+.ke-db-start{display:flex;gap:18px;align-items:center;padding:18px;border-radius:20px;background:color-mix(in srgb,var(--ke-green-400) 9%,var(--ke-dark-card));border:1px solid color-mix(in srgb,var(--ke-green-400) 38%,transparent)}
+.ke-db-start>svg{flex:none}
+.ke-db-start circle{fill:none;stroke:rgb(var(--ke-fg-rgb) / .14);stroke-width:8}
+.ke-db-start circle.on{stroke:var(--ke-green-400);transform:rotate(-90deg);transform-origin:40px 40px;transition:stroke-dasharray .6s cubic-bezier(.2,.8,.2,1)}
+.ke-db-start circle[data-none]{stroke:none}
+.ke-db-start text{font-family:var(--font-display);font-weight:800;font-size:18px;fill:var(--ke-ink-strong)}
+.ke-db-start strong{font-family:var(--font-display);font-size:19px;color:var(--ke-ink-strong);line-height:1.2}
+.ke-db-start p{margin:4px 0 10px;font-size:14px;line-height:1.5;color:var(--ke-dark-text)}
+.ke-db .ke-db-start a{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:8px 18px;border-radius:999px;background:var(--ke-green-400);color:#0d1714;font-weight:700;font-size:14.5px;text-decoration:none}
+.ke-db-missing>summary{cursor:pointer;color:var(--ke-accent-text);font-weight:600;font-size:14.5px;padding:8px 0}
+@media (max-width:420px){.ke-db-start{gap:14px;padding:16px}.ke-db-start>svg{width:64px;height:64px}}
+@media (prefers-reduced-motion:reduce){.ke-db-start circle.on{transition:none}}
 .ke-db-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;align-items:start}
 .ke-db-tile{border-radius:16px;background:var(--ke-dark-card);border:1px solid var(--ke-dark-hairline);transition:border-color .15s}
 .ke-db-tile[open],.ke-db-tile:hover{border-color:var(--ke-green-400)}

@@ -6,6 +6,7 @@ import { Plus, Trash2, Cloud, HardDrive, Pencil, Zap } from 'lucide-react'
 import { PARISHES } from '@/lib/map/parishes'
 import { newClientId, pruneScenario, type ProfileDevice, type ProfileProperty, type ProfileScenario } from '@/lib/energy/profileSchema'
 import { useEnergyProfile, type ProfileSync } from '@/lib/energy/useEnergyProfile'
+import QuickTiles from './QuickTiles'
 import { LABEL_PRESETS, QUICK_GROUPS, QUICK_ITEMS, quickAddDevice } from '@/lib/energy/quickAdd'
 import DeviceForm, { type DevicePreset } from './DeviceForm'
 import ScenarioResults from './ScenarioResults'
@@ -262,10 +263,10 @@ export default function MyEnergyClient() {
               )}
             </div>
             <p style={{ ...muted, margin: 0 }}>Enter each item once. Every tool — backup planning, storm preparation, solar readiness — reads this same list.</p>
-            <div style={{ display: 'grid', gap: 8 }}>
-              <span style={{ ...muted, fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Zap size={14} aria-hidden /> Quick add — typical figures from our reference table, marked “Assumed” until you replace them with your label reading. Items marked “label” need a figure from the appliance first.
-              </span>
+            <div id="quick-add" style={{ display: 'grid', gap: 8, scrollMarginTop: 90 }}>
+              <QuickTiles names={property.devices.map((d) => d.name)} onAdd={quickAdd} />
+              <details>
+                <summary style={{ cursor: 'pointer', color: 'var(--ke-accent-text)', fontWeight: 600, fontSize: 14 }}>More things to add</summary>
               <div style={{ display: 'grid', gap: 8 }} data-testid="quick-presets">
                 {QUICK_GROUPS.filter((g) => g !== 'Business' || property.kind === 'business').map((g) => (
                   <div key={g} style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
@@ -283,6 +284,7 @@ export default function MyEnergyClient() {
                   </div>
                 ))}
               </div>
+              </details>
             </div>
             {property.devices.length === 0 && !adding && <p style={muted}>No equipment yet.</p>}
             {property.devices.map((d) => {

@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import ServiceStatusBadge from '@/components/ServiceStatusBadge'
-import { Sparkles, ClipboardList, FileText, Stamp, Wrench, BadgeCheck, KeyRound, Activity, ArrowRight, CircleAlert } from 'lucide-react'
+import { Sparkles, ClipboardList, FileText, Stamp, Wrench, BadgeCheck, KeyRound, Activity, ArrowRight, CircleAlert, ChevronDown } from 'lucide-react'
 import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import JsonLd from '@/components/JsonLd'
@@ -139,9 +139,12 @@ export default function GoingSolarPage() {
                 <span className="ke-gs-dot" aria-hidden>
                   <s.Icon size={18} />
                 </span>
-                <div>
-                  <div className="ke-gs-n">Step {i + 1}</div>
-                  <h2>{s.title}</h2>
+                <details name="going-solar" open={i === 0}>
+                  <summary>
+                    <span className="ke-gs-n">Step {i + 1}</span>
+                    <h2>{s.title}</h2>
+                    <ChevronDown size={20} aria-hidden />
+                  </summary>
                   <p>{s.body}</p>
                   {s.points && (
                     <ul>
@@ -150,7 +153,7 @@ export default function GoingSolarPage() {
                       ))}
                     </ul>
                   )}
-                </div>
+                </details>
               </li>
             ))}
           </ol>
@@ -248,7 +251,12 @@ const CSS = `
 .ke-gs-h2{font-family:var(--font-display);font-weight:800;font-size:clamp(26px,4vw,38px);letter-spacing:-.02em;color:var(--ke-ink-strong);margin:0 0 18px}
 .ke-gs-steps{list-style:none;margin:0;padding:0;position:relative}
 .ke-gs-steps:before{content:"";position:absolute;left:21px;top:8px;bottom:8px;width:2px;background:linear-gradient(var(--ke-green-500),rgba(120,173,40,.15))}
-.ke-gs-steps>li{position:relative;display:grid;grid-template-columns:44px 1fr;gap:18px;padding:0 0 30px}
+.ke-gs-steps>li{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr);gap:18px;padding:0 0 14px}
+.ke-gs-steps summary{position:relative;display:grid;gap:2px;min-height:48px;padding-right:32px;cursor:pointer;list-style:none;border-radius:10px}
+.ke-gs-steps summary::-webkit-details-marker{display:none}
+.ke-gs-steps summary>svg{position:absolute;right:4px;top:18px;color:var(--ke-dark-text-muted);transition:transform .2s}
+.ke-gs-steps details[open] summary>svg{transform:rotate(180deg)}
+.ke-gs-steps details[open]{padding-bottom:14px}
 .ke-gs-dot{position:relative;z-index:1;display:grid;place-items:center;width:44px;height:44px;border-radius:999px;background:var(--ke-dark-card);border:1px solid rgba(147,201,63,.45);color:var(--ke-accent-text)}
 .ke-gs-n{font-family:var(--font-mono);font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;color:var(--ke-dark-text-muted)}
 .ke-gs-steps h2{font-family:var(--font-display);font-size:22px;color:var(--ke-ink-strong);margin:4px 0 6px}

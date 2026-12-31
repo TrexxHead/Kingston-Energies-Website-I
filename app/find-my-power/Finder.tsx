@@ -1,11 +1,12 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight, RotateCcw, Mail, Check, AlertTriangle } from 'lucide-react'
+import { ArrowRight, RotateCcw, Mail, Check, AlertTriangle, ChevronDown } from 'lucide-react'
 import type { ShopProduct } from '@/lib/catalog'
 import { fmt } from '@/lib/catalog'
-import { DEVICES, recommend, type Answers, type DeviceId, type Duration, type Goal } from '@/lib/shop/recommend'
+import { DEVICES, needsAc, recommend, requiredMah, type Answers, type DeviceId, type Duration, type Goal } from '@/lib/shop/recommend'
+import { picSrc } from '@/lib/energy/appliancePictures'
 import { analytics } from '@/lib/analytics'
 
 const overline = {
@@ -15,48 +16,73 @@ const overline = {
   color: 'var(--ke-accent-text)',
 } as const
 
-const GOALS: { id: Goal; label: string; devices: DeviceId[] }[] = [
-  { id: 'phone', label: 'My phone dies before the day is out', devices: ['usbc_phone'] },
-  { id: 'fast', label: 'I need to charge my devices faster', devices: ['usbc_phone'] },
-  { id: 'outage', label: 'The power goes out and I want backup', devices: ['router', 'lights'] },
-  { id: 'offgrid', label: 'I want off-grid or solar backup', devices: ['router', 'lights'] },
+const GOALS: { id: Goal; label: string; short: string }[] = [
+  { id: 'phone', label: 'My phone dies before the day is out', short: 'Last the day' },
+  { id: 'fast', label: 'I need to charge my devices faster', short: 'Charge faster' },
+  { id: 'outage', label: 'The power goes out and I want backup', short: 'Power cuts' },
+  { id: 'offgrid', label: 'I want off-grid or solar backup', short: 'Off-grid or solar' },
 ]
+const PIC: Record<DeviceId, string> = { usbc_phone: 'phone', lightning_phone: 'phone', tablet: 'tablet', laptop: 'laptop', router: 'router', fan: 'fan', lights: 'lights', tv: 'tv', fridge: 'fridge', cpap: 'cpap' }
+const NAME: Record<DeviceId, string> = { usbc_phone: 'Android or iPhone 15+', lightning_phone: 'iPhone 14 or older', tablet: 'Tablet', laptop: 'Laptop', router: 'Wi-Fi', fan: 'Fan', lights: 'Lights', tv: 'TV', fridge: 'Fridge', cpap: 'CPAP or medical' }
+const START: Answers = { goal: 'phone', devices: [], atOnce: 1, duration: 'day', portable: true, budget: null, fast: false, emergency: false, needAc: 'unsure', hasSolar: 'none' }
 
 const muted = { fontSize: 14, color: 'rgb(var(--ke-text-rgb) / .68)', lineHeight: 1.55 } as const
-const qLabel = { display: 'block', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15, color: 'var(--ke-ink-strong)', margin: '0 0 8px' } as const
-const field = { border: 'none', padding: 0, margin: '0 0 22px', minWidth: 0 } as const
 
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+/** One line of small choices; the answer below changes as they're tapped. */
+function Pick<T extends string | number | boolean>({ label, value, options, onPick }: { label: string; value: T; options: [T, string][]; onPick: (v: T) => void }) {
   return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      style={{
-        padding: '8px 13px', borderRadius: 999, cursor: 'pointer', fontSize: 13.5,
-        border: `1.5px solid ${on ? 'var(--ke-green-400)' : 'var(--ke-dark-hairline)'}`,
-        background: on ? 'rgba(95,184,74,.16)' : 'var(--ke-dark-card)', color: 'var(--ke-ink-strong)', fontWeight: on ? 600 : 400,
-      }}
-    >
-      {children}
-    </button>
+    <fieldset className="ke-fp-q">
+      <legend>{label}</legend>
+      {options.map(([v, l]) => <button key={String(v)} type="button" aria-pressed={v === value} onClick={() => onPick(v)}>{l}</button>)}
+    </fieldset>
   )
 }
 
+/**
+ * One page: put what you own in the bag and the answer sits underneath,
+ * changing with every tap. The remaining questions only refine it.
+ */
 export default function Finder({ products }: { products: ShopProduct[] }) {
-  const [step, setStep] = useState<'goal' | 'details' | 'result'>('goal')
-  const [a, setA] = useState<Answers>({ goal: 'phone', devices: ['usbc_phone'], atOnce: 1, duration: 'day', portable: true, budget: null, fast: false, emergency: false, needAc: 'unsure', hasSolar: 'none' })
+  const [a, setA] = useState<Answers>(START)
   const [budgetText, setBudgetText] = useState('')
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const bag = useRef<HTMLDivElement>(null)
 
-  const set = (patch: Partial<Answers>) => setA((x) => ({ ...x, ...patch }))
-  const toggleDevice = (d: DeviceId) => set({ devices: a.devices.includes(d) ? a.devices.filter((x) => x !== d) : [...a.devices, d] })
-  const result = useMemo(() => (step === 'result' ? recommend(a, products) : null), [step, a, products])
+  const set = (patch: Partial<Answers>) => (setSent(false), setA((x) => ({ ...x, ...patch })))
+  const result = useMemo(() => (a.devices.length ? recommend(a, products) : null), [a, products])
+  // Counted once the choices settle, not on every tap.
   useEffect(() => {
-    if (result) analytics.trackFinderComplete('find_my_power', result.picks.length)
+    if (!result) return
+    const t = window.setTimeout(() => analytics.trackFinderComplete('find_my_power', result.picks.length), 4000)
+    return () => window.clearTimeout(t)
   }, [result])
+
+  function toggle(d: DeviceId, from: HTMLElement) {
+    const adding = !a.devices.includes(d)
+    const devices = adding ? [...a.devices, d] : a.devices.filter((x) => x !== d)
+    // A fridge doesn't go in a rucksack: things that plug into the wall point to backup at home.
+    const wall = devices.some((x) => DEVICES.find((y) => y.id === x)?.ac && x !== 'laptop')
+    const goal: Goal = wall && (a.goal === 'phone' || a.goal === 'fast') ? 'outage' : a.goal
+    set({ devices, goal, portable: wall ? false : a.portable })
+    const img = from.querySelector('img')
+    if (!adding || !img || !bag.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const s = img.getBoundingClientRect()
+    const e = bag.current.getBoundingClientRect()
+    const ghost = img.cloneNode() as HTMLImageElement
+    Object.assign(ghost.style, { position: 'fixed', left: `${s.left}px`, top: `${s.top}px`, width: `${s.width}px`, height: `${s.height}px`, zIndex: '60', pointerEvents: 'none', margin: '0' })
+    document.body.appendChild(ghost)
+    const [dx, dy] = [e.left + e.width / 2 - s.left - s.width / 2, e.top + e.height / 2 - s.top - s.height / 2]
+    const fly = ghost.animate(
+      [{ transform: 'none' }, { transform: `translate(${dx * 0.5}px,${dy * 0.5 - 60}px) scale(.85)`, offset: 0.5 }, { transform: `translate(${dx}px,${dy}px) scale(.3)`, opacity: 0.2 }],
+      { duration: 420, easing: 'cubic-bezier(.4,0,.3,1)' },
+    )
+    fly.onfinish = fly.oncancel = () => {
+      ghost.remove()
+      bag.current?.querySelector('img')?.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.07,.95)' }, { transform: 'scale(1)' }], { duration: 220 })
+    }
+  }
 
   async function emailMyResult() {
     if (!email.trim() || !result) return
@@ -78,96 +104,60 @@ export default function Finder({ products }: { products: ShopProduct[] }) {
     }
   }
 
+  const wall = a.devices.length > 0 && needsAc(a)
+  const small = a.devices.some((d) => DEVICES.find((x) => x.id === d)?.mah)
   return (
-    <section style={{ maxWidth: 760, margin: '0 auto', padding: '96px 24px 120px' }}>
-      <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(34px,6vw,52px)', lineHeight: 1.05, letterSpacing: '-.03em', color: 'var(--ke-ink-strong)', margin: '18px 0 8px' }}>
-        {step === 'goal' ? 'What are you trying to solve?' : step === 'details' ? 'A few details.' : result?.picks.length ? 'Here’s what fits.' : 'An honest answer.'}
-      </h1>
+    <section className="ke-fp">
+      <style>{CSS}</style>
+      <h1>What do you need to keep going?</h1>
+      <p className="ke-fp-lead">Tap what you own. We’ll match it to what we actually stock.</p>
 
-      {step === 'goal' && (
-        <>
-          <p style={{ ...muted, fontSize: 16, margin: '0 0 32px' }}>Pick the one closest to your situation — then a few quick details so we can match it to what we actually stock.</p>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {GOALS.map((g) => (
-              <button
-                key={g.id}
-                type="button"
-                onClick={() => { set({ goal: g.id, devices: g.devices, needAc: g.id === 'outage' || g.id === 'offgrid' ? 'unsure' : 'no', portable: g.id === 'phone' || g.id === 'fast', emergency: g.id === 'outage' }); setStep('details') }}
-                style={{ textAlign: 'left', padding: '18px 22px', borderRadius: 16, border: '1.5px solid var(--ke-dark-hairline)', background: 'var(--ke-dark-card)', color: 'var(--ke-ink-strong)', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 15.5, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}
-              >
-                {g.label}
-                <ArrowRight size={16} color="var(--ke-green-400)" style={{ flexShrink: 0 }} />
-              </button>
-            ))}
-          </div>
-        </>
-      )}
+      <div className="ke-fp-top" data-testid="fmp-details">
+        <div className="ke-fp-tiles" role="group" aria-label="What you want to charge or run">
+          {DEVICES.map((d) => (
+            <button key={d.id} type="button" aria-pressed={a.devices.includes(d.id)} onClick={(e) => toggle(d.id, e.currentTarget)} data-testid={`fmp-${d.id}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={picSrc(PIC[d.id])} alt="" width={64} height={64} />
+              <span>{NAME[d.id]}</span>
+            </button>
+          ))}
+        </div>
+        <div className="ke-fp-bag" ref={bag} aria-live="polite" data-testid="fmp-bag">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={picSrc('bag')} alt="" width={150} height={150} />
+          {!a.devices.length ? (
+            <p>Your bag is empty.</p>
+          ) : (
+            <p>
+              <strong>{a.devices.length === 1 ? '1 thing' : `${a.devices.length} things`} to power</strong>
+              {wall ? 'Needs a unit with a wall socket (AC).' : small ? `Needs about ${requiredMah(a).toLocaleString('en-JM')} mAh for ${a.duration === 'days' ? 'several days' : a.duration === 'day' ? 'a day' : 'a few hours'}.` : 'No wall socket needed.'}
+            </p>
+          )}
+        </div>
+      </div>
 
-      {step === 'details' && (
-        <form
-          data-testid="fmp-details"
-          onSubmit={(e) => { e.preventDefault(); const b = Number(budgetText.replace(/[^\d.]/g, '')); set({ budget: b > 0 ? b : null }); setStep('result') }}
-          style={{ marginTop: 18 }}
-        >
-          <p style={{ ...muted, margin: '0 0 22px' }}>Everything is optional — skip what you don’t know.</p>
-          <fieldset style={field}>
-            <legend style={qLabel}>What do you want to keep charged or running?</legend>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {DEVICES.map((d) => <Chip key={d.id} on={a.devices.includes(d.id)} onClick={() => toggleDevice(d.id)}>{d.label}</Chip>)}
+      <div className="ke-fp-qs">
+        <Pick label="What for?" value={a.goal} options={GOALS.map((g) => [g.id, g.short])} onPick={(goal) => set({ goal, portable: goal === 'phone' || goal === 'fast', emergency: goal === 'outage' })} />
+        <Pick<Duration> label="How long without power?" value={a.duration} options={[['hours', 'A few hours'], ['day', 'About a day'], ['days', 'Several days']]} onPick={(duration) => set({ duration })} />
+        <details className="ke-fp-more">
+          <summary>Narrow it down <ChevronDown size={16} aria-hidden /></summary>
+          <div className="ke-fp-qs">
+            <Pick<1 | 2 | 3> label="How many at the same time?" value={a.atOnce} options={[[1, '1'], [2, '2'], [3, '3 or more']]} onPick={(atOnce) => set({ atOnce })} />
+            <Pick label="Carry it, or keep it at home?" value={a.portable} options={[[true, 'Carry it'], [false, 'Stays at home']]} onPick={(portable) => set({ portable })} />
+            <Pick<Answers['needAc']> label="Wall socket (AC) on it?" value={a.needAc} options={[['yes', 'Yes'], ['no', 'No'], ['unsure', 'Not sure']]} onPick={(needAc) => set({ needAc })} />
+            <Pick label="Fast charging?" value={a.fast} options={[[true, 'It matters'], [false, 'Not fussed']]} onPick={(fast) => set({ fast })} />
+            <Pick<Answers['hasSolar']> label="Already own a panel or battery?" value={a.hasSolar} options={[['none', 'Neither'], ['panel', 'Solar panel'], ['battery', 'Battery'], ['both', 'Both']]} onPick={(hasSolar) => set({ hasSolar })} />
+            <div className="ke-fp-q">
+              <label htmlFor="fmp-budget">Most you’d spend (J$)</label>
+              <input id="fmp-budget" inputMode="numeric" placeholder="Optional" value={budgetText} onChange={(e) => { setBudgetText(e.target.value); const b = Number(e.target.value.replace(/[^\d.]/g, '')); set({ budget: b > 0 ? b : null }) }} />
             </div>
-          </fieldset>
-          <fieldset style={field}>
-            <legend style={qLabel}>How many need charging at the same time?</legend>
-            <div style={{ display: 'flex', gap: 8 }}>
-              {([1, 2, 3] as const).map((n) => <Chip key={n} on={a.atOnce === n} onClick={() => set({ atOnce: n })}>{n === 3 ? '3 or more' : n}</Chip>)}
-            </div>
-          </fieldset>
-          <fieldset style={field}>
-            <legend style={qLabel}>How long do you usually go without power?</legend>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {([['hours', 'A few hours'], ['day', 'About a day'], ['days', 'Several days']] as [Duration, string][]).map(([id, l]) => <Chip key={id} on={a.duration === id} onClick={() => set({ duration: id })}>{l}</Chip>)}
-            </div>
-          </fieldset>
-          <fieldset style={field}>
-            <legend style={qLabel}>Carry it around, or keep it at home?</legend>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <Chip on={a.portable} onClick={() => set({ portable: true })}>Carry it</Chip>
-              <Chip on={!a.portable} onClick={() => set({ portable: false })}>Stays at home</Chip>
-            </div>
-          </fieldset>
-          <fieldset style={field}>
-            <legend style={qLabel}>Do you need a normal wall socket (AC) on it?</legend>
-            <div style={{ display: 'flex', gap: 8 }}>
-              {(['yes', 'no', 'unsure'] as const).map((v) => <Chip key={v} on={a.needAc === v} onClick={() => set({ needAc: v })}>{v === 'unsure' ? 'Not sure' : v === 'yes' ? 'Yes' : 'No'}</Chip>)}
-            </div>
-          </fieldset>
-          <fieldset style={field}>
-            <legend style={qLabel}>Anything else?</legend>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              <Chip on={a.fast} onClick={() => set({ fast: !a.fast })}>Fast charging matters</Chip>
-              <Chip on={a.emergency} onClick={() => set({ emergency: !a.emergency })}>I’m preparing for emergencies</Chip>
-            </div>
-          </fieldset>
-          <fieldset style={field}>
-            <legend style={qLabel}>Do you already own a solar panel or battery?</legend>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {([['none', 'Neither'], ['panel', 'Solar panel'], ['battery', 'Battery / power station'], ['both', 'Both']] as const).map(([id, l]) => <Chip key={id} on={a.hasSolar === id} onClick={() => set({ hasSolar: id })}>{l}</Chip>)}
-            </div>
-          </fieldset>
-          <div style={field}>
-            <label htmlFor="fmp-budget" style={qLabel}>Maximum budget (J$)</label>
-            <input id="fmp-budget" inputMode="numeric" placeholder="Optional, e.g. 10,000" value={budgetText} onChange={(e) => setBudgetText(e.target.value)}
-              style={{ width: 220, padding: '11px 14px', borderRadius: 10, border: '1px solid rgb(var(--ke-fg-rgb) / .14)', background: 'rgb(var(--ke-fg-rgb) / .04)', color: 'var(--ke-ink-strong)', fontSize: 14 }} />
           </div>
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            <button type="submit" style={{ ...ctaPrimary, border: 'none', cursor: 'pointer' }}>Show my options <ArrowRight size={16} /></button>
-            <button type="button" onClick={() => setStep('goal')} style={ctaGhost}><RotateCcw size={15} /> Back</button>
-          </div>
-        </form>
-      )}
+        </details>
+      </div>
 
-      {step === 'result' && result && (
-        <div data-testid="fmp-result" style={{ marginTop: 10 }}>
+      {result && (
+        <div data-testid="fmp-result" style={{ marginTop: 28 }}>
+          <h2 className="ke-fp-h2">{result.picks.length ? 'Here’s what fits' : 'An honest answer'}</h2>
           {result.noFit && (
             <div data-testid="fmp-nofit" style={{ background: 'var(--ke-dark-card)', border: '1px solid rgba(247,148,30,.5)', borderRadius: 20, padding: 24 }}>
               <div style={{ display: 'flex', gap: 10, alignItems: 'center', color: 'var(--ke-amber-text)', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 18 }}>
@@ -186,7 +176,7 @@ export default function Finder({ products }: { products: ShopProduct[] }) {
               <article key={p.role} data-testid={`fmp-pick-${p.role}`} style={{ background: 'var(--ke-dark-card)', border: '1px solid var(--ke-dark-hairline)', borderRadius: 20, padding: 22 }}>
                 <div style={{ ...overline, fontSize: 11 }}>{p.title.toUpperCase()}</div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'baseline', marginTop: 8 }}>
-                  <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 21, color: 'var(--ke-ink-strong)', margin: 0 }}>{p.product.name}</h2>
+                  <h3 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 21, color: 'var(--ke-ink-strong)', margin: 0 }}>{p.product.name}</h3>
                   <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 20, color: 'var(--ke-ink-strong)' }}>{fmt(p.product.price)}</span>
                 </div>
                 <div style={{ fontSize: 12.5, color: p.product.inStock ? 'var(--ke-accent-text)' : 'var(--ke-amber-text)', marginTop: 4 }}>{p.stock}</div>
@@ -212,10 +202,7 @@ export default function Finder({ products }: { products: ShopProduct[] }) {
           <p style={{ ...muted, fontSize: 12.5, marginTop: 14 }}>
             Picks use each product’s listed capacity, ports and output, and published phone battery sizes. Nothing here is a guarantee of runtime — the product page shows what’s verified.
           </p>
-          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 10 }}>
-            <button type="button" onClick={() => setStep('details')} style={ctaGhost}>Change my answers</button>
-            <button type="button" onClick={() => { setStep('goal'); setSent(false) }} style={ctaGhost}><RotateCcw size={15} /> Start over</button>
-          </div>
+          <button type="button" onClick={() => { setA(START); setBudgetText(''); setSent(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }} style={{ ...ctaGhost, marginTop: 10 }}><RotateCcw size={15} /> Start over</button>
 
           {!sent ? (
             <div style={{ marginTop: 20, display: 'flex', gap: 8 }}>
@@ -266,3 +253,35 @@ const ctaGhost = {
   fontSize: 14.5,
   cursor: 'pointer',
 } as const
+
+const CSS = `
+.ke-fp{max-width:920px;margin:0 auto;padding:96px 20px 110px}
+.ke-fp h1{font-family:var(--font-display);font-weight:800;font-size:clamp(32px,6vw,52px);line-height:1.05;letter-spacing:-.03em;color:var(--ke-ink-strong);margin:12px 0 8px}
+.ke-fp-lead{margin:0 0 22px;font-size:16.5px;color:var(--ke-dark-text)}
+.ke-fp-top{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:18px;align-items:start}
+.ke-fp-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.ke-fp-tiles button{display:grid;justify-items:center;align-content:start;gap:6px;min-height:118px;padding:12px 6px 10px;border-radius:18px;border:1.5px solid var(--ke-dark-hairline);background:var(--ke-dark-card);color:var(--ke-ink-strong);font:inherit;font-size:12.5px;line-height:1.25;text-align:center;cursor:pointer;transition:transform .15s,border-color .15s}
+.ke-fp-tiles button:active{transform:scale(.96)}
+.ke-fp-tiles button[aria-pressed=true]{border-color:var(--ke-green-400);background:color-mix(in srgb,var(--ke-green-400) 14%,var(--ke-dark-card));font-weight:700}
+.ke-fp-tiles img{width:64px;height:64px;object-fit:contain}
+.ke-fp-bag{position:sticky;top:84px;display:grid;justify-items:center;gap:4px;padding:16px;border-radius:22px;background:color-mix(in srgb,var(--ke-green-400) 9%,var(--ke-dark-card));text-align:center}
+.ke-fp-bag p{margin:0;font-size:13.5px;line-height:1.45;color:var(--ke-dark-text)}
+.ke-fp-bag strong{display:block;font-family:var(--font-display);font-size:18px;color:var(--ke-ink-strong)}
+.ke-fp-qs{display:grid;gap:16px;margin-top:22px}
+.ke-fp-q{border:0;padding:0;margin:0;min-width:0;display:flex;flex-wrap:wrap;gap:8px}
+.ke-fp-q legend,.ke-fp-q label{padding:0;margin:0 0 8px;font-weight:700;font-size:14.5px;color:var(--ke-ink-strong);width:100%}
+.ke-fp-q button{min-height:40px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--ke-dark-hairline);background:var(--ke-dark-card);color:var(--ke-ink-strong);font:inherit;font-size:14px;cursor:pointer}
+.ke-fp-q button[aria-pressed=true]{border-color:var(--ke-green-400);background:color-mix(in srgb,var(--ke-green-400) 16%,var(--ke-dark-card));font-weight:700}
+.ke-fp-q input{width:200px;padding:11px 14px;border-radius:12px;border:1px solid rgb(var(--ke-fg-rgb) / .2);background:var(--ke-dark-card);color:var(--ke-ink-strong);font-size:16px}
+.ke-fp-more>summary{display:inline-flex;align-items:center;gap:6px;min-height:40px;cursor:pointer;color:var(--ke-accent-text);font-weight:600;font-size:14.5px;list-style:none}
+.ke-fp-more>summary::-webkit-details-marker{display:none}
+.ke-fp-more[open]>summary svg{transform:rotate(180deg)}
+.ke-fp-more>.ke-fp-qs{margin-top:10px}
+.ke-fp-h2{font-family:var(--font-display);font-weight:800;font-size:28px;letter-spacing:-.02em;color:var(--ke-ink-strong);margin:0 0 14px}
+@media (max-width:760px){
+.ke-fp-top{grid-template-columns:1fr}
+.ke-fp-bag{position:static;grid-template-columns:78px 1fr;justify-items:start;align-items:center;gap:14px;text-align:left;padding:10px 16px}
+.ke-fp-bag img{width:78px;height:78px}
+}
+@media (max-width:380px){.ke-fp-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+`

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { card, muted, h2, input } from '@/app/my-energy/_components/ui'
-import { CalendarPlus, BellRing } from 'lucide-react'
+import { CalendarPlus, BellRing, ChevronDown } from 'lucide-react'
 import { NET_BILLING_STEPS, DOCUMENTS } from './steps'
 import { followUpIcs } from '@/lib/netBilling/ics'
 
@@ -18,6 +18,7 @@ export default function NetBillingTracker() {
   const [state, setState] = useState<Record<string, Entry>>({})
   const [docs, setDocs] = useState<Record<string, boolean>>({})
   const [today, setToday] = useState('')
+  const [openId, setOpenId] = useState<string | null>(null)
   useEffect(() => {
     try {
       setState(JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {})
@@ -67,7 +68,7 @@ export default function NetBillingTracker() {
   return (
     <section style={{ ...card, display: 'grid', gap: 14 }} aria-labelledby="nb-track">
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'baseline' }}>
-        <h2 id="nb-track" style={h2}>My progress</h2>
+        <h2 id="nb-track" style={h2}>The steps, and where you are</h2>
         <span style={muted} aria-live="polite">
           {done} of {NET_BILLING_STEPS.length} steps done{current ? ` · next: ${current.title.toLowerCase()}` : ' · all done'}
         </span>
@@ -85,9 +86,13 @@ export default function NetBillingTracker() {
           </div>
         </div>
       )}
+      <div className="ke-nb-bar" role="img" aria-label={`${done} of ${NET_BILLING_STEPS.length} steps done`}>
+        {NET_BILLING_STEPS.map((s) => <i key={s.id} data-on={!!state[s.id]?.done || undefined} data-now={current?.id === s.id || undefined} />)}
+      </div>
       <ol className="ke-nb-list">
         {NET_BILLING_STEPS.map((s, i) => {
           const e = state[s.id]
+          const shown = openId ? openId === s.id : current?.id === s.id
           return (
             <li key={s.id} className={e?.done ? 'is-done' : current?.id === s.id ? 'is-current' : ''}>
               <label className="ke-nb-head">
@@ -96,10 +101,12 @@ export default function NetBillingTracker() {
                   <strong>
                     {i + 1}. {s.title}
                   </strong>
-                  <small>{s.outcome}</small>
+                  {shown && <small>{s.outcome}</small>}
                 </span>
               </label>
-              {(e?.done || current?.id === s.id) && (
+              <button type="button" className="ke-nb-open" aria-expanded={shown} aria-label={`${shown ? 'Hide' : 'Show'} step ${i + 1}, ${s.title}`} onClick={() => setOpenId(shown ? 'none' : s.id)}><ChevronDown size={17} aria-hidden /></button>
+              {shown && <p className="ke-nb-body">{s.body}</p>}
+              {shown && (
                 <div className="ke-nb-fields">
                   <input aria-label={`${s.title}: date`} type="date" style={input} value={e?.date ?? ''} onChange={(ev) => update(s.id, { date: ev.target.value })} />
                   <input aria-label={`${s.title}: notes`} style={input} placeholder="Reference number, who you spoke to…" maxLength={200} value={e?.note ?? ''} onChange={(ev) => update(s.id, { note: ev.target.value })} />

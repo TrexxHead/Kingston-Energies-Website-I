@@ -3,8 +3,7 @@ import Navbar from '@/components/Navbar'
 import Footer from '@/components/Footer'
 import JsonLd from '@/components/JsonLd'
 import { buildBreadcrumbs } from '@/lib/structuredData'
-import GeneratorCalc from './_components/GeneratorCalc'
-import PumpCalc from './_components/PumpCalc'
+import WorkTools from './_components/WorkTools'
 
 export const metadata = {
   title: 'Energy tools for businesses and farms in Jamaica',
@@ -29,8 +28,7 @@ export default function BusinessToolsPage() {
           </p>
         </section>
         <div style={{ maxWidth: 1100, margin: '0 auto', padding: '0 20px 80px', display: 'grid', gap: 20 }}>
-          <GeneratorCalc />
-          <PumpCalc />
+          <WorkTools />
         </div>
       </main>
       <Footer />

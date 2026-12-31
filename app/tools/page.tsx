@@ -6,6 +6,7 @@ import JsonLd from '@/components/JsonLd'
 import ServiceStatusBadge from '@/components/ServiceStatusBadge'
 import { buildBreadcrumbs } from '@/lib/structuredData'
 import { TOOL_GROUPS } from '@/components/nav/energyNav'
+import PickUp from './_components/PickUp'
 import { NEEDS } from '@/lib/customerNeeds'
 
 export const metadata = {
@@ -28,6 +29,8 @@ export default function ToolsPage() {
           <p>No sign-up. Every answer shows how it was worked out.</p>
           <ServiceStatusBadge id="energy_tools" explain />
         </section>
+
+        <PickUp />
 
         <section aria-labelledby="tl-needs" className="ke-tl-block">
           <h2 id="tl-needs">Start from what you need</h2>
@@ -76,6 +79,7 @@ const CSS = `
 .ke-tl-needs a{display:flex;align-items:center;gap:12px;min-height:56px;padding:12px 16px;border-radius:16px;background:rgb(var(--ke-fg-rgb) / .04);border:1px solid rgb(var(--ke-fg-rgb) / .1);color:var(--ke-ink-strong);text-decoration:none;font-weight:600}
 .ke-tl-needs a svg:first-child{color:var(--ke-accent-text);flex:none}
 .ke-tl-needs a span{flex:1}
+.ke-tl-needs a.is-todo{border-color:rgba(110,200,90,.5);background:rgba(63,157,42,.08)}
 .ke-tl-needs a:hover,.ke-tl-card:hover{border-color:var(--ke-green-400)}
 .ke-tl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
 .ke-tl-card{display:grid;gap:4px;height:100%;padding:16px;border-radius:16px;background:rgb(var(--ke-fg-rgb) / .04);border:1px solid rgb(var(--ke-fg-rgb) / .1);text-decoration:none}

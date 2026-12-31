@@ -185,3 +185,20 @@ export function buildDashboard(input: DashInput): { metrics: Metric[]; reconcile
   }
   return { metrics, reconcile, reconcileNote }
 }
+
+/** The figures a customer can fill in themselves; savings needs a visit, so it never counts against them. */
+export function progressOf(metrics: Metric[]): { known: number; total: number } {
+  const own = metrics.filter((m) => m.id !== 'savings')
+  return { known: own.filter((m) => m.value).length, total: own.length }
+}
+
+/** The one thing to do next: whichever missing entry unlocks the most figures. */
+export function nextStep(metrics: Metric[]): { href: string; title: string; why: string; cta: string } | null {
+  const missing = (id: Metric['id']) => metrics.some((m) => m.id === id && !m.value)
+  if (missing('month_cost')) return { href: '/bill-explainer', title: 'Read your latest JPS bill', why: 'One photo or app screenshot fills in your monthly use, daily use and cost.', cta: 'Add a bill' }
+  if (missing('top')) return { href: '#quick-add', title: 'Tap what you own', why: 'We’ll show which appliance uses the most, and how much of your bill the list explains.', cta: 'Choose appliances' }
+  if (missing('backup')) return { href: '/storm-ready#backup-runtime', title: 'See how long you’d last in an outage', why: 'Pick what must stay on and slide to your battery’s size.', cta: 'Try it' }
+  if (missing('solar')) return { href: '/solar', title: 'See what your roof could make', why: 'Tap your roof on the satellite map; it takes about a minute.', cta: 'Find my roof' }
+  if (missing('storm')) return { href: '/storm-ready', title: 'Start the storm checklist', why: 'Tick off what you have ready, and keep it on your phone.', cta: 'Open checklist' }
+  return null
+}

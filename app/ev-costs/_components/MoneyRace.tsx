@@ -5,16 +5,14 @@ import { Car } from 'lucide-react'
 import CarPhoto from '@/components/garage/CarPhoto'
 import TiltRange from '@/components/motion/TiltRange'
 import { fmt } from '@/app/my-energy/_components/ui'
-import { designFor } from '@/lib/vehicles/designs'
-import { photoFor } from '@/lib/vehicles/carPhotos'
+import { photoMatch } from '@/lib/vehicles/carPhotos'
 import type { Vehicle } from '@/lib/vehicles/vehicle'
 
 /** The same money in each car, and how far it goes. Uses the cost per km already worked out below it. */
 export default function MoneyRace({ lanes, vehicle }: { lanes: { k: string; perKm: number; kind: 'petrol' | 'hybrid' | 'ev' }[]; vehicle: Vehicle | null }) {
   const [money, setMoney] = useState(5000)
   const best = Math.max(...lanes.map((l) => 1 / l.perKm))
-  const design = vehicle ? designFor(vehicle.make, vehicle.model, vehicle.year) : null
-  const photo = photoFor(design?.id)
+  const photo = vehicle ? photoMatch(vehicle.make, vehicle.model, vehicle.year, vehicle.bodyStyle, vehicle.look).photo : null
   const mine = vehicle?.powertrain === 'hev' ? 'petrol' : 'ev'
   return (
     <div className="ke-mr" data-testid="money-race">

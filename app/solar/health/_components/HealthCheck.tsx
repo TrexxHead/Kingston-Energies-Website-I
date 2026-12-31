@@ -129,6 +129,11 @@ export default function HealthCheck() {
 }
 
 const CSS = `
+.ke-ph-drop{position:relative;display:grid;justify-items:center;gap:4px;padding:26px 16px;border-radius:18px;border:2px dashed color-mix(in srgb,var(--ke-green-400) 55%,transparent);background:color-mix(in srgb,var(--ke-green-400) 7%,transparent);color:var(--ke-dark-text);font-size:13.5px;text-align:center;cursor:pointer}
+.ke-ph-drop svg{color:var(--ke-accent-text)}
+.ke-ph-drop strong{font-size:16px;color:var(--ke-ink-strong)}
+.ke-ph-drop:focus-within{outline:2px solid var(--ke-focus,#3f8ae0);outline-offset:2px}
+.ke-ph-file{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 .ke-hc-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 @media (max-width:560px){.ke-hc-grid{grid-template-columns:1fr}}
 .ke-hc-check{display:flex;gap:8px;align-items:flex-start;margin-top:14px;color:var(--ke-dark-text);font-size:13.5px}

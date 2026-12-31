@@ -12,6 +12,7 @@ import { generatorAnnual, type CostLine } from '@/lib/energy/engine/generatorAnn
 import { useActiveRecord } from '@/lib/refdata/useRefData'
 import { LoadNotice, StaleNote } from '@/components/net/LoadNotice'
 import Glide from '@/components/motion/Glide'
+import LoadPicker from './LoadPicker'
 
 const num = (v: string) => (v.trim() === '' ? undefined : Number(v.replace(/,/g, '')))
 const digits = (v: string) => v.replace(/[^\d.,]/g, '')
@@ -178,6 +179,12 @@ export default function GeneratorCalc() {
             )}
           </div>
         </div>
+        {!varies && (
+          <details className="ke-bt-more">
+            <summary>Don’t know your load? Tap what you run</summary>
+            <div style={{ marginTop: 10 }}><LoadPicker onUse={setLoad} /></div>
+          </details>
+        )}
         <div data-testid="gen-year">
           <CalcAdvanced summary="A year of running it — and how a battery compares" defaultOpen={yearAsked}>
             <div role="radiogroup" aria-label="How it’s used" className="ke-bt-seg">

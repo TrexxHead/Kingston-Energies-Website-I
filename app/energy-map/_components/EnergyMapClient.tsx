@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { CircleCheck, CircleX, CircleHelp, Navigation, LocateFixed, Flag, Lock } from 'lucide-react'
+import { CircleCheck, CircleX, CircleHelp, Navigation, LocateFixed, Flag, Lock, Zap, Car, SlidersHorizontal } from 'lucide-react'
 import { PARISHES, COVERAGE_LABEL, type CoverageState } from '@/lib/map/parishes'
 import { DISPLAY_LABEL, type DisplayState, type GroupStatus } from '@/lib/map/status'
 import { card, label, input, muted, h2, Btn } from '@/app/my-energy/_components/ui'
@@ -79,9 +79,9 @@ const STATE_ICON: Record<DisplayState, typeof CircleCheck> = {
   out_of_service: CircleX,
 }
 const STATE_COLOR: Record<DisplayState, string> = {
-  available: 'var(--ke-green-400)',
-  status_unknown: 'var(--ke-gray-400)',
-  out_of_service: '#f6a5a5',
+  available: 'var(--ke-accent-text)',
+  status_unknown: 'var(--ke-dark-text-muted)',
+  out_of_service: 'var(--ke-danger-text)',
 }
 const ACCESS_LABEL: Record<string, string> = { public: 'Public', customers_only: 'Customers only', restricted: 'Restricted', private: 'Private', unknown: 'Access not confirmed' }
 
@@ -136,6 +136,8 @@ export default function EnergyMapClient() {
   const [me, setMe] = useState<{ lat: number; lng: number } | null>(null)
   const [geoMsg, setGeoMsg] = useState<string | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
+  const [showFilters, setShowFilters] = useState(false)
+  const filterCount = [parish, connector, current, minKw, !publicOnly, onlyFits].filter(Boolean).length
   const [reporting, setReporting] = useState<{ stationId?: string; name?: string } | null>(null)
   const [embedFor, setEmbedFor] = useState<string | null>(null)
   const [discovered, setDiscovered] = useState<DiscoveredResults | null>(null)
@@ -260,8 +262,21 @@ export default function EnergyMapClient() {
 
   return (
     <div style={{ display: 'grid', gap: 20 }}>
-      {/* Filters */}
-      <section style={{ ...card, display: 'grid', gap: 12 }} aria-label="Filters">
+      <style>{FILTER_CSS}</style>
+      {/* One row of quick choices; everything else is behind Filters so the map comes first. */}
+      <section style={{ display: 'grid', gap: 10 }} aria-label="Find a charger">
+        <div className="ke-mf-row">
+          <button type="button" className="ke-mf-chip" aria-pressed={!!me} onClick={nearby}><LocateFixed size={15} aria-hidden /> Near me</button>
+          <button type="button" className="ke-mf-chip" aria-pressed={current === 'DC'} onClick={() => setCurrent(current === 'DC' ? '' : 'DC')}><Zap size={15} aria-hidden /> Fast (DC)</button>
+          {hasPorts && <button type="button" className="ke-mf-chip" aria-pressed={onlyFits} onClick={() => setOnlyFits(!onlyFits)} data-testid="map-fits"><Car size={15} aria-hidden /> Fits my car</button>}
+          <button type="button" className="ke-mf-chip" aria-expanded={showFilters} aria-controls="map-filters" onClick={() => setShowFilters((v) => !v)} data-testid="map-filters-toggle">
+            <SlidersHorizontal size={15} aria-hidden /> Filters{filterCount ? ` (${filterCount})` : ''}
+          </button>
+          {filterCount > 0 && <button type="button" className="ke-mf-clear" onClick={() => (setParish(''), setConnector(''), setCurrent(''), setMinKw(''), setPublicOnly(true), setOnlyFits(false))}>Clear</button>}
+        </div>
+        {geoMsg && <span role="status" style={muted}>{geoMsg}</span>}
+        {showFilters && (
+          <div id="map-filters" style={{ ...card, display: 'grid', gap: 12 }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(135px,1fr))', gap: 10, alignItems: 'end' }}>
           <div>
             <label htmlFor="f-parish" style={label}>Parish</label>
@@ -296,26 +311,14 @@ export default function EnergyMapClient() {
           <label style={{ ...muted, display: 'flex', gap: 8, alignItems: 'center' }}>
             <input type="checkbox" checked={publicOnly} onChange={(e) => setPublicOnly(e.target.checked)} /> Public access only
           </label>
-          {hasPorts && (
-            <label style={{ ...muted, display: 'flex', gap: 8, alignItems: 'center' }}>
-              <input type="checkbox" checked={onlyFits} onChange={(e) => setOnlyFits(e.target.checked)} /> Only chargers that fit my car
-            </label>
-          )}
         </div>
         <p style={{ ...muted, margin: 0, fontSize: 12.5 }}>Chargers missing a filtered detail stay in the list and are marked unknown rather than hidden.</p>
+          </div>
+        )}
         <VehicleChip vehicles={vehicles} vehicle={vehicle} onPick={setPick} returnTo="/energy-map" emptyText="Add your EV in My Garage to see which chargers fit it and how long a charge takes." />
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-          <Btn variant="ghost" onClick={nearby}>
-            <LocateFixed size={14} aria-hidden /> Nearby
-          </Btn>
-          <Btn variant="ghost" onClick={() => setReporting({})}>
-            <Flag size={14} aria-hidden /> Tell us about a missing charger
-          </Btn>
-          {geoMsg && <span role="status" style={muted}>{geoMsg}</span>}
-        </div>
       </section>
 
-      {reporting && <ReportForm stationId={reporting.stationId} stationName={reporting.name} onClose={() => setReporting(null)} />}
+      {reporting?.stationId && <ReportForm stationId={reporting.stationId} stationName={reporting.name} onClose={() => setReporting(null)} />}
 
       {/* Map — two independent views behind one tab bar */}
       <section aria-label="Map" style={{ display: 'grid', gap: 10 }}>
@@ -416,7 +419,7 @@ export default function EnergyMapClient() {
         )}
         {!loading && !loadError && sorted.length === 0 && (
           <p style={{ ...card, ...muted, margin: 0 }}>
-            No verified locations match{parish || connector || current || minKw ? ' these filters' : ' yet'}. We only list chargers we have confirmed from a named source, so this does not mean there are none — if you know one, tell us above.
+            No verified locations match{parish || connector || current || minKw ? ' these filters' : ' yet'}. We only list chargers we have confirmed from a named source, so this does not mean there are none — if you know one, tell us below.
           </p>
         )}
         {sorted.map((s) => (
@@ -516,6 +519,12 @@ export default function EnergyMapClient() {
         </Handoff>
       </section>
 
+      <section style={{ ...card, display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
+        <span style={{ ...muted, fontSize: 14.5 }}>Know a charger that isn’t here?</span>
+        <Btn variant="ghost" onClick={() => setReporting({})}><Flag size={14} aria-hidden /> Tell us about it</Btn>
+      </section>
+      {reporting && !reporting.stationId && <ReportForm onClose={() => setReporting(null)} />}
+
       {/* Google results — visually and textually separate from the registry */}
       {discovered && (
         <section aria-labelledby="google-title" style={{ display: 'grid', gap: 12 }}>
@@ -552,3 +561,10 @@ export default function EnergyMapClient() {
     </div>
   )
 }
+
+const FILTER_CSS = `
+.ke-mf-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ke-mf-chip{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:8px 14px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .2);background:var(--ke-dark-card);color:var(--ke-ink-strong);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.ke-mf-chip[aria-pressed=true],.ke-mf-chip[aria-expanded=true]{border-color:var(--ke-green-400);background:color-mix(in srgb,var(--ke-green-400) 16%,var(--ke-dark-card))}
+.ke-mf-clear{min-height:42px;padding:8px 6px;border:0;background:none;color:var(--ke-accent-text);font:inherit;font-size:14px;font-weight:600;text-decoration:underline;cursor:pointer}
+`

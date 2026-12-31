@@ -99,7 +99,7 @@ export default function RoofView({ plan, chosen, latDeg, kept, shadeLost, around
         <p>Tell us what’s on and round your roof. The panels move and the shade comes off your estimate.</p>
       </header>
       <div className="ke-rv-box">
-        <div className="ke-rv-stage" role="img" aria-label={`Your roof ${view === 'top' ? 'from above' : 'in 3D'} with ${chosen.length} panels${items ? `, ${items} item${items === 1 ? '' : 's'} on it` : ''}${around?.near.length ? ` and ${around.near.length} buildings round it` : ''}. At ${clock(hour)} in ${month}: ${now}`}>
+        <div className="ke-rv-stage" role="img" aria-label={`Your roof ${view === 'top' ? 'from above' : 'in 3D'} with ${chosen.length} panel${chosen.length === 1 ? '' : 's'}${items ? `, ${items} item${items === 1 ? '' : 's'} on it` : ''}${around?.near.length ? ` and ${around.near.length} buildings round it` : ''}. At ${clock(hour)} in ${month}: ${now}`}>
           {failed ? <PlanDrawing plan={plan} chosen={chosen} /> : (
             <RoofScene plan={plan} chosen={chosen} near={around?.near ?? NONE} heights={around?.heights ?? NO_HEIGHTS} trees={around?.trees ?? NO_TREES} slope={around?.ground?.slope ?? LEVEL} latDeg={latDeg} day={day} hour={hour} view={view} zoom={zoom} onMove={onMove} onMoveTree={(i, lng, lat) => around?.onTree(i, { lng, lat })} selected={selected} onSelect={setSelected} onFail={() => setFailed(true)} spots={picking} onSpot={onPanel} />
           )}

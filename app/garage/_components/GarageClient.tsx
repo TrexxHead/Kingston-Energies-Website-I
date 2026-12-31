@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Plus, Pencil, Trash2, Star, Cloud, HardDrive, Zap, Fuel, BatteryCharging, Map as MapIcon, Route, Sun, CloudLightning, Gauge, Plug } from 'lucide-react'
 import { useEnergyProfile } from '@/lib/energy/useEnergyProfile'
-import { POWERTRAIN_LABEL, BODY_LABEL, PAINT, SPEC_BASIS_LABEL, VEHICLE_LIMIT, MARKET_LABEL, plugsIn, primaryVehicle, vehicleName, type Vehicle, type Spec } from '@/lib/vehicles/vehicle'
+import { POWERTRAIN_LABEL, BODY_LABEL, SPEC_BASIS_LABEL, VEHICLE_LIMIT, MARKET_LABEL, plugsIn, primaryVehicle, vehicleName, type Vehicle, type Spec } from '@/lib/vehicles/vehicle'
 import { card, muted, h2, Btn } from '@/app/my-energy/_components/ui'
 import VehicleForm from './VehicleForm'
 import QuickPicks from './QuickPicks'
@@ -13,6 +13,7 @@ import ChargePlay from '@/components/garage/ChargePlay'
 import { useBills } from '@/lib/bills/useBills'
 import EvOwnerDashboard, { HybridNumbers } from '@/components/garage/EvOwnerDashboard'
 
+import PaintPicker from '@/components/garage/PaintPicker'
 import DesignNote from '@/components/garage/DesignNote'
 import VehicleIllustration, { VEHICLE_VIEW } from '@/components/garage/VehicleIllustration'
 import Glide from '@/components/motion/Glide'
@@ -115,15 +116,11 @@ function Showcase({ v, onEdit, onRemove, onPrimary, onPaint, single, tripPlanner
   return (
     <section className="ke-gar-show" aria-label={vehicleName(v)}>
       <div className="ke-gar-stage">
-        <VehicleIllustration bodyStyle={v.bodyStyle} colour={v.colour} powertrain={v.powertrain} make={v.make} model={v.model} year={v.year} height={420} />
-        <div className="ke-gar-paint" role="group" aria-label="Paint colour">
-          {PAINT.map((p) => (
-            <button key={p.hex} type="button" title={p.name} aria-label={p.name} aria-pressed={v.colour.toLowerCase() === p.hex} onClick={() => onPaint(p.hex)} style={{ background: p.hex }} />
-          ))}
-        </div>
+        <VehicleIllustration bodyStyle={v.bodyStyle} colour={v.colour} powertrain={v.powertrain} make={v.make} model={v.model} year={v.year} look={v.look} height={420} />
+        <PaintPicker value={v.colour} onChange={onPaint} />
         <ChargePlay v={v} pricePerKwh={lastBill ? lastBill.currentCharges / lastBill.kwh : null} onEdit={onEdit} />
         <div className="ke-gar-note">
-          <DesignNote make={v.make} model={v.model} year={v.year} bodyStyle={v.bodyStyle} />
+          <DesignNote make={v.make} model={v.model} year={v.year} bodyStyle={v.bodyStyle} look={v.look} />
           {VEHICLE_VIEW === '3d' && <span style={{ display: 'block', marginTop: 2 }}>Drag to turn it.</span>}
         </div>
       </div>
@@ -274,9 +271,6 @@ const CSS = `
 .ke-gar-tab i{width:12px;height:12px;border-radius:50%;border:1px solid rgb(var(--ke-fg-rgb) / .4)}
 .ke-gar-show{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
 .ke-gar-stage{position:relative;border-radius:22px;border:1px solid var(--ke-dark-hairline);background:radial-gradient(110% 80% at 50% 95%,rgba(62,207,142,.14),transparent 55%),var(--ke-dark-raised);overflow:hidden}
-.ke-gar-paint{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:0 16px 10px}
-.ke-gar-paint button{width:26px;height:26px;border-radius:50%;border:2px solid rgb(var(--ke-fg-rgb) / .25);cursor:pointer;padding:0}
-.ke-gar-paint button[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 2px var(--ke-green-400)}
 .ke-gar-note{margin:0;padding:0 16px 14px;text-align:center;font-size:12px;color:var(--ke-dark-text-muted)}
 .ke-gar-info{display:grid;gap:16px;background:var(--ke-dark-card);border:1px solid var(--ke-dark-hairline);border-radius:22px;padding:22px}
 .ke-gar-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(62,207,142,.14);color:var(--ke-accent-text)}

@@ -6,7 +6,7 @@ import JsonLd from '@/components/JsonLd'
 import { buildBreadcrumbs } from '@/lib/structuredData'
 import NetBillingTracker from './_components/NetBillingTracker'
 import ExportCredit from './_components/ExportCredit'
-import { NET_BILLING_STEPS, OFFICIAL_LINKS, SOURCE_REGISTER, CONTENT_REVIEW } from './_components/steps'
+import { OFFICIAL_LINKS, SOURCE_REGISTER, CONTENT_REVIEW } from './_components/steps'
 
 export const metadata = {
   title: 'Net billing in Jamaica: going solar with JPS, step by step',
@@ -35,19 +35,8 @@ export default function NetBillingPage() {
             <strong>Estimates here, approvals from JPS.</strong> Anything worked out on this site — sizes, savings, credits — is an estimate. Only JPS’s written approval, the inspection certificate and your signed agreement are official.
           </p>
           <div className="ke-nb-two">
-            <section className="ke-nb-card" aria-labelledby="nb-steps">
-              <h2 id="nb-steps" className="ke-nb-h2">The steps</h2>
-              <ol className="ke-nb-steps">
-                {NET_BILLING_STEPS.map((s) => (
-                  <li key={s.id}>
-                    <strong>{s.title}</strong>
-                    <p>{s.body}</p>
-                  </li>
-                ))}
-              </ol>
-            </section>
+            <NetBillingTracker />
             <div style={{ display: 'grid', gap: 20, alignContent: 'start' }}>
-              <NetBillingTracker />
               <section className="ke-nb-card" aria-labelledby="nb-official">
                 <h2 id="nb-official" className="ke-nb-h2">Official requirements</h2>
                 <p className="ke-nb-muted">
@@ -120,15 +109,20 @@ const CSS = `
 .ke-nb-card{padding:24px;border-radius:20px;background:rgb(var(--ke-fg-rgb) / .035);border:1px solid rgb(var(--ke-fg-rgb) / .08);display:grid;gap:12px}
 .ke-nb-h2{margin:0;font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--ke-ink-strong)}
 .ke-nb-muted{margin:0;color:var(--ke-dark-text-muted);font-size:13.5px;line-height:1.55}
-.ke-nb-steps{list-style:decimal;margin:0;padding-left:22px;display:grid;gap:14px;color:var(--ke-ink-strong)}
-.ke-nb-steps li::marker{color:var(--ke-accent-text);font-weight:700}
-.ke-nb-steps p{margin:4px 0 0;color:var(--ke-dark-text-muted);font-size:14px;line-height:1.6}
 .ke-nb-links{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .ke-nb-links a{color:var(--ke-accent-text);font-weight:600;font-size:14px;text-decoration:none;display:inline-flex;gap:5px;align-items:center}
 .ke-nb-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.ke-nb-list li{padding:12px 14px;border-radius:14px;border:1px solid rgb(var(--ke-fg-rgb) / .08);display:grid;gap:10px}
+.ke-nb-list li{position:relative;padding:12px 48px 12px 14px;border-radius:14px;border:1px solid rgb(var(--ke-fg-rgb) / .08);display:grid;gap:10px}
 .ke-nb-list li.is-current{border-color:rgba(110,200,90,.45);background:rgba(63,157,42,.07)}
 .ke-nb-list li.is-done strong{color:var(--ke-dark-text-muted);text-decoration:line-through}
+.ke-nb-open{position:absolute;top:4px;right:6px;width:40px;height:40px;display:grid;place-items:center;background:none;border:0;border-radius:10px;color:var(--ke-dark-text-muted);cursor:pointer}
+.ke-nb-open svg{transition:transform .2s}
+.ke-nb-open[aria-expanded=true] svg{transform:rotate(180deg)}
+.ke-nb-body{margin:0;color:var(--ke-dark-text);font-size:14px;line-height:1.6}
+.ke-nb-bar{display:flex;gap:4px}
+.ke-nb-bar i{flex:1;height:6px;border-radius:3px;background:rgb(var(--ke-fg-rgb) / .14)}
+.ke-nb-bar i[data-on]{background:var(--ke-green-400)}
+.ke-nb-bar i[data-now]{background:color-mix(in srgb,var(--ke-green-400) 45%,transparent)}
 .ke-nb-head{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
 .ke-nb-head input{margin-top:3px;width:17px;height:17px;accent-color:var(--ke-green-500);flex:none}
 .ke-nb-head strong{color:var(--ke-ink-strong);font-size:14.5px;display:block}

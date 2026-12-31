@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation'
 import { X, Send } from 'lucide-react'
 import { JORDYN_GREETING } from '@/lib/camille'
 import CamilleAvatar from './CamilleAvatar'
+import { useTuck } from './useTuck'
 
 interface ChatMessage {
   role: 'user' | 'assistant'
@@ -42,6 +43,7 @@ export default function Camille() {
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
+  const { ref: launcher, tucked } = useTuck<HTMLButtonElement>()
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight
@@ -125,9 +127,11 @@ export default function Camille() {
 
   return (
     <div className="ke-root ke-no-print" data-jordyn style={{ fontFamily: 'var(--font-body)' }}>
-      <style>{`html[data-menu=open] [data-testid=jordyn-launcher]{display:none!important}@media (max-width:767px){:root{--ke-cb-size:50px;--ke-cb-gap:14px;--ke-cb-side:14px}}`}</style>
+      <style>{`html[data-menu=open] [data-testid=jordyn-launcher]{display:none!important}[data-testid=jordyn-launcher]{transition:transform .28s cubic-bezier(.2,.8,.2,1),opacity .2s}[data-testid=jordyn-launcher][data-tucked]{transform:translateX(calc(var(--ke-cb-side,22px) + var(--ke-cb-size,60px) - 30px));opacity:.85}[data-testid=jordyn-launcher][data-tucked=edge]:is(:hover,:focus-visible){transform:none;opacity:1}[data-testid=jordyn-launcher][data-tucked=away]:not(:focus-visible){transform:translateX(calc(var(--ke-cb-side,22px) + var(--ke-cb-size,60px) + 8px));visibility:hidden;transition:transform .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s}@media (prefers-reduced-motion:reduce){[data-testid=jordyn-launcher]{transition:none}}@media (max-width:767px){:root{--ke-cb-size:50px;--ke-cb-gap:14px;--ke-cb-side:14px}}`}</style>
       {/* Launcher */}
       <button
+        ref={launcher}
+        data-tucked={(!open && tucked) || undefined}
         hidden={typing && !open}
         data-testid="jordyn-launcher"
         type="button"

@@ -244,6 +244,46 @@ function itemMesh(o: Obstacle): THREE.Group {
   return g
 }
 
+/**
+ * Stand an item on its roof, square to the building like the panels. On a
+ * slope a tank or AC unit gets the level steel stand it has in real life;
+ * flat things (heaters, panels) lie with the slope.
+ */
+function seat(m: THREE.Group, o: Obstacle, s: PlanSection, h: (p: Pt) => number) {
+  const turn = (-s.aspectDeg * Math.PI) / 180
+  const here = h([o.x, o.y])
+  m.position.set(o.x, here, -o.y)
+  m.rotation.y = turn
+  if (!s.sloped) return
+  if (o.kind !== 'water_tank' && o.kind !== 'ac_unit') {
+    const e = 0.2
+    const gx = (h([o.x + e, o.y]) - h([o.x - e, o.y])) / (2 * e)
+    const gy = (h([o.x, o.y + e]) - h([o.x, o.y - e])) / (2 * e)
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-gx, 1, gy).normalize()).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), turn))
+    return
+  }
+  const [a, b] = [o.lengthM / 2 + 0.06, (o.kind === 'water_tank' ? o.lengthM : o.widthM) / 2 + 0.06]
+  const corners = ([[-a, -b], [a, -b], [a, b], [-a, b]] as Pt[]).map(([lx, lz]) => {
+    const [wx, wz] = [lx * Math.cos(turn) + lz * Math.sin(turn), -lx * Math.sin(turn) + lz * Math.cos(turn)]
+    return { lx, lz, y: h([o.x + wx, o.y - wz]) }
+  })
+  const deck = Math.max(...corners.map((c) => c.y), here) + 0.14
+  const steel = new THREE.MeshStandardMaterial({ color: '#8e959a', roughness: 0.55, metalness: 0.5 })
+  m.children.forEach((c) => (c.position.y += 0.04))
+  const piece = (geo: THREE.BufferGeometry, x: number, y: number, z: number) => {
+    const q = new THREE.Mesh(geo, steel)
+    q.position.set(x, y, z)
+    q.castShadow = q.receiveShadow = true
+    m.add(q)
+  }
+  piece(new THREE.BoxGeometry(a * 2, 0.08, b * 2), 0, 0, 0)
+  for (const c of corners) {
+    const len = deck - c.y + 0.04
+    piece(new THREE.BoxGeometry(0.07, len, 0.07), c.lx * 0.94, -len / 2, c.lz * 0.94)
+  }
+  m.position.y = deck
+}
+
 /** Put a map point into the scene's metres (east, north of the first section's centre). */
 function placer(plan: PlanSection[]): { to: (lng: number, lat: number) => Pt; from: (p: Pt) => [number, number] } | null {
   const o = plan.find((s) => s.origin)?.origin
@@ -400,9 +440,7 @@ export default function RoofScene(props: SceneProps) {
         mesh(skirt(inset(outline, 0.3), (q) => land(q[0] + off[i][0], q[1] + off[i][1]) - 0.3, (q) => h(q) - 0.04), wall)
         s.obstacles.forEach((o, index) => {
           const m = itemMesh(o)
-          m.position.set(o.x, h([o.x, o.y]), -o.y)
-          // Square to the building, like the panels.
-          m.rotation.y = (-s.aspectDeg * Math.PI) / 180
+          seat(m, o, s, h)
           g.add(m)
           items.push({ g: m, pick: { kind: 'item', section: s.part, index } })
           if (selected?.kind === 'item' && selected.section === s.part && selected.index === index) {

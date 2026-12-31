@@ -75,6 +75,9 @@ export interface QuickLoad {
   hoursPerDay: number | null
   quantity: number
   motor: boolean
+  /** True while the figure is our reference table's starting point, not the visitor's own. */
+  typicalWatts?: boolean
+  typicalHours?: boolean
   /** Per-unit start-up demand from the label or manual, when known. */
   startupWatts?: number | null
 }
@@ -88,8 +91,8 @@ export function quickDevices(rows: QuickLoad[]): ScenarioDevice[] {
       quantity: r.quantity,
       load: {
         kind: 'steady' as const,
-        watts: { value: r.watts ?? Number.NaN, basis: 'customer_entered' as const },
-        hoursPerDay: { value: r.hoursPerDay ?? Number.NaN, basis: 'customer_entered' as const },
+        watts: { value: r.watts ?? Number.NaN, basis: r.typicalWatts ? ('assumed' as const) : ('customer_entered' as const) },
+        hoursPerDay: { value: r.hoursPerDay ?? Number.NaN, basis: r.typicalHours ? ('assumed' as const) : ('customer_entered' as const) },
       },
       motorLoad: r.motor,
       startupWatts: r.motor && r.startupWatts && r.startupWatts > 0 ? { value: r.startupWatts, basis: 'customer_entered' as const } : undefined,
@@ -97,4 +100,33 @@ export function quickDevices(rows: QuickLoad[]): ScenarioDevice[] {
       simultaneous: true,
       essential: true,
     }))
+}
+
+/** Share (0–1) of the energy you can use that is left `t` hours in, as a range. Straight-line, because the load is spread evenly over the day. */
+export function chargeLeft(hours: Range, t: number): Range {
+  const at = (h: number) => (h > 0 ? Math.min(1, Math.max(0, 1 - t / h)) : 0)
+  return { low: at(hours.low), base: at(hours.base), high: at(hours.high) }
+}
+
+/** Printed capacity (Wh) that would last `outageHours`, before anyone owns a battery. Runtime scales with capacity, so one reference size settles it. */
+export function capacityFor(devices: ScenarioDevice[], outageHours: number, reserveFraction: number): Range | null {
+  if (!(outageHours > 0)) return null
+  const ref = backupEstimate(devices, { capacityWh: 1000, capacityBasis: 'nominal', outputPath: 'ac', reserveFraction })
+  if (!ref.ok) return null
+  const need = (h: number) => (1000 * outageHours) / h
+  return { low: need(ref.value.hours.high), base: need(ref.value.hours.base), high: need(ref.value.hours.low) }
+}
+
+/** For each device that counts: its share of the average draw and the extra hours gained by leaving it off. */
+export function whatEachCosts(devices: ScenarioDevice[], battery: BackupBattery): { id: string; share: number; gain: number | null }[] {
+  const all = backupEstimate(devices, battery)
+  if (!all.ok) return []
+  const total = all.value.totals.kwhPerDay.base
+  return all.value.totals.devices
+    .filter((d) => d.kwhPerDay && d.kwhPerDay.base > 0)
+    .map((d) => {
+      const less = backupEstimate(devices.filter((x) => x.deviceId !== d.deviceId), battery)
+      return { id: d.deviceId, share: d.kwhPerDay!.base / total, gain: less.ok ? less.value.hours.base - all.value.hours.base : null }
+    })
+    .sort((a, b) => b.share - a.share)
 }

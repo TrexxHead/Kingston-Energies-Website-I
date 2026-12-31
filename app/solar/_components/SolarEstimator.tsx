@@ -1150,7 +1150,7 @@ export default function SolarEstimator() {
     <div style={{ display: 'grid', gap: 20 }}>
       <style>{CSS}</style>
       <section className={`ke-solar-map${full ? ' is-full' : ''}`} data-view={view} data-mode={mode} aria-label="Choose your roof">
-        <div ref={lens} className="ke-solar-lens">
+        <div ref={lens} className="ke-solar-lens" data-map-credits>
         <div ref={el} style={{ position: 'absolute', inset: 0, visibility: view === 'map' ? 'visible' : 'hidden' }} role="region" aria-label="Map — tap your roof" aria-hidden={view !== 'map'} />
         <div ref={gEl} style={{ position: 'absolute', inset: 0, visibility: view === 'satellite' ? 'visible' : 'hidden' }} role="region" aria-label="Satellite imagery — tap your roof" aria-hidden={view !== 'satellite'} />
         </div>

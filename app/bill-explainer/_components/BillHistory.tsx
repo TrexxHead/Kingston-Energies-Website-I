@@ -1,10 +1,11 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { History, Trash2, ArrowLeftRight, Plus } from 'lucide-react'
+import { History, Trash2, ArrowLeftRight, Plus, Trophy, CalendarPlus } from 'lucide-react'
 import { card, muted, h2, fmt } from '@/app/my-energy/_components/ui'
 import type { ReadingType } from '@/lib/energy/engine/bills'
 import Glide from '@/components/motion/Glide'
+import { bestBill, monthlyReminderIcs } from '@/lib/bills/best'
 
 /**
  * Your bills over time, kept on this device: daily use per bill as a bar
@@ -52,6 +53,7 @@ export default function BillHistory({ candidate, onCompare }: { candidate: Histo
   const maxPerDay = Math.max(1, ...rows.map((r) => r.perDay))
   const avg = rows.length ? rows.reduce((a, r) => a + r.perDay, 0) / rows.length : 0
   const last = rows[rows.length - 1]
+  const best = bestBill(rows)
 
   if (!rows.length && !candidate) return null
 
@@ -87,6 +89,14 @@ export default function BillHistory({ candidate, onCompare }: { candidate: Histo
             )}
             .
           </p>
+          {best && last && (
+            <p className="ke-bh-best" data-testid="bh-best">
+              <Trophy size={18} aria-hidden />
+              {best === last
+                ? <span><strong>Your best yet.</strong> {fmt(best.perDay, 1)} kWh a day is the lowest on record here.</span>
+                : <span><strong>Your best is {fmt(best.perDay, 1)} kWh a day</strong> ({month(best.periodEnd)}). To match it, use {fmt(last.perDay - best.perDay, 1)} kWh a day less than the latest bill{last.perKwh ? `, worth about J$${fmt(Math.round(((last.perDay - best.perDay) * 30 * last.perKwh) / 100) * 100, 0)} over 30 days at that bill’s average price` : ''}.</span>}
+            </p>
+          )}
           <div role="tablist" aria-label="Chart or table" style={{ display: 'flex', gap: 6 }}>
             <Glide bg="color-mix(in srgb, var(--ke-green-400) 14%, transparent)" border="var(--ke-green-400)" />
             {(['chart', 'table'] as const).map((v) => (
@@ -169,12 +179,30 @@ export default function BillHistory({ candidate, onCompare }: { candidate: Histo
           )}
         </>
       )}
+      {last && (
+        <button
+          type="button" className="ke-bh-btn" style={{ justifySelf: 'start' }} data-testid="bh-remind"
+          onClick={() => {
+            const url = URL.createObjectURL(new Blob([monthlyReminderIcs(last.periodEnd, new Date().toISOString().slice(0, 10))], { type: 'text/calendar' }))
+            const a = Object.assign(document.createElement('a'), { href: url, download: 'add-my-jps-bill.ics' })
+            document.body.appendChild(a)
+            a.click()
+            a.remove()
+            setTimeout(() => URL.revokeObjectURL(url), 2000)
+          }}
+        >
+          <CalendarPlus size={14} aria-hidden /> Remind me each month
+        </button>
+      )}
       <style>{CSS}</style>
     </section>
   )
 }
 
 const CSS = `
+.ke-bh-best{display:flex;gap:10px;align-items:flex-start;margin:0;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--ke-green-400) 10%,transparent);color:var(--ke-dark-text);font-size:14px;line-height:1.5}
+.ke-bh-best svg{flex:none;margin-top:1px;color:var(--ke-accent-text)}
+.ke-bh-best strong{color:var(--ke-ink-strong)}
 .ke-bh-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid var(--ke-green-400);background:rgba(62,207,142,.1);color:var(--ke-accent-text);font-weight:600;font-size:13.5px;cursor:pointer}
 .ke-bh-tab{padding:5px 12px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .16);background:transparent;color:var(--ke-dark-text);font-size:12.5px;cursor:pointer}
 .ke-bh-tab[aria-selected="true"]{border-color:var(--ke-green-400);background:rgba(62,207,142,.1)}

@@ -72,6 +72,8 @@ export const vehicleSchema = z.object({
   trim: z.string().trim().max(80).optional(),
   bodyStyle: z.enum(BODY_STYLES),
   colour: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  /** Which picture to show when the year isn't given (a slug from carPhotos.ts). */
+  look: z.string().regex(/^[a-z0-9-]{1,30}$/).optional(),
   /** Optional; used only to look the car up. Never shown publicly. */
   vin: z.string().trim().toUpperCase().regex(/^[A-HJ-NPR-Z0-9]{17}$/).optional(),
   specs: z
@@ -126,6 +128,7 @@ export const vehicleFingerprint = (v: Vehicle) => [v.make, v.model, v.year ?? ''
 export const PAINT: { name: string; hex: string }[] = [
   { name: 'Glacier white', hex: '#eef0f2' },
   { name: 'Silver', hex: '#b9bec4' },
+  { name: 'Stone grey', hex: '#8a8f91' },
   { name: 'Graphite', hex: '#4a4f55' },
   { name: 'Midnight black', hex: '#15171a' },
   { name: 'Racing red', hex: '#b3121b' },

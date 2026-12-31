@@ -64,7 +64,7 @@ export default function ProductionHealth() {
   const [age, setAge] = useState('')
   const [zeroExport, setZeroExport] = useState(false)
   const [batteryFull, setBatteryFull] = useState(false)
-  const [source, setSource] = useState<Source>('csv')
+  const [source, setSource] = useState<Source>('shot')
   const [table, setTable] = useState<CsvTable | null>(null)
   const [cols, setCols] = useState<{ dateCol?: number; kwhCol?: number }>({})
   const [cumulative, setCumulative] = useState(false)
@@ -189,61 +189,14 @@ export default function ProductionHealth() {
 
   return (
     <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'minmax(0,1fr)' }} data-testid="production-health">
-      <section style={card} aria-labelledby="ph-sys">
-        <h2 id="ph-sys" style={h2}>Your system</h2>
-        <div className="ke-hc-grid">
-          <div>
-            <label htmlFor="ph-kwp" style={label}>System size (kWp)</label>
-            <input id="ph-kwp" style={input} inputMode="decimal" value={kwp} onChange={(e) => setKwp(e.target.value.replace(/[^\d.]/g, ''))} placeholder="e.g. 3.3" />
-          </div>
-          <div>
-            <label htmlFor="ph-parish" style={label}>Parish (for sun data)</label>
-            <select id="ph-parish" style={input} value={parish} onChange={(e) => setParish(e.target.value)}>
-              <option value="">Choose…</option>
-              {PARISHES.map((p) => (
-                <option key={p.id} value={p.id}>{p.name}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="ph-tilt" style={label}>Panel tilt (°)</label>
-            <input id="ph-tilt" style={input} inputMode="numeric" value={tilt} onChange={(e) => setTilt(e.target.value.replace(/[^\d.]/g, ''))} />
-          </div>
-          <div>
-            <label htmlFor="ph-aspect" style={label}>Panels face</label>
-            <select id="ph-aspect" style={input} value={aspect} onChange={(e) => setAspect(Number(e.target.value))}>
-              {FACINGS.map((f) => (
-                <option key={f.label} value={f.aspect}>{f.label}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="ph-age" style={label}>Age of the panels (years)</label>
-            <input id="ph-age" style={input} inputMode="decimal" value={age} onChange={(e) => setAge(e.target.value.replace(/[^\d.]/g, ''))} placeholder="0" />
-          </div>
-        </div>
-        <label className="ke-hc-check">
-          <input type="checkbox" checked={zeroExport} onChange={(e) => setZeroExport(e.target.checked)} /> My system can’t sell power to JPS (zero export or export-limited)
-        </label>
-        <label className="ke-hc-check">
-          <input type="checkbox" checked={batteryFull} onChange={(e) => setBatteryFull(e.target.checked)} /> The battery is often full by early afternoon
-        </label>
-        {sunFailed && <p role="status" style={{ ...muted, margin: '10px 0 0', fontSize: 13.5 }}>Day-by-day sunlight didn’t load, so days are compared with the long-term average, not their own weather.</p>}
-        {typical.state === 'error' && (
-          <div style={{ marginTop: 10 }}>
-            <LoadNotice status={typical.kind === 'offline' ? 'offline' : 'failed'} failure={typical.kind} message={typical.msg} what="typical sun data for your parish" then="Your readings can’t be compared until it loads." onRetry={() => setTypicalAttempt((a) => a + 1)} testId="ph-typical-state" />
-          </div>
-        )}
-      </section>
-
       <section style={card} aria-labelledby="ph-data">
-        <h2 id="ph-data" style={h2}>Daily production</h2>
+        <h2 id="ph-data" style={h2}>1. What your panels made</h2>
         <div className="ke-hc-tabs" role="tablist" aria-label="How to add production">
           <Glide />
           {(
             [
-              ['csv', 'Import CSV', Upload],
               ['shot', 'Screenshot', ImageIcon],
+              ['csv', 'Export file', Upload],
               ['type', 'Type the days', Keyboard],
             ] as const
           ).map(([id, t, I]) => (
@@ -308,7 +261,12 @@ export default function ProductionHealth() {
             <p style={{ ...muted, margin: 0, fontSize: 13.5 }}>
               A screenshot of the app’s <b>daily</b> production view (one bar or row per day, with values shown). It’s sent to our reading service (Anthropic) to be read, not stored — check the values below before relying on them.
             </p>
-            <input type="file" style={{ maxWidth: '100%' }} accept="image/png,image/jpeg,image/webp" aria-label="Production screenshot" onChange={(e) => e.target.files?.[0] && readShot(e.target.files[0])} />
+            <label className="ke-ph-drop" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files?.[0]; if (f?.type.startsWith('image/')) readShot(f) }}>
+              <ImageIcon size={26} aria-hidden />
+              <strong>Choose a screenshot of your inverter app</strong>
+              <span>The daily view, with a week or more showing</span>
+              <input type="file" className="ke-ph-file" accept="image/png,image/jpeg,image/webp" aria-label="Production screenshot" onChange={(e) => e.target.files?.[0] && readShot(e.target.files[0])} />
+            </label>
             {shot.state === 'reading' && <p role="status" style={muted}>Reading the screenshot…</p>}
             {shot.state === 'error' && <p role="alert" style={{ ...muted, color: 'var(--ke-danger-text)' }}>{shot.msg}</p>}
             {shot.reading && (
@@ -366,6 +324,53 @@ export default function ProductionHealth() {
               </table>
             </div>
           </details>
+        )}
+      </section>
+
+      <section style={card} aria-labelledby="ph-sys">
+        <h2 id="ph-sys" style={h2}>2. Your system</h2>
+        <div className="ke-hc-grid">
+          <div>
+            <label htmlFor="ph-kwp" style={label}>System size (kWp)</label>
+            <input id="ph-kwp" style={input} inputMode="decimal" value={kwp} onChange={(e) => setKwp(e.target.value.replace(/[^\d.]/g, ''))} placeholder="e.g. 3.3" />
+          </div>
+          <div>
+            <label htmlFor="ph-parish" style={label}>Parish (for sun data)</label>
+            <select id="ph-parish" style={input} value={parish} onChange={(e) => setParish(e.target.value)}>
+              <option value="">Choose…</option>
+              {PARISHES.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="ph-tilt" style={label}>Panel tilt (°)</label>
+            <input id="ph-tilt" style={input} inputMode="numeric" value={tilt} onChange={(e) => setTilt(e.target.value.replace(/[^\d.]/g, ''))} />
+          </div>
+          <div>
+            <label htmlFor="ph-aspect" style={label}>Panels face</label>
+            <select id="ph-aspect" style={input} value={aspect} onChange={(e) => setAspect(Number(e.target.value))}>
+              {FACINGS.map((f) => (
+                <option key={f.label} value={f.aspect}>{f.label}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="ph-age" style={label}>Age of the panels (years)</label>
+            <input id="ph-age" style={input} inputMode="decimal" value={age} onChange={(e) => setAge(e.target.value.replace(/[^\d.]/g, ''))} placeholder="0" />
+          </div>
+        </div>
+        <label className="ke-hc-check">
+          <input type="checkbox" checked={zeroExport} onChange={(e) => setZeroExport(e.target.checked)} /> My system can’t sell power to JPS (zero export or export-limited)
+        </label>
+        <label className="ke-hc-check">
+          <input type="checkbox" checked={batteryFull} onChange={(e) => setBatteryFull(e.target.checked)} /> The battery is often full by early afternoon
+        </label>
+        {sunFailed && <p role="status" style={{ ...muted, margin: '10px 0 0', fontSize: 13.5 }}>Day-by-day sunlight didn’t load, so days are compared with the long-term average, not their own weather.</p>}
+        {typical.state === 'error' && (
+          <div style={{ marginTop: 10 }}>
+            <LoadNotice status={typical.kind === 'offline' ? 'offline' : 'failed'} failure={typical.kind} message={typical.msg} what="typical sun data for your parish" then="Your readings can’t be compared until it loads." onRetry={() => setTypicalAttempt((a) => a + 1)} testId="ph-typical-state" />
+          </div>
         )}
       </section>
 

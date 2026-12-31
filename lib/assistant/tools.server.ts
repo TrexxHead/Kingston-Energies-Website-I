@@ -4,6 +4,12 @@ import { prisma } from '@/lib/prisma'
 import { getShopProducts } from '@/lib/products'
 import { fmt } from '@/lib/catalog'
 import { runtimeCheck } from './runtimeCheck'
+import { analyseBills } from '@/lib/energy/engine/billHistory'
+import { toBillInput } from '@/lib/bills/savedBill'
+import { billFacts } from '@/lib/bills/breakdown'
+import { listBills } from '@/lib/bills/billStore.server'
+import { billPatterns } from '@/lib/bills/learning.server'
+import { MIN_HOUSEHOLDS } from '@/lib/bills/learning'
 
 /**
  * Jordyn's tools (audit §22.1–22.4). Each reads the same service the site
@@ -13,6 +19,18 @@ import { runtimeCheck } from './runtimeCheck'
  */
 
 export const ASSISTANT_TOOLS: Anthropic.Tool[] = [
+  {
+    name: 'my_bills',
+    description:
+      'The signed-in customer’s own saved JPS bills, already worked out: totals, use per day month by month, what changed and why (use, price, days), unusual months, gaps. Use it for any question about their light bill, their usual monthly kWh, or before sizing solar or backup for them. If they have none saved, point them to /bill-explainer?view=all, where they can add several at once.',
+    input_schema: { type: 'object', properties: {}, required: [] },
+  },
+  {
+    name: 'jamaica_bill_patterns',
+    description:
+      'Typical daily electricity use and price per kWh from bills other customers shared without their names. Use it when someone asks whether their use or price is normal. Always say how many homes it is based on and that it is not a survey. It is not the official JPS tariff.',
+    input_schema: { type: 'object', properties: {}, required: [] },
+  },
   {
     name: 'search_products',
     description:
@@ -136,6 +154,19 @@ export async function runAssistantTool(name: string, raw: unknown, ctx: ToolCont
       const p = runtimeInput.safeParse(raw)
       if (!p.success) return bad('Invalid runtime input.')
       return out({ ...runtimeCheck(p.data), engine: 'Kingston Energies backup calculator engine', fullCalculator: '/storm-ready' })
+    }
+    if (name === 'my_bills') {
+      if (!ctx.userId) return out({ signedIn: false, message: 'Not signed in. They can sign in at /login, or read bills without an account at /bill-explainer?view=all.' })
+      const bills = await listBills(ctx.userId)
+      if (!bills.length) return out({ signedIn: true, bills: 0, message: 'No bills saved. They can add several at once at /bill-explainer?view=all.' })
+      const a = analyseBills(bills.slice(-36).map(toBillInput))
+      if (!a.ok) return out({ signedIn: true, message: a.message })
+      return out({ signedIn: true, ...billFacts(a.value, await billPatterns()), note: 'Quote these figures only. Causes inside the home are possibilities.' })
+    }
+    if (name === 'jamaica_bill_patterns') {
+      const p = await billPatterns()
+      if (!p.all) return out({ available: false, message: `Fewer than ${MIN_HOUSEHOLDS} homes have shared bills so far, so there is no typical figure yet. Say so.` })
+      return out({ available: true, ...p, note: 'Middle values from people who chose to share; not a survey and not the official tariff.' })
     }
     if (name === 'my_orders') {
       if (!ctx.userId) return out({ signedIn: false, message: 'Customer is not signed in. Point them to /track (order number + contact) or /login.' })

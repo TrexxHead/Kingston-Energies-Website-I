@@ -15,11 +15,13 @@ export default function BillRedactor({
   busy,
   onSend,
   onCancel,
+  doneText = 'Read my bill',
 }: {
   image: HTMLCanvasElement
   busy: boolean
   onSend: (covered: HTMLCanvasElement, boxes: number) => void
   onCancel: () => void
+  doneText?: string
 }) {
   const view = useRef<HTMLCanvasElement>(null)
   const [boxes, setBoxes] = useState<Rect[]>([])
@@ -155,7 +157,7 @@ export default function BillRedactor({
           data-testid="bill-redact-send"
           style={{ ...btn, border: 0, background: 'var(--ke-green-500)', color: '#0d1714', padding: '10px 16px', fontSize: 14 }}
         >
-          {busy ? 'Reading your bill…' : 'Read my bill'}
+          {busy ? 'Reading your bill…' : doneText}
         </button>
         <button type="button" style={btn} onClick={onCancel} disabled={busy}>
           Cancel

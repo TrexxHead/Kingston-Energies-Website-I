@@ -148,5 +148,11 @@
  *   panel (engine/panelSun.ts). It gives no year-to-year spread, so the
  *   stated ±10% (yearly) and 8% (monthly) ranges apply. PVGIS results are
  *   unchanged and always preferred.
+ * 1.25.0 (2026-12-31) — many bills at once: analyseBills() totals a set of
+ *   bills, splits what changed between any two of them (compareBills,
+ *   unchanged), and reports missing months, overlaps, estimated readings and
+ *   bills ≥30% from the median daily use. A yearly total needs bills covering
+ *   ≥335 days of the last year; hot/cool months are compared only with three
+ *   bills in each. "Beat your best" is a scenario at the latest bill's price.
  */
-export const CALC_ENGINE_VERSION = '1.24.0'
+export const CALC_ENGINE_VERSION = '1.25.0'

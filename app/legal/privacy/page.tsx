@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="July 2026">
+    <LegalPage title="Privacy Policy" updated="December 2026">
       <p>
         This policy explains what information Kingston Energies collects when you use our website and services, why we
         collect it, and the choices you have. We are based in Kingston, Jamaica.
@@ -26,6 +26,25 @@ export default function PrivacyPage() {
         <p>
           To process and deliver orders, provide customer support, activate warranties, send order updates, and, where
           you&apos;ve opted in, occasional product news. We do not sell your personal information.
+        </p>
+      </LegalSection>
+
+      <LegalSection heading="Your electricity bills">
+        <p>
+          When you add a JPS bill to our energy tools, the photo or PDF is sent to Anthropic, whose AI model Claude reads
+          the figures. You can black out your name, address and account number first. We don&apos;t keep the file or the
+          figures unless you choose to keep them on your account.
+        </p>
+        <p>
+          Bills you keep are visible only to you when you sign in, and to our staff only where they need to help you.
+          You can delete one or all of them at any time.
+        </p>
+        <p>
+          Unless you switch it off beside the upload, we also save a few rounded figures from each bill so our assistant,
+          Jordyn, can give better answers: the month, average daily use, price per kWh, fuel rate and reading type, plus
+          your parish and household size if you give them. These carry no name, account number, address, exact dates or
+          file. They are only used for groups of at least eight homes. Deleting a kept bill removes the figures learned
+          from it.
         </p>
       </LegalSection>
 

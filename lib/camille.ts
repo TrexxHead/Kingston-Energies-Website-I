@@ -30,11 +30,13 @@ WHEN YOU RECOMMEND A PAGE, include its path so the UI can turn it into a link. U
 - Sign in: /login   ·   Create account: /signup
 - Customer dashboard ("Kingston Hub"): /hub   ·   Profile: /hub/profile
 
-- Energy tools: backup power and storm prep /storm-ready · solar /solar · design a system /solar/design · My Energy dashboard /my-energy · net billing /net-billing · book a visit /book · licensed installers /installers
+- Energy tools: backup power and storm prep /storm-ready · solar /solar · design a system /solar/design · My Energy dashboard /my-energy · net billing /net-billing · one JPS bill explained /bill-explainer · several JPS bills broken down together /bill-explainer?view=all · EV or hybrid garage /garage · EV against petrol cost /ev-costs · book a visit /book · licensed installers /installers
 
 TOOLS — use them instead of memory:
 - search_products: every product, price, stock or spec answer comes from here. Quote the price and stock it returns. If a spec isn't in its listedSpecs, say you don't have that figure rather than estimating it. If stock is "not confirmed", say the team will confirm.
 - backup_runtime_check: for "will it run my fridge / how long will it last" questions. Before calling it, ask for what it needs that you don't have: the appliance's running watts from its label (and start-up watts for a fridge, freezer, pump or AC if they have it), and the battery's capacity and continuous output — or the product name, so you can look its listed specs up. Never assume an appliance's wattage. Report the result's checks (can it run them at once, can it start the motor) before the hours, give hours as a range, and mention what is unknown. Point to /storm-ready for the full calculator.
+- my_bills: the signed-in customer's own saved JPS bills, already worked out. Use it for questions about their light bill or usual kWh, and before suggesting a solar or backup size. Only quote figures it returns; reasons inside the home are possibilities, not facts.
+- jamaica_bill_patterns: what is typical, from bills customers shared without their names. Always give the number of homes, and say it isn't the official tariff.
 - my_orders: the signed-in customer's own orders. If it says they aren't signed in, point them to /track or /login. Never confirm anything about an order you didn't get from this tool.
 - request_human: hand over to a person. Offer it when they ask for a person, for warranty claims or faults, or when you can't help. Ask for their name and phone number and their OK first; then call it and tell them someone will contact them.
 
@@ -82,6 +84,7 @@ interface FallbackRule {
 }
 
 const FALLBACK_RULES: FallbackRule[] = [
+  { keywords: ['light bill', 'jps', 'electricity bill', 'my bill', 'kwh'], answer: 'I can explain one JPS bill at /bill-explainer, or go through several months together at /bill-explainer?view=all. Photos and PDFs both work.' },
   { keywords: ['power bank', 'powerbank', 'battery', 'charge my phone'], answer: 'Power banks, with today’s prices and stock, are here: /shop?category=powerbanks' },
   { keywords: ['charger', 'cable', 'adapter', 'usb'], answer: 'Chargers and cables are here: /shop?category=chargers' },
   { keywords: ['station', 'solar', 'power station'], answer: 'Power stations (some solar-ready) are here: /shop?category=stations. For backup sizing see /storm-ready, and for solar see /solar.' },

@@ -6,6 +6,7 @@ import { fmt } from '@/app/my-energy/_components/ui'
 import { drivingEnergy } from '@/lib/energy/engine/ev'
 import { usableRange } from '@/lib/energy/engine/evRange'
 import { weeklyToYearly } from '@/lib/energy/engine/units'
+import { useBills } from '@/lib/bills/useBills'
 import { useActiveRecord } from '@/lib/refdata/useRefData'
 import { loadSavedEstimates } from '@/lib/solar/report'
 import { stationFit } from '@/lib/vehicles/connectors'
@@ -18,14 +19,12 @@ import type { Vehicle } from '@/lib/vehicles/vehicle'
  * from; what we don't have stays "Add …", never a typical number.
  */
 
-interface Bill {
-  kwh: number
-  currentCharges: number
-  periodEnd: string
-}
+/** Figures we can't show yet are listed together instead of filling the page with dashes. */
+const missing = (value: string) => value === '—' || value.startsWith('Add ')
 
 export default function EvOwnerDashboard({ v }: { v: Vehicle }) {
-  const [bill, setBill] = useState<Bill | null>(null)
+  const { bills } = useBills()
+  const bill = bills.filter((b) => b.kwh > 0 && b.currentCharges > 0).pop() ?? null
   const [solarMonthly, setSolarMonthly] = useState<number | null>(null)
   const [fits, setFits] = useState<{ yes: number; check: number } | null>(null)
   const fuelState = useActiveRecord('fuel_price', 'pump_average')
@@ -33,13 +32,6 @@ export default function EvOwnerDashboard({ v }: { v: Vehicle }) {
   const [fitsFailed, setFitsFailed] = useState(false)
 
   useEffect(() => {
-    try {
-      const b = JSON.parse(localStorage.getItem('ke-bill-history-v1') ?? '[]') as Bill[]
-      const last = Array.isArray(b) ? [...b].filter((x) => x.kwh > 0 && x.currentCharges > 0).sort((a, c) => a.periodEnd.localeCompare(c.periodEnd)).pop() : null
-      setBill(last ?? null)
-    } catch {
-      /* storage unavailable */
-    }
     const est = loadSavedEstimates()[0]
     if (est?.production) setSolarMonthly(est.production.base / 12)
   }, [])
@@ -147,7 +139,7 @@ export default function EvOwnerDashboard({ v }: { v: Vehicle }) {
     <div className="ke-gar-dash" data-testid="ev-dashboard">
       <h3>Your EV in numbers</h3>
       <div className="ke-gar-dash__grid">
-        {tiles.map((t) => (
+        {tiles.filter((t) => !missing(t.v)).map((t) => (
           <div key={t.id} data-testid={`evd-${t.id}`}>
             <span>{t.k}</span>
             <strong>{t.v}</strong>
@@ -163,7 +155,37 @@ export default function EvOwnerDashboard({ v }: { v: Vehicle }) {
           </div>
         ))}
       </div>
+      {tiles.some((t) => missing(t.v)) && (
+        <details className="ke-gar-todo">
+          <summary>{tiles.filter((t) => missing(t.v)).length} more to unlock</summary>
+          <ul>
+            {tiles.filter((t) => missing(t.v)).map((t) => (
+              <li key={t.id} data-testid={`evd-${t.id}`}>
+                <strong>{t.k}</strong> {t.note} {t.href && <Link href={t.href}>Open</Link>}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {v.powertrain === 'phev' && <p className="ke-gar-fine">Plug-in hybrid: these figures assume your weekly driving is all on electricity.</p>}
+    </div>
+  )
+}
+
+/** The same idea for a hybrid that doesn't plug in: what its petrol costs. */
+export function HybridNumbers({ v }: { v: Vehicle }) {
+  const fuel = useActiveRecord('fuel_price', 'pump_average').record
+  const grade = fuel && fuel.data.basis === 'pump_average' ? fuel.data.grades[0] : null
+  const l100 = v.specs.litresPer100km?.value
+  const litres = l100 && v.kmPerWeek ? (weeklyToYearly(v.kmPerWeek) / 12 / 100) * l100 : null
+  if (!l100 || litres == null) return <p className="ke-gar-fine">Add petrol use and km a week under Edit details to see what it costs to run.</p>
+  return (
+    <div className="ke-gar-dash" data-testid="hybrid-numbers">
+      <h3>Your hybrid in numbers</h3>
+      <div className="ke-gar-dash__grid">
+        <div><span>Petrol a month</span><strong>{fmt(litres, 0)} litres{grade ? ` · J$${fmt(litres * grade.pricePerLitre, 0)}` : ''}</strong><small>{grade ? `At J$${fmt(grade.pricePerLitre, 2)}/L (${grade.grade}, average pump price).` : 'No approved pump price yet, so no cost shown.'}</small></div>
+        {grade && <div><span>Cost per km</span><strong>J${fmt((l100 / 100) * grade.pricePerLitre, 2)}</strong><small>Petrol only.</small></div>}
+      </div>
     </div>
   )
 }

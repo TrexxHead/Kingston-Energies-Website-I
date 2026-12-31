@@ -6,6 +6,7 @@ import { Camera, FileText, Loader2 } from 'lucide-react'
 import { muted } from '@/app/my-energy/_components/ui'
 import BillRedactor from './BillRedactor'
 import type { BillReading } from '@/lib/bills/billReading'
+import { jpeg, readBill, shrink } from '@/lib/bills/billFile'
 
 /**
  * “Read my bill from a photo or PDF.” Photos are shrunk in the browser first
@@ -27,7 +28,7 @@ export default function BillPhotoReader({ onRead }: { onRead: (r: BillReading, c
     if (file.type === 'application/pdf') {
       setState('reading')
       try {
-        await read({ mediaType: 'application/pdf', data: await toBase64(file) }, { url: null, name: file.name, pdf: true })
+        await read(file, { url: null, name: file.name, pdf: true })
       } catch (e) {
         fail(e)
       }
@@ -48,19 +49,16 @@ export default function BillPhotoReader({ onRead }: { onRead: (r: BillReading, c
     try {
       const blob = await jpeg(covered)
       // The covered copy is both what's sent and what's kept here to check the figures against.
-      await read({ mediaType: 'image/jpeg', data: await toBase64(blob) }, { url: URL.createObjectURL(blob), name: photo.name, pdf: false })
+      await read(blob, { url: URL.createObjectURL(blob), name: photo.name, pdf: false })
       setPhoto(null)
     } catch (e) {
       fail(e)
     }
   }
 
-  async function read(payload: { mediaType: string; data: string }, preview: BillPreview) {
-    if (payload.data.length > 4_300_000) throw new Error('That file is too large — under 3 MB, please.')
-    const res = await fetch('/api/bills/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
-    const j = await res.json().catch(() => ({}))
-    if (!res.ok) throw new Error(j.error ?? 'The bill couldn’t be read.')
-    onRead(j.reading, j.checks ?? [], preview)
+  async function read(payload: Blob, preview: BillPreview) {
+    const j = await readBill(payload)
+    onRead(j.reading, j.checks, preview)
     setState('idle')
   }
 
@@ -92,7 +90,7 @@ export default function BillPhotoReader({ onRead }: { onRead: (r: BillReading, c
       <details style={{ fontSize: 12.5 }}>
         <summary style={{ ...muted, fontSize: 12.5, cursor: 'pointer' }}>What happens to my bill?</summary>
         <p style={{ ...muted, fontSize: 12.5, margin: '6px 0 0', lineHeight: 1.55 }}>
-          The file goes securely to our bill-reading service (Anthropic’s Claude) only to read the figures, then the figures come back to this page. We don’t store or log the file. The figures stay in this browser unless you save them to your account. Prefer not to share personal details? With a photo you can black out your name, address and account number on this page before it’s sent — we only need the dates, kWh and charges. A PDF is sent as it is, so use a photo if you want to cover anything.
+          The file goes securely to our bill-reading service (Anthropic’s Claude) only to read the figures, then the figures come back to this page. We don’t store or log the file. The figures stay in this browser. Prefer not to share personal details? With a photo you can black out your name, address and account number on this page before it’s sent — we only need the dates, kWh and charges. A PDF is sent as it is, so use a photo if you want to cover anything.
         </p>
       </details>
       <input
@@ -117,33 +115,4 @@ export default function BillPhotoReader({ onRead }: { onRead: (r: BillReading, c
       <style>{'.ke-spin{animation:ke-spin 1s linear infinite}@keyframes ke-spin{to{transform:rotate(360deg)}}'}</style>
     </div>
   )
-}
-
-function toBase64(file: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const r = new FileReader()
-    r.onload = () => resolve(String(r.result).split(',')[1] ?? '')
-    r.onerror = () => reject(new Error('That file couldn’t be opened.'))
-    r.readAsDataURL(file)
-  })
-}
-
-async function shrink(file: File): Promise<HTMLCanvasElement> {
-  let bmp: ImageBitmap
-  try {
-    bmp = await createImageBitmap(file)
-  } catch {
-    throw new Error('This browser can’t open that photo format — take a JPEG photo or use the PDF.')
-  }
-  const scale = Math.min(1, 1800 / Math.max(bmp.width, bmp.height))
-  const c = document.createElement('canvas')
-  c.width = Math.round(bmp.width * scale)
-  c.height = Math.round(bmp.height * scale)
-  c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height)
-  bmp.close()
-  return c
-}
-
-function jpeg(c: HTMLCanvasElement): Promise<Blob> {
-  return new Promise((resolve, reject) => c.toBlob((b) => (b ? resolve(b) : reject(new Error('Couldn’t prepare the photo.'))), 'image/jpeg', 0.86))
 }

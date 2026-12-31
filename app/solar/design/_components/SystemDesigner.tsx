@@ -1,5 +1,6 @@
 'use client'
 
+import { useBills, usualMonthlyKwh } from '@/lib/bills/useBills'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Receipt, ListChecks, Minus, Plus, CalendarCheck, Save, Check, ChevronDown, Sun, BatteryCharging, Cpu, Zap, Moon, MapPin } from 'lucide-react'
@@ -74,19 +75,14 @@ export default function SystemDesigner() {
   const [saved, setSaved] = useState(false)
   const [quoteOpen, setQuoteOpen] = useState(false)
 
-  // Prefill from the bill history kept on this device (Bill Explainer).
+  // Prefill from kept bills (this device or the account), unless something has been typed.
+  const { bills } = useBills()
   useEffect(() => {
-    try {
-      const b = JSON.parse(localStorage.getItem('ke-bill-history-v1') ?? '[]') as { kwh: number; days: number }[]
-      if (Array.isArray(b) && b.length) {
-        const avg = b.reduce((a, x) => a + (x.kwh / Math.max(1, x.days)) * DAYS_PER_MONTH, 0) / b.length
-        setBillKwh(String(Math.round(avg)))
-        setBillNote(`Average of ${b.length} saved bill${b.length === 1 ? '' : 's'}`)
-      }
-    } catch {
-      /* storage unavailable */
-    }
-  }, [])
+    const u = usualMonthlyKwh(bills)
+    if (!u || (billKwh && !billNote)) return
+    setBillKwh(String(u.kwh))
+    setBillNote(`Average of ${u.bills} saved bill${u.bills === 1 ? '' : 's'}`)
+  }, [bills]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Saved equipment (My Energy): the first property's first scenario.
   const equipment = useMemo(() => {

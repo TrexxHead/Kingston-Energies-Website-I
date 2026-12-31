@@ -21,7 +21,7 @@ export interface SatelliteView {
   zoom(): number
   moveTo(lat: number, lng: number, zoom: number): void
   setGestures(greedy: boolean): void
-  drawShapes(roof: LngLat[] | null, draft: LngLat[]): void
+  drawShapes(roof: LngLat[] | null, draft: LngLat[], panels?: LngLat[][]): void
   destroy(): void
 }
 
@@ -150,10 +150,11 @@ async function createApple(o: SatelliteOptions): Promise<SatelliteView> {
       map.isZoomEnabled = true
       o.el.style.touchAction = greedy ? 'none' : 'pan-y'
     },
-    drawShapes(roof, draft) {
+    drawShapes(roof, draft, panels = []) {
       if (shapes.length) map.removeOverlays(shapes)
       shapes = []
       if (roof) shapes.push(new mk.PolygonOverlay([roof.map(coord)], { enabled: false, style: style({ strokeColor: '#ffc83d', lineWidth: 2.5, fillColor: '#ffc83d', fillOpacity: 0.28 }) }))
+      for (const p of panels) shapes.push(new mk.PolygonOverlay([p.map(coord)], { enabled: false, style: style({ strokeColor: '#9cc3ff', lineWidth: 0.8, fillColor: '#1f3a68', fillOpacity: 0.9 }) }))
       if (draft.length > 1) shapes.push(new mk.PolylineOverlay((draft.length > 2 ? [...draft, draft[0]] : draft).map(coord), { enabled: false, style: style({ strokeColor: '#4da3ff', lineWidth: 2 }) }))
       for (const p of draft) shapes.push(new mk.CircleOverlay(coord(p), 0.45, { enabled: false, style: style({ strokeColor: '#2f80ed', lineWidth: 2, fillColor: '#ffffff', fillOpacity: 1 }) }))
       if (shapes.length) map.addOverlays(shapes)
@@ -189,7 +190,7 @@ async function createGoogle(o: SatelliteOptions): Promise<SatelliteView> {
   clampToImagery(g, gm)
   gm.addListener('idle', () => clampToImagery(g, gm))
   gm.addListener('click', (e: any) => o.onTap(e.latLng.lng(), e.latLng.lat(), gm.getZoom()))
-  const sh: { roof: any; draft: any; dots: any[] } = { roof: null, draft: null, dots: [] }
+  const sh: { roof: any; draft: any; dots: any[]; panels: any[] } = { roof: null, draft: null, dots: [], panels: [] }
   const ll = ([lng, lat]: LngLat) => ({ lat, lng })
   return {
     provider: 'google',
@@ -200,7 +201,9 @@ async function createGoogle(o: SatelliteOptions): Promise<SatelliteView> {
     zoom: () => gm.getZoom() ?? o.zoom,
     moveTo: (lat, lng, zoom) => gm.moveCamera({ center: { lat, lng }, zoom }),
     setGestures: (greedy) => gm.setOptions({ gestureHandling: greedy ? 'greedy' : 'cooperative' }),
-    drawShapes(roof, draft) {
+    drawShapes(roof, draft, panels = []) {
+      sh.panels.forEach((d) => d.setMap(null))
+      sh.panels = panels.map((p) => new g.maps.Polygon({ map: gm, paths: p.map(ll), strokeColor: '#9cc3ff', strokeWeight: 0.8, fillColor: '#1f3a68', fillOpacity: 0.9, clickable: false, zIndex: 2 }))
       sh.roof?.setMap(null)
       sh.draft?.setMap(null)
       sh.dots.forEach((d) => d.setMap(null))

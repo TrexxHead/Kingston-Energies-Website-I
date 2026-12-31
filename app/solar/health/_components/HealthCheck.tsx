@@ -32,7 +32,7 @@ export default function HealthCheck() {
   const Icon = tone === 'good' ? CircleCheck : tone === 'bad' ? CircleX : TriangleAlert
 
   return (
-    <div style={{ display: 'grid', gap: 16 }}>
+    <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'minmax(0,1fr)' }}>
       <style>{CSS}</style>
       <ProductionHealth />
       <details style={card}>
@@ -142,7 +142,7 @@ const CSS = `
 .ke-hc-warn{background:rgba(253,184,19,.08);border-color:rgba(253,184,19,.35)}.ke-hc-warn svg{color:var(--ke-amber-text)}
 .ke-hc-bad{background:rgba(232,133,133,.08);border-color:rgba(232,133,133,.4)}.ke-hc-bad svg{color:var(--ke-danger-text)}
 .ke-hc-result svg{flex-shrink:0;margin-top:2px}
-.ke-hc-list{margin:10px 0 0;padding-left:20px;display:grid;gap:8px;color:var(--ke-dark-text);font-size:14.5px;line-height:1.6}
+.ke-hc-list{list-style:decimal;margin:10px 0 0;padding-left:20px;display:grid;gap:8px;color:var(--ke-dark-text);font-size:14.5px;line-height:1.6}
 .ke-hc-list b{color:var(--ke-ink-strong)}
 .ke-hc-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
 .ke-hc-tabs button{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .2);background:transparent;color:var(--ke-dark-text);font-weight:600;font-size:13.5px;cursor:pointer}

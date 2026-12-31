@@ -120,7 +120,7 @@ const CSS = `
 .ke-nb-card{padding:24px;border-radius:20px;background:rgb(var(--ke-fg-rgb) / .035);border:1px solid rgb(var(--ke-fg-rgb) / .08);display:grid;gap:12px}
 .ke-nb-h2{margin:0;font-family:var(--font-display);font-size:20px;font-weight:700;color:var(--ke-ink-strong)}
 .ke-nb-muted{margin:0;color:var(--ke-dark-text-muted);font-size:13.5px;line-height:1.55}
-.ke-nb-steps{margin:0;padding-left:22px;display:grid;gap:14px;color:var(--ke-ink-strong)}
+.ke-nb-steps{list-style:decimal;margin:0;padding-left:22px;display:grid;gap:14px;color:var(--ke-ink-strong)}
 .ke-nb-steps li::marker{color:var(--ke-accent-text);font-weight:700}
 .ke-nb-steps p{margin:4px 0 0;color:var(--ke-dark-text-muted);font-size:14px;line-height:1.6}
 .ke-nb-links{list-style:none;margin:0;padding:0;display:grid;gap:8px}

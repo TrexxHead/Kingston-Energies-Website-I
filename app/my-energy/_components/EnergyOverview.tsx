@@ -1,5 +1,6 @@
 'use client'
 
+import { useBills } from '@/lib/bills/useBills'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Car, Receipt, Sun, CloudLightning, ArrowRight, PlugZap } from 'lucide-react'
@@ -11,29 +12,16 @@ import { loadChecked } from '@/app/hub/storm-prep/_lib/checklist'
 
 import VehicleIllustration from '@/components/garage/VehicleIllustration'
 
-interface Bill {
-  periodEnd: string
-  kwh: number
-  days: number
-  currentCharges: number
-}
-
 /**
  * “Your energy at a glance”: one card per part of the profile — car, home,
  * bills, solar, storm readiness — and the next useful step. Everything is
  * read from what the visitor has already entered on this site.
  */
 export default function EnergyOverview({ profile }: { profile: EnergyProfile }) {
-  const [bills, setBills] = useState<Bill[]>([])
+  const { bills } = useBills()
   const [solar, setSolar] = useState<SolarSnapshot[]>([])
   const [stormTicks, setStormTicks] = useState(0)
   useEffect(() => {
-    try {
-      const b = JSON.parse(localStorage.getItem('ke-bill-history-v1') ?? '[]')
-      if (Array.isArray(b)) setBills(b)
-    } catch {
-      /* storage unavailable */
-    }
     setSolar(loadSavedEstimates())
     try {
       setStormTicks(loadChecked().size)

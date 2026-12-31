@@ -1,5 +1,6 @@
 'use client'
 
+import { useBills } from '@/lib/bills/useBills'
 import { useEffect, useMemo, useState } from 'react'
 import { card, label, input, muted, h2, fmt } from '@/app/my-energy/_components/ui'
 import { useActiveRecord } from '@/lib/refdata/useRefData'
@@ -36,14 +37,12 @@ export default function ExportCredit() {
       setSolar(String(Math.round(est.production.base / 12)))
       setSolarFrom(`your saved rooftop estimate (${est.system.kwp.toFixed(1)} kW)`)
     }
-    try {
-      const bills = JSON.parse(localStorage.getItem('ke-bill-history-v1') ?? '[]') as { kwh: number; periodEnd: string }[]
-      const last = Array.isArray(bills) ? [...bills].filter((b) => b.kwh > 0).sort((a, b) => a.periodEnd.localeCompare(b.periodEnd)).pop() : null
-      if (last) setUse(String(Math.round(last.kwh)))
-    } catch {
-      /* storage off */
-    }
   }, [])
+  const { bills } = useBills()
+  useEffect(() => {
+    const last = bills.filter((b) => b.kwh > 0).pop()
+    if (last) setUse((u) => u || String(Math.round(last.kwh)))
+  }, [bills])
 
   const approvedCredit = record?.data.exportCreditPerKwh ?? null
   const credit = approvedCredit ?? num(own) ?? null

@@ -56,6 +56,7 @@ model User {
   solarProjects    SolarProject[]
   calculationRuns  CalculationRun[]
   passkeys         Passkey[]
+  energyBills      EnergyBill[]
 }
 
 // Server-side cart snapshots — powers abandoned-cart tracking and conversion
@@ -152,6 +153,58 @@ model Account {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([provider, providerAccountId])
+}
+
+/// A JPS bill the customer chose to keep on their account (figures only, plus
+/// the file itself if they asked for that). Theirs to delete at any time.
+model EnergyBill {
+  id             String   @id @default(cuid())
+  userId         String
+  periodStart    String // YYYY-MM-DD
+  periodEnd      String // YYYY-MM-DD
+  kwh            Float
+  readingType    String // actual | estimated | unknown
+  currentCharges Float
+  fixedCharges   Float?
+  arrears        Float?
+  credits        Float?
+  fuelRatePerKwh Float?
+  /// Private storage path of the photo or PDF, only if the customer chose to keep it.
+  filePath       String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, periodStart, periodEnd])
+}
+
+/// What one bill teaches the system: rounded figures with no name, account,
+/// address, user id, exact dates or file. `fingerprint` is a keyed hash that
+/// stops the same bill counting twice and lets a customer withdraw it.
+model BillObservation {
+  id             String  @id @default(uuid())
+  fingerprint    String  @unique
+  /// Random per household upload, so "how many homes" can be counted.
+  household      String
+  month          String // YYYY-MM
+  kwhPerDay      Float
+  pricePerKwh    Float
+  fuelRatePerKwh Float?
+  readingType    String
+  parish         String?
+  people         String? // 1 | 2 | 3-4 | 5+
+
+  @@index([month])
+}
+
+/// How often customers corrected each figure the bill reader read.
+model BillReadStat {
+  id         String @id // field:confidence:outcome
+  field      String
+  confidence String
+  outcome    String // kept | corrected | missed
+  count      Int    @default(0)
 }
 
 /// A device's passkey (Face ID, fingerprint, PIN). Only the public key is held here.

@@ -1,5 +1,6 @@
 'use client'
 
+import { useBills } from '@/lib/bills/useBills'
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { Check, ArrowRight, ChevronDown } from 'lucide-react'
@@ -91,16 +92,18 @@ export default function LearningPath() {
     const est = loadSavedEstimates()[0]
     if (est?.production) p.estimate = `Your saved estimate: ${fmt(est.system.kwp, 1)} kW making about ${fmt(est.production.base / 365, 0)} kWh a day on average.`
     try {
-      const bills = JSON.parse(localStorage.getItem('ke-bill-history-v1') ?? '[]') as { kwh: number; periodEnd: string }[]
-      const last = Array.isArray(bills) ? [...bills].filter((b) => b.kwh > 0).sort((a, b) => a.periodEnd.localeCompare(b.periodEnd)).pop() : null
-      if (last) p.bill = `Your last saved bill: ${fmt(last.kwh, 0)} kWh — about ${fmt(last.kwh / 30, 1)} kWh a day.`
       const bk = JSON.parse(localStorage.getItem(PACK_KEYS.summary) ?? 'null') as BackupSummary | null
       if (bk?.runtime) p.backup = `Your saved backup plan: ${bk.runtime}.`
     } catch {
       /* storage off */
     }
-    setPersonal(p)
+    setPersonal((x) => ({ ...x, ...p }))
   }, [])
+  const { bills } = useBills()
+  useEffect(() => {
+    const last = bills.filter((b) => b.kwh > 0).pop()
+    if (last) setPersonal((x) => ({ ...x, bill: `Your last saved bill: ${fmt(last.kwh, 0)} kWh, about ${fmt(last.kwh / last.days, 1)} kWh a day.` }))
+  }, [bills])
 
   const answer = (l: Lesson, i: number) => {
     setPicked((x) => ({ ...x, [l.id]: i }))

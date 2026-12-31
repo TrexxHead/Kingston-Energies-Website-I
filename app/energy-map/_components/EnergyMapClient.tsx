@@ -28,7 +28,7 @@ const KingstonMap = dynamic(() => import('./maps/KingstonMap'), { ssr: false, lo
 
 type MapKind = 'kingston' | 'google' | 'list'
 const MAP_TABS: { id: MapKind; label: string }[] = [
-  { id: 'kingston', label: 'Kingston Energies map' },
+  { id: 'kingston', label: 'Our map' },
   { id: 'google', label: 'Google map' },
   { id: 'list', label: 'List only' },
 ]
@@ -319,7 +319,7 @@ export default function EnergyMapClient() {
 
       {/* Map — two independent views behind one tab bar */}
       <section aria-label="Map" style={{ display: 'grid', gap: 10 }}>
-        <div role="tablist" aria-label="Choose a map" style={{ display: 'inline-flex', gap: 4, padding: 4, borderRadius: 999, background: 'var(--ke-dark-card)', border: '1px solid var(--ke-dark-hairline)', justifySelf: 'start', flexWrap: 'wrap' }}>
+        <div role="tablist" aria-label="Choose a map" style={{ display: 'inline-flex', maxWidth: '100%', overflowX: 'auto', gap: 2, padding: 4, borderRadius: 999, background: 'var(--ke-dark-card)', border: '1px solid var(--ke-dark-hairline)', justifySelf: 'start' }}>
           <Glide />
           {MAP_TABS.map((t) => (
             <button
@@ -333,9 +333,10 @@ export default function EnergyMapClient() {
               style={{
                 border: 0,
                 borderRadius: 999,
-                padding: '8px 16px',
+                padding: '8px clamp(10px, 3.2vw, 16px)',
+                whiteSpace: 'nowrap',
                 cursor: 'pointer',
-                fontSize: 14,
+                fontSize: 'clamp(12.5px, 3.5vw, 14px)',
                 fontWeight: 600,
                 background: mapKind === t.id ? 'var(--ke-green-400)' : 'transparent',
                 color: mapKind === t.id ? '#0d1714' : 'var(--ke-dark-text)',

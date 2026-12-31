@@ -26,6 +26,7 @@ import { card, label, input, muted, h2, Btn } from '@/app/my-energy/_components/
 
 import DesignNote from '@/components/garage/DesignNote'
 import { designFor } from '@/lib/vehicles/designs'
+import type { QuickPick } from '@/lib/vehicles/quickPicks'
 import VehicleIllustration from '@/components/garage/VehicleIllustration'
 import Glide from '@/components/motion/Glide'
 
@@ -50,11 +51,14 @@ const SPEC_FIELDS: { key: SpecKey; label: string; unit: string; when: (p: Powert
   { key: 'v2lKw', label: 'Powers appliances (V2L)', unit: 'kW', when: plugsIn, hint: 'Only if your car has a vehicle-to-load socket' },
 ]
 
-export default function VehicleForm({ initial, onSave, onCancel }: { initial: Vehicle | null; onSave: (v: Vehicle) => void; onCancel: () => void }) {
+/** What every tool needs first; the rest sits under “More about this car”. */
+const MAIN_SPECS = new Set<SpecKey>(['batteryKwh', 'kwhPer100km', 'litresPer100km'])
+
+export default function VehicleForm({ initial, pick = null, onSave, onCancel }: { initial: Vehicle | null; pick?: QuickPick | null; onSave: (v: Vehicle) => void; onCancel: () => void }) {
   const [v, setV] = useState<Vehicle>(
-    initial ?? { clientId: newClientId('veh'), powertrain: 'bev', make: '', model: '', bodyStyle: 'hatchback', colour: PAINT[5].hex, specs: {}, primary: false },
+    initial ?? { clientId: newClientId('veh'), powertrain: 'bev', make: '', model: '', bodyStyle: 'hatchback', colour: PAINT[5].hex, specs: {}, primary: false, ...(pick ? { make: pick.make, model: pick.model, bodyStyle: pick.bodyStyle, powertrain: pick.powertrain } : {}) },
   )
-  const [step, setStep] = useState<'type' | 'find' | 'details'>(initial ? 'details' : 'type')
+  const [step, setStep] = useState<'type' | 'find' | 'details'>(initial || pick ? 'details' : 'type')
   const [error, setError] = useState<string | null>(null)
   // Text the visitor is typing for each spec, so “6.” isn't swallowed while typing.
   const [draft, setDraft] = useState<Partial<Record<SpecKey, string>>>(() => Object.fromEntries(Object.entries(initial?.specs ?? {}).map(([k, s]) => [k, String((s as Spec).value)])))
@@ -132,13 +136,13 @@ export default function VehicleForm({ initial, onSave, onCancel }: { initial: Ve
         <h2 id="vf-title" style={h2}>
           {initial ? `Edit ${initial.nickname || `${initial.make} ${initial.model}`}` : 'Add a vehicle'}
         </h2>
-        <ol className="ke-vf-steps" aria-label="Steps">
+        {!initial && !pick && <ol className="ke-vf-steps" aria-label="Steps">
           {(['type', 'find', 'details'] as const).map((s, i) => (
             <li key={s} aria-current={step === s ? 'step' : undefined}>
               {i + 1}. {s === 'type' ? 'Type' : s === 'find' ? 'Find it' : 'Details'}
             </li>
           ))}
-        </ol>
+        </ol>}
       </div>
 
       {step === 'type' && (
@@ -162,7 +166,7 @@ export default function VehicleForm({ initial, onSave, onCancel }: { initial: Ve
         </div>
       )}
 
-      {step === 'find' && <Finder powertrain={v.powertrain} onFound={applyLookup} onManual={() => setStep('details')} onBack={() => setStep('type')} />}
+      {step === 'find' && <Finder start={v.make ? { make: v.make, model: v.model } : null} onFound={applyLookup} onManual={() => setStep('details')} onBack={() => setStep('type')} />}
 
       {step === 'details' && (
         <div className="ke-vf-grid">
@@ -187,9 +191,6 @@ export default function VehicleForm({ initial, onSave, onCancel }: { initial: Ve
             </div>
             <div className="ke-vf-row">
               <Field id="vf-year" label="Year" value={v.year ? String(v.year) : ''} onChange={(s) => set({ year: s ? Number(s.replace(/\D/g, '').slice(0, 4)) || undefined : undefined })} inputMode="numeric" />
-              <Field id="vf-nick" label="Nickname (optional)" value={v.nickname ?? ''} onChange={(s) => set({ nickname: s })} placeholder="e.g. The blue one" />
-            </div>
-            <div className="ke-vf-row">
               <div>
                 <label htmlFor="vf-type" style={label}>Type</label>
                 <select id="vf-type" style={input} value={v.powertrain} onChange={(e) => set({ powertrain: e.target.value as Powertrain })}>
@@ -198,16 +199,42 @@ export default function VehicleForm({ initial, onSave, onCancel }: { initial: Ve
                   ))}
                 </select>
               </div>
-              <div>
-                <label htmlFor="vf-body" style={label}>Body style</label>
-                <select id="vf-body" style={input} value={v.bodyStyle} onChange={(e) => set({ bodyStyle: e.target.value as BodyStyle })}>
-                  {BODY_STYLES.map((b) => (
-                    <option key={b} value={b}>{BODY_LABEL[b]}</option>
-                  ))}
-                </select>
-              </div>
             </div>
+            <div className="ke-vf-row">
+              <Field id="vf-km" label="Kilometres a week (about)" value={v.kmPerWeek != null ? String(v.kmPerWeek) : ''} onChange={(s) => set({ kmPerWeek: s ? Number(s.replace(/\D/g, '')) : undefined })} inputMode="numeric" />
+              {plugsIn(v.powertrain) && (
+                <div>
+                  <label htmlFor="vf-home" style={label}>Charging at home</label>
+                  <select id="vf-home" style={input} value={v.homeCharging ?? ''} onChange={(e) => set({ homeCharging: (e.target.value || undefined) as Vehicle['homeCharging'] })}>
+                    <option value="">Not set</option>
+                    <option value="none">I don’t charge at home</option>
+                    <option value="wall_outlet">Ordinary wall socket</option>
+                    <option value="level2">Wall charger (Level 2)</option>
+                  </select>
+                </div>
+              )}
+            </div>
+            <fieldset className="ke-vf-specs">
+              <legend>The numbers that matter <span>(leave blank if you don’t know)</span></legend>
+              {SPEC_FIELDS.filter((f) => f.when(v.powertrain) && MAIN_SPECS.has(f.key)).map((f) => (
+                <div key={f.key}>
+                  <label htmlFor={`vf-${f.key}`} style={label}>
+                    {f.label} <span style={{ fontWeight: 400, color: 'var(--ke-dark-text-muted)' }}>({f.unit})</span>
+                  </label>
+                  <input id={`vf-${f.key}`} style={input} inputMode="decimal" value={draft[f.key] ?? ''} placeholder={f.hint} onChange={(e) => setSpec(f.key, e.target.value.replace(/[^\d.,]/g, ''))} />
+                  {v.specs[f.key] && <small className="ke-vf-basis">{SPEC_BASIS_LABEL[v.specs[f.key]!.basis]}</small>}
+                </div>
+              ))}
+            </fieldset>
 
+            {!initial && !v.source && (
+              <button type="button" className="ke-vf-look" onClick={() => setStep('find')} data-testid="vf-lookup">
+                <Search size={16} aria-hidden /> <span><strong>Don’t know these?</strong> Look your car up in the US list or by VIN</span>
+              </button>
+            )}
+            <details className="ke-vf-more">
+              <summary>More about this car <span>plugs, charging speed, battery health, nickname</span></summary>
+              <div style={{ display: 'grid', gap: 12, marginTop: 12 }}>
             {plugsIn(v.powertrain) && (
               <div className="ke-vf-row">
                 <div>
@@ -232,9 +259,10 @@ export default function VehicleForm({ initial, onSave, onCancel }: { initial: Ve
             )}
             {plugsIn(v.powertrain) && <p style={{ ...muted, fontSize: 12.5, margin: '-4px 0 0' }}>Look at the charging flap: J1772 has five round pins; Type 2 has seven with a flat top; CCS adds two big pins underneath; CHAdeMO is a separate large round socket.</p>}
 
+            {plugsIn(v.powertrain) && (
             <fieldset className="ke-vf-specs">
-              <legend>Specs <span>(leave blank if you don’t know — we never guess them)</span></legend>
-              {SPEC_FIELDS.filter((f) => f.when(v.powertrain)).map((f) => (
+              <legend>Other specs</legend>
+              {SPEC_FIELDS.filter((f) => f.when(v.powertrain) && !MAIN_SPECS.has(f.key)).map((f) => (
                 <div key={f.key}>
                   <label htmlFor={`vf-${f.key}`} style={label}>
                     {f.label} <span style={{ fontWeight: 400, color: 'var(--ke-dark-text-muted)' }}>({f.unit})</span>
@@ -244,20 +272,17 @@ export default function VehicleForm({ initial, onSave, onCancel }: { initial: Ve
                 </div>
               ))}
             </fieldset>
-
+            )}
             <div className="ke-vf-row">
-              <Field id="vf-km" label="Kilometres a week (about)" value={v.kmPerWeek != null ? String(v.kmPerWeek) : ''} onChange={(s) => set({ kmPerWeek: s ? Number(s.replace(/\D/g, '')) : undefined })} inputMode="numeric" />
-              {plugsIn(v.powertrain) && (
-                <div>
-                  <label htmlFor="vf-home" style={label}>Charging at home</label>
-                  <select id="vf-home" style={input} value={v.homeCharging ?? ''} onChange={(e) => set({ homeCharging: (e.target.value || undefined) as Vehicle['homeCharging'] })}>
-                    <option value="">Not set</option>
-                    <option value="none">I don’t charge at home</option>
-                    <option value="wall_outlet">Ordinary wall socket</option>
-                    <option value="level2">Wall charger (Level 2)</option>
-                  </select>
-                </div>
-              )}
+              <Field id="vf-nick" label="Nickname (optional)" value={v.nickname ?? ''} onChange={(s) => set({ nickname: s })} placeholder="e.g. The blue one" />
+              <div>
+                <label htmlFor="vf-body" style={label}>Body style</label>
+                <select id="vf-body" style={input} value={v.bodyStyle} onChange={(e) => set({ bodyStyle: e.target.value as BodyStyle })}>
+                  {BODY_STYLES.map((b) => (
+                    <option key={b} value={b}>{BODY_LABEL[b]}</option>
+                  ))}
+                </select>
+              </div>
             </div>
             <div className="ke-vf-row">
               <div>
@@ -290,15 +315,12 @@ export default function VehicleForm({ initial, onSave, onCancel }: { initial: Ve
             <label style={{ ...muted, display: 'flex', gap: 8, alignItems: 'center' }}>
               <input type="checkbox" checked={v.primary} onChange={(e) => set({ primary: e.target.checked })} /> This is my main vehicle (tools use it by default)
             </label>
+              </div>
+            </details>
 
             {error && <p role="alert" style={{ ...muted, color: 'var(--ke-danger-text)', margin: 0 }}>{error}</p>}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <Btn onClick={submit}>Save to my garage</Btn>
-              {!initial && (
-                <Btn variant="ghost" onClick={() => setStep('find')}>
-                  Look it up again
-                </Btn>
-              )}
               <Btn variant="ghost" onClick={onCancel}>
                 Cancel
               </Btn>
@@ -327,8 +349,10 @@ function Field({ id, label: l, value, onChange, placeholder, inputMode }: { id: 
   )
 }
 
+const flat = (x: string) => x.toLowerCase().replace(/[^a-z0-9]/g, '')
+
 /** Step 2: US EPA list (year → make → model → version), VIN decode, or manual. */
-function Finder({ powertrain, onFound, onManual, onBack }: { powertrain: Powertrain; onFound: (f: LookupResult, s: Vehicle['source']) => void; onManual: () => void; onBack: () => void }) {
+function Finder({ start, onFound, onManual, onBack }: { start: { make: string; model: string } | null; onFound: (f: LookupResult, s: Vehicle['source']) => void; onManual: () => void; onBack: () => void }) {
   const [mode, setMode] = useState<'epa' | 'vin'>('epa')
   const [years, setYears] = useState<MenuItem[]>([])
   const [makes, setMakes] = useState<MenuItem[]>([])
@@ -417,7 +441,16 @@ function Finder({ powertrain, onFound, onManual, onBack }: { powertrain: Powertr
               setSel({ year, make: '', model: '' })
               setModels([])
               setOptions([])
-              setMakes(year ? await menu(`step=makes&year=${year}`) : [])
+              const list = year ? await menu(`step=makes&year=${year}`) : []
+              setMakes(list)
+              // Already know the car: jump to its versions.
+              const mk = start && list.find((m) => flat(m.value) === flat(start.make))
+              if (mk) {
+                setSel({ year, make: mk.value, model: '' })
+                const all = await menu(`step=models&year=${year}&make=${encodeURIComponent(mk.value)}`)
+                const mine = all.filter((m) => flat(m.value).startsWith(flat(start.model)))
+                setModels(mine.length ? mine : all)
+              }
             }} />
             <Select id="f-make" label="Make" items={makes} value={sel.make} disabled={!sel.year} onChange={async (make) => {
               setSel((x) => ({ ...x, make, model: '' }))
@@ -487,7 +520,7 @@ const CSS = `
 .ke-vf-modes button{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .16);background:transparent;color:var(--ke-dark-text);cursor:pointer;font-size:14px}
 .ke-vf-modes button[aria-selected="true"]{border-color:var(--ke-green-400);background:rgba(62,207,142,.1)}
 .ke-vf-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px;align-items:start}
-.ke-vf-preview{position:sticky;top:84px;display:grid;gap:8px;border-radius:18px;border:1px solid var(--ke-dark-hairline);background:radial-gradient(110% 80% at 50% 95%,rgba(62,207,142,.14),transparent 55%),#101614;padding-bottom:12px}
+.ke-vf-preview{position:sticky;top:84px;display:grid;gap:8px;border-radius:18px;border:1px solid var(--ke-dark-hairline);background:radial-gradient(110% 80% at 50% 95%,rgba(62,207,142,.14),transparent 55%),var(--ke-dark-raised);padding-bottom:12px}
 .ke-vf-paint{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;padding:0 12px}
 .ke-vf-paint button{width:24px;height:24px;border-radius:50%;border:2px solid rgb(var(--ke-fg-rgb) / .25);cursor:pointer;padding:0}
 .ke-vf-paint button[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 2px var(--ke-green-400)}
@@ -498,6 +531,8 @@ const CSS = `
 .ke-vf-specs{border:1px solid rgb(var(--ke-fg-rgb) / .1);border-radius:14px;padding:12px 14px 14px;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ke-vf-specs legend{padding:0 6px;font-family:var(--font-display);font-weight:600;font-size:13px;color:var(--ke-ink-strong)}
 .ke-vf-specs legend span{font-weight:400;color:var(--ke-dark-text-muted)}
+.ke-vf-look{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;border:1px solid rgb(var(--ke-fg-rgb) / .16);background:transparent;color:var(--ke-dark-text-muted);text-align:left;font-size:13.5px;cursor:pointer}.ke-vf-look svg{flex:none;color:var(--ke-accent-text)}.ke-vf-look strong{color:var(--ke-ink-strong)}
+.ke-vf-more>summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--ke-accent-text)}.ke-vf-more>summary span{font-weight:400;color:var(--ke-dark-text-muted)}
 .ke-vf-basis{display:block;margin-top:4px;font-size:11.5px;color:var(--ke-dark-text-muted)}
 @media (max-width:860px){.ke-vf-grid{grid-template-columns:1fr}.ke-vf-preview{position:static}.ke-vf-types,.ke-vf-row4{grid-template-columns:1fr 1fr}}
 @media (max-width:520px){.ke-vf-types,.ke-vf-row,.ke-vf-row4,.ke-vf-specs{grid-template-columns:1fr}}

@@ -1,10 +1,11 @@
 'use client'
 
+import { useBills } from '@/lib/bills/useBills'
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import type { EnergyProfile, ProfileProperty } from '@/lib/energy/profileSchema'
-import { buildDashboard, type DashBattery, type DashBill } from '@/lib/energy/dashboard'
+import { buildDashboard, type DashBattery } from '@/lib/energy/dashboard'
 import { loadSavedEstimates } from '@/lib/solar/report'
 import { loadCachedContent, loadChecked } from '@/app/hub/storm-prep/_lib/checklist'
 import { muted, h2, fmt } from './ui'
@@ -15,18 +16,12 @@ import { muted, h2, fmt } from './ui'
  * from what's been entered says what it needs instead.
  */
 export default function EnergyDashboard({ profile, property }: { profile: EnergyProfile; property: ProfileProperty | null }) {
-  const [bills, setBills] = useState<DashBill[]>([])
+  const { bills } = useBills()
   const [battery, setBattery] = useState<DashBattery | null>(null)
   const [solar, setSolar] = useState<{ kwp: number; annualKwh: number | null; date: string } | null>(null)
   const [storm, setStorm] = useState({ done: 0, total: 0 })
 
   useEffect(() => {
-    try {
-      const b = JSON.parse(localStorage.getItem('ke-bill-history-v1') ?? '[]')
-      if (Array.isArray(b)) setBills(b)
-    } catch {
-      /* storage unavailable */
-    }
     try {
       const s = JSON.parse(localStorage.getItem('ke-storm-ready-backup-v1') ?? 'null')
       if (s && s.cap) setBattery({ cap: String(s.cap), basis: s.basis ?? 'nominal', path: s.path ?? 'ac', cont: s.cont, surge: s.surge, reserve: s.reserve })

@@ -59,7 +59,8 @@ The default tab on `/energy-map`. Nothing to sign up for and no keys: every file
 
 ## 2d-3. Bill photo reading (Anthropic)
 - Uses the same `ANTHROPIC_API_KEY` as the chat assistant (set it for Preview too). Optional `BILL_READ_DAILY_CAP` (default 300 reads/day across the site) bounds cost.
-- Bill photos/PDFs are sent to Anthropic to be read and are not stored by us; the page says so. Review Anthropic’s data-retention terms for your account.
+- Several bills at once (`/bill-explainer?view=all`): run `prisma/sql/energy-bills.sql` in Supabase → SQL editor. Until then the breakdown works, but bills can’t be kept on an account and nothing is learned. Jordyn’s explanations use the same key; optional `BILL_BREAKDOWN_DAILY_CAP` (default 500 a day). Keeping the photo/PDF as well needs private file storage (§ file storage); without it only the figures are kept.
+- Bill photos/PDFs are sent to Anthropic to be read. We store them only when a signed-in customer asks us to. Review Anthropic’s data-retention terms for your account.
 
 ## 2e. Road routing for the trip planner
 - `/trip-planner` needs an OSRM-compatible routing server: `OSRM_BASE_URL`. Recommended: self-host OSRM on the Jamaica OpenStreetMap extract (small — a basic VPS is enough); the public OSRM demo server is not for production use. Until set, the page is unlisted and says planning isn’t on yet. When it’s live, add it to the footer and sitemap.

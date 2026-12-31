@@ -74,7 +74,7 @@ export const STORM_READY_CSS = `
 .ke-storm-mode .ke-sr-btn{background:#ffe08a;color:#000}
 .ke-storm-mode .ke-sr-btn--ghost{background:#000;color:#fff;border:2px solid #fff}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-@media (max-width:560px){.ke-sr-row{grid-template-columns:minmax(0,1fr) 64px 56px 44px 32px}.ke-sr-row--head span:first-child{visibility:visible}}
+@media (max-width:560px){.ke-sr-row{grid-template-columns:1fr 1fr 1fr 40px}.ke-sr-row>:first-child{grid-column:1/-1}.ke-sr-row:not(.ke-sr-row--head){padding-bottom:12px;border-bottom:1px solid var(--ke-dark-hairline)}}
 `
 
 /** Storm mode (audit §18.4) — kept here, not in the client component, so the server page gets the text. */

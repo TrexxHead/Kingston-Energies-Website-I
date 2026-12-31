@@ -3,7 +3,7 @@
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { MousePointerClick, PenLine, Check, Undo2, X, Sun, Send, Maximize2, Minimize2, Satellite, Map as MapIcon, LocateFixed, Ruler, Plus, Pencil } from 'lucide-react'
+import { MousePointerClick, PenLine, Check, Undo2, X, Sun, Send, Maximize2, Minimize2, Satellite, Map as MapIcon, LocateFixed, Ruler, Plus, Pencil, ArrowDown } from 'lucide-react'
 import { createKingstonMap } from '@/app/energy-map/_components/maps/mapSetup'
 import MapSearch from '@/app/energy-map/_components/maps/MapSearch'
 import { availableProviders, createSatellite, type Provider, type SatelliteView } from './satellite'
@@ -47,6 +47,9 @@ import { roofSuitability, roofConfidence, type RoofAnswers } from '@/lib/energy/
 import { MeasureRoof, RoofQuestions, SuitabilityList, ConfidenceBadge, UtilisationTable, FACINGS, newSection, type MeasuredSection } from './RoofDetails'
 import { analytics } from '@/lib/analytics'
 import Glide from '@/components/motion/Glide'
+import { useBills, usualMonthlyKwh } from '@/lib/bills/useBills'
+import SolarPlay from './SolarPlay'
+import CompassDial from './CompassDial'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 interface Roof {
@@ -115,6 +118,18 @@ export default function SolarEstimator() {
 
   // Savings.
   const [usage, setUsage] = useState('')
+  const [usageNote, setUsageNote] = useState<string | null>(null)
+  const typeUsage = (v: string) => (setUsage(v), setUsageNote(null))
+  // The number of panels being tried; null follows the suggestion.
+  const [panelPick, setPanelPick] = useState<number | null>(null)
+  // Kept JPS bills fill in the usual use, unless something was typed.
+  const { bills } = useBills()
+  useEffect(() => {
+    const u = usualMonthlyKwh(bills)
+    if (!u || (usage && !usageNote)) return
+    setUsage(String(u.kwh))
+    setUsageNote(`Average of your ${u.bills === 1 ? 'saved bill' : `last ${u.bills} saved bills`}`)
+  }, [bills]) // eslint-disable-line react-hooks/exhaustive-deps
   // My Garage: optionally add the car's home charging to the use solar is sized for.
   const { vehicle: ev } = useMyVehicle((v) => plugsIn(v.powertrain) && v.homeCharging !== 'none')
   const [addEv, setAddEv] = useState(false)
@@ -430,10 +445,11 @@ export default function SolarEstimator() {
     }
   }
 
+  const shownPanels = useRef<[number, number][][]>([])
   // Our roof and the outline being drawn, on top of the imagery.
   useEffect(() => {
     if (gState !== 'ready') return
-    sat.current?.drawShapes(roof?.geometry ? outerRing(roof.geometry) : null, draft)
+    sat.current?.drawShapes(roof?.geometry ? outerRing(roof.geometry) : null, draft, shownPanels.current)
   }, [roof, draft, gState])
 
   const finishDraw = useCallback(() => {
@@ -441,6 +457,8 @@ export default function SolarEstimator() {
     const ring = [...draft, draft[0]]
     const prior = appendTo?.geometry ? outerRings(appendTo.geometry) : []
     const g: NonNullable<Roof['geometry']> = prior.length ? { type: 'MultiPolygon', coordinates: [...prior, ring].map((r) => [r]) } : { type: 'Polygon', coordinates: [ring] }
+    // Drawn while zoomed out: that isn't a roof.
+    if (footprintAreaM2({ type: 'Polygon', coordinates: [ring] }) > 20_000) return (setDraft([]), setHint('That’s bigger than a building. Zoom in to your roof and draw it again.'))
     const c = centroid(prior.length ? [...prior.flat(), ...ring] : ring)
     setRoof({ geometry: g, areaM2: footprintAreaM2(g), center: c, parish: parishes.current ? parishAt(parishes.current, c.lng, c.lat) : null, source: 'drawn', imagery: viewRef.current === 'satellite' || !!appendTo?.imagery })
     setAppendTo(null)
@@ -523,13 +541,6 @@ export default function SolarEstimator() {
         : null),
     [utilisation, roof, roofType, usablePct, moduleW, moduleM2],
   )
-  // Show where the panels fit on the map.
-  useEffect(() => {
-    const m = map.current
-    if (mapState !== 'ready' || !m) return
-    const rings = utilisation?.ok ? utilisation.value.panelRings : []
-    m.getSource('panels')?.setData({ type: 'FeatureCollection', features: rings.map((r) => ({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [r] } })) })
-  }, [utilisation, mapState])
   const mainFace = faces.reduce((a, f) => (f.weight > a.weight ? f : a), faces[0])
   const checks = useMemo(
     () => roofSuitability(answers, { roofType, zincCondition: roofType === 'zinc' ? roofCondition : undefined, pitchDeg: isSloped(roofType) ? mainFace.tilt : undefined, aspectDeg: isSloped(roofType) ? mainFace.aspect : undefined, equipmentChecked: nothingOnRoof || equipment.length > 0 }),
@@ -542,7 +553,21 @@ export default function SolarEstimator() {
     () => (sizing?.ok && yieldState.status === 'ok' && yieldState.data && usage.trim() && usageKwh > 0 ? recommendSystem(sizing.value, yieldState.data, usageKwh, Number(moduleW) || SOLAR_DEFAULTS.moduleWatts) : null),
     [sizing, yieldState, usage, usageKwh, moduleW],
   )
-  const system = recommendation?.ok ? { modules: recommendation.value.modules, kwp: recommendation.value.kwp } : sizing?.ok ? { modules: sizing.value.modules, kwp: sizing.value.kwp } : null
+  const suggested = recommendation?.ok ? recommendation.value.modules : null
+  const system = useMemo(() => {
+    if (!sizing?.ok) return null
+    const modules = Math.min(panelPick ?? suggested ?? sizing.value.modules, sizing.value.modules)
+    return { modules, kwp: modules === sizing.value.modules ? sizing.value.kwp : (modules * (Number(moduleW) || SOLAR_DEFAULTS.moduleWatts)) / 1000 }
+  }, [sizing, panelPick, suggested, moduleW])
+  useEffect(() => setPanelPick(null), [roof, roofType])
+  // Lay the chosen number of panels out on the map or the satellite picture.
+  useEffect(() => {
+    const rings = (utilisation?.ok ? utilisation.value.panelRings : []).slice(0, system?.modules ?? 0)
+    shownPanels.current = rings
+    const m = map.current
+    if (mapState === 'ready' && m) m.getSource('panels')?.setData({ type: 'FeatureCollection', features: rings.map((r) => ({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [r] } })) })
+    if (gStateRef.current === 'ready') sat.current?.drawShapes(roof?.geometry ? outerRing(roof.geometry) : null, draft, rings)
+  }, [utilisation, system?.modules, mapState, gState]) // eslint-disable-line react-hooks/exhaustive-deps
   const production = useMemo(() => (system && yieldState.status === 'ok' && yieldState.data ? estimateProduction(system.kwp, yieldState.data) : null), [system?.kwp, yieldState]) // eslint-disable-line react-hooks/exhaustive-deps
   const tariff = tariffRecord ? tariffFromPublic(tariffRecord) : null
   const savings = useMemo(
@@ -601,7 +626,7 @@ export default function SolarEstimator() {
         utilisation?.ok
           ? 'Panels = whole panels laid out inside the roof outline, after edge setbacks and anything you marked on the roof.'
           : 'Panels = roof area × usable share ÷ panel area, rounded down.',
-        recommendation?.ok ? 'With your use entered, the system is sized so a year’s output roughly matches a year’s use — never more than fits on the roof.' : 'Without your use, this is what the roof can hold.',
+        panelPick != null ? 'You chose the number of panels.' : recommendation?.ok ? 'With your use entered, the system is sized so a year’s output roughly matches a year’s use — never more than fits on the roof.' : 'Without your use, this is what the roof can hold.',
         'System size (kWp) = panels × panel watts ÷ 1000.',
         `Output = system size × what 1 kWp makes a year at this spot and angle, after ${loss}% losses${faces.length > 1 ? ', weighted by each section’s area' : ''}. ${yieldState.data?.annualSd != null ? 'The range is the year-to-year weather spread.' : 'The range is ±10%, because this source gives no year-to-year spread.'}`,
         savings?.ok ? 'Savings = the JPS bill without solar minus the bill with it, at the tariff’s top (marginal) rate. The low figure counts only what you use while the sun is up; the high one counts every solar kWh. Export credits are not counted.' : '',
@@ -645,7 +670,7 @@ export default function SolarEstimator() {
   const [savedNote, setSavedNote] = useState<string | null>(null)
 
   const defaultUsable = Math.round((roofType === 'flat' ? SOLAR_DEFAULTS.usableFractionFlat : SOLAR_DEFAULTS.usableFractionPitched) * 100)
-  const maxMonth = production?.ok ? Math.max(...production.value.monthlyKwh) : 0
+  const maxMonth = production?.ok ? Math.max(...production.value.monthlyKwh, usage.trim() ? usageKwh : 0) : 0
 
   return (
     <div style={{ display: 'grid', gap: 20 }}>
@@ -700,6 +725,17 @@ export default function SolarEstimator() {
             <div data-theme="light">
               <MapSearch chargers={[]} onPick={pickSearch} />
             </div>
+            <div className="ke-solar-dock">
+            {!hint && roof && system && system.modules > 0 && (
+              <button type="button" className="ke-solar-hint is-go" onClick={() => (setFull(false), requestAnimationFrame(() => document.getElementById('solar-play')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })))}>
+                {system.modules} panels{production?.ok ? `, ${fmt(production.value.annualKwh.base / 12, 0)} kWh a month` : ''} <ArrowDown size={15} aria-hidden />
+              </button>
+            )}
+            {hint && (
+              <p className="ke-solar-hint" role="status">
+                {hint}
+              </p>
+            )}
             <div className="ke-solar-tools">
               <button type="button" aria-pressed={mode === 'pick'} onClick={() => (setMode('pick'), setDraft([]))}>
                 <MousePointerClick size={15} aria-hidden /> Tap my roof
@@ -728,11 +764,7 @@ export default function SolarEstimator() {
                 </>
               )}
             </div>
-            {hint && (
-              <p className="ke-solar-hint" role="status">
-                {hint}
-              </p>
-            )}
+            </div>
           </>
         )}
         {mapState === 'loading' && <div className="ke-solar-skeleton" role="status" aria-label="Loading map" />}
@@ -765,16 +797,35 @@ export default function SolarEstimator() {
         </fieldset>
       )}
       {!roof && !measuring && (
-        <section style={{ ...card, display: 'grid', gap: 8 }}>
-          <h2 style={h2}>How it works</h2>
-          <ol style={{ ...muted, margin: 0, paddingLeft: 20, display: 'grid', gap: 4 }}>
-            <li>Search your address or area, then zoom in.</li>
-            <li>Tap your roof (or draw it if the outline is missing or wrong). The locate button finds you; “Measure” lets you type the roof’s length and width instead.</li>
-            <li>Tell us the roof type — we estimate panels, yearly output from satellite solar data, and what it could save on your JPS bill.</li>
+        <section style={{ ...card }} aria-label="How it works">
+          <ol className="ke-solar-how">
+            <li><strong>Find your home</strong>Search your address, or let the locate button find you.</li>
+            <li><strong>Tap your roof</strong>Outline missing? Draw it, or measure and type it in.</li>
+            <li><strong>Try different sizes</strong>Slide the number of panels and watch your bill change.</li>
           </ol>
         </section>
       )}
 
+      {roof && system?.modules === 0 && (
+        <p role="status" style={{ ...card, margin: 0, color: 'var(--ke-dark-text)' }}>That outline is too small for a full-size panel. Redraw it, or tap a bigger part of the roof.</p>
+      )}
+      {roof && system && system.modules > 0 && sizing?.ok && (
+        <SolarPlay
+          modules={system.modules}
+          max={sizing.value.modules}
+          suggested={suggested}
+          kwp={system.kwp}
+          monthlyKwh={production?.ok ? production.value.annualKwh.base / 12 : null}
+          usage={usage}
+          usageKwh={usageKwh}
+          usageNote={usageNote}
+          onUsage={typeUsage}
+          onModules={setPanelPick}
+          saving={savings?.ok ? { low: savings.value.annualDaytime, high: savings.value.annualUpper } : null}
+          price={cost?.ok ? cost.value.total : null}
+          loading={yieldState.status === 'loading'}
+        />
+      )}
       {roof && (
         <div className="ke-solar-grid">
           <section style={{ ...card, display: 'grid', gap: 14, alignContent: 'start' }} aria-labelledby="roof-title">
@@ -830,15 +881,8 @@ export default function SolarEstimator() {
             )}
             <RoofNote type={roofType} condition={roofCondition} />
             {isSloped(roofType) && roof.source !== 'measured' && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                <div>
-                  <label htmlFor="s-facing" style={label}>Best face points</label>
-                  <select id="s-facing" style={input} value={facing} onChange={(e) => setFacing(Number(e.target.value))}>
-                    {FACINGS.map((f) => (
-                      <option key={f.label} value={f.aspect}>{f.label}</option>
-                    ))}
-                  </select>
-                </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr))', gap: 14, alignItems: 'center' }}>
+                <CompassDial value={facing} onChange={setFacing} />
                 <div>
                   <label htmlFor="s-pitch" style={label}>Roof pitch (°)</label>
                   <input id="s-pitch" style={input} inputMode="numeric" value={pitch} onChange={(e) => setPitch(e.target.value.replace(/[^\d.]/g, ''))} />
@@ -889,37 +933,19 @@ export default function SolarEstimator() {
           </section>
 
           <section style={{ ...card, display: 'grid', gap: 14, alignContent: 'start' }} aria-labelledby="result-title" aria-live="polite">
-            <h2 id="result-title" style={h2}>Estimate</h2>
+            <h2 id="result-title" style={h2}>Through the year</h2>
             {confidence && <ConfidenceBadge c={confidence} />}
             {sizing && !sizing.ok && <p role="alert" style={muted}>{sizing.message}</p>}
             {sizing?.ok && system && (
               <>
-                <div className="ke-stats">
-                  <div>
-                    <span>{system.modules}</span>
-                    <small>panels</small>
-                  </div>
-                  <div>
-                    <span>
-                      {fmt(system.kwp, 1)}
-                      <em> kWp</em>
-                    </span>
-                    <small>system size</small>
-                  </div>
-                  <div>
-                    <span>
-                      {production?.ok ? fmt(production.value.annualKwh.base / 12, 0) : '—'}
-                      <em> kWh</em>
-                    </span>
-                    <small>per month (avg)</small>
-                  </div>
-                </div>
                 <p style={{ ...muted, margin: 0, fontSize: 13 }}>
-                  {recommendation?.ok
+                  {panelPick != null
+                    ? `You chose ${system.modules} panels. This roof fits up to ${sizing.value.modules}.`
+                    : recommendation?.ok
                     ? recommendation.value.limitedByRoof
                       ? `Your use needs about ${recommendation.value.neededModules} panels, but this roof fits ${sizing.value.modules} — the estimate uses all of them.`
                       : `Sized to your use. This roof could hold up to ${sizing.value.modules} panels (${fmt(sizing.value.kwp, 1)} kWp).`
-                    : `The most this roof could hold. Enter your monthly kWh below to size a system to your use.`}
+                    : `The most this roof could hold. Enter your monthly kWh above to size a system to your use.`}
                 </p>
                 {utilisation?.ok && <UtilisationTable u={utilisation.value} assumptions={utilisation.assumptions} warnings={utilisation.warnings} moduleAreaM2={Number(moduleM2) || SOLAR_DEFAULTS.moduleAreaM2} />}
               </>
@@ -932,8 +958,9 @@ export default function SolarEstimator() {
                   About <strong style={{ color: 'var(--ke-ink-strong)' }}>{fmt(production.value.annualKwh.low, 0)}–{fmt(production.value.annualKwh.high, 0)} kWh a year</strong> (typical {fmt(production.value.annualKwh.base, 0)}), roughly {fmt(production.value.annualKwh.base / 12, 0)} kWh a month, {mixedFaces ? `across ${faces.length} roof sections facing different ways` : `at ${faces[0].tilt}° facing ${aspectText(faces[0].aspect)}`}.
                 </p>
                 <figure style={{ margin: 0 }}>
-                  <figcaption style={{ ...muted, fontSize: 12.5, marginBottom: 6 }}>Expected output by month (kWh)</figcaption>
+                  <figcaption style={{ ...muted, fontSize: 12.5, marginBottom: 6 }}>Expected output by month (kWh){usage.trim() && usageKwh > 0 ? '. The dashed line is what you use' : ''}</figcaption>
                   <div className="ke-bars" role="img" aria-label={`Monthly output: ${production.value.monthlyKwh.map((v, i) => `${MONTHS[i]} ${Math.round(v)} kWh`).join(', ')}`}>
+                    {usage.trim() && usageKwh > 0 && maxMonth > 0 && <span className="ke-use-line" aria-hidden style={{ bottom: `calc(18px + (100% - 36px) * ${usageKwh / maxMonth})` }} />}
                     {production.value.monthlyKwh.map((v, i) => (
                       <div key={i} className="ke-bar" title={`${MONTHS[i]}: ${fmt(v, 0)} kWh`}>
                         <i style={{ height: `${maxMonth ? (v / maxMonth) * 100 : 0}%` }} />
@@ -961,7 +988,7 @@ export default function SolarEstimator() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
               <div>
                 <label htmlFor="s-usage" style={label}>Your use (kWh / month)</label>
-                <input id="s-usage" style={input} inputMode="numeric" placeholder="From your JPS bill" value={usage} onChange={(e) => setUsage(e.target.value.replace(/[^\d.]/g, ''))} />
+                <input id="s-usage" style={input} inputMode="numeric" placeholder="From your JPS bill" value={usage} onChange={(e) => typeUsage(e.target.value.replace(/[^\d.]/g, ''))} />
               </div>
               <div>
                 <label htmlFor="s-day" style={label}>Used in daytime %</label>
@@ -1261,21 +1288,24 @@ const CSS = `
 @media (max-width:520px){.ke-solar-cmp{grid-template-columns:1fr}}
 .ke-solar-map{position:relative;height:clamp(460px,72vh,820px);border-radius:24px;overflow:hidden;background:#a7d3ee;box-shadow:0 18px 50px -20px rgba(0,0,0,.6)}
 .ke-solar-skeleton{position:absolute;inset:0;background:linear-gradient(100deg,rgb(var(--ke-fg-rgb) / 0) 30%,rgb(var(--ke-fg-rgb) / .35) 50%,rgb(var(--ke-fg-rgb) / 0) 70%) #cfe3ee;background-size:200% 100%;animation:ke-shimmer 1.4s linear infinite}
-.ke-solar-tools{position:absolute;left:14px;bottom:14px;z-index:4;display:flex;gap:6px;flex-wrap:wrap;padding:6px;border-radius:16px;background:rgb(255 255 255 / .88);box-shadow:0 8px 28px rgba(11,52,79,.28);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.ke-solar-dock{position:absolute;left:14px;right:14px;bottom:14px;z-index:4;display:grid;justify-items:start;gap:10px;pointer-events:none}.ke-solar-dock>*{pointer-events:auto}
+.ke-solar-dock .ke-solar-hint{position:static;transform:none;justify-self:center}
+.ke-solar-tools{display:flex;gap:6px;flex-wrap:wrap;padding:6px;border-radius:16px;background:rgb(255 255 255 / .88);box-shadow:0 8px 28px rgba(11,52,79,.28);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .ke-solar-tools button{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:11px;border:0;background:transparent;color:#1f1f23;font-weight:600;font-size:13.5px;cursor:pointer}
 .ke-solar-tools button[aria-pressed=true]{background:#1f1f23;color:#fff}
 .ke-solar-tools button.is-primary{background:#2f80ed;color:#fff}
 .ke-solar-tools button:disabled{opacity:.4;cursor:default}
 .ke-solar-hint{position:absolute;left:50%;transform:translateX(-50%);bottom:76px;z-index:4;margin:0;padding:8px 16px;border-radius:999px;background:rgba(31,31,35,.86);color:#fff;font-size:13.5px;font-weight:500;max-width:calc(100% - 28px);text-align:center}
+.ke-solar-hint.is-go{display:inline-flex;align-items:center;gap:6px;border:0;padding:10px 18px;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+.ke-solar-how{list-style:none;counter-reset:s;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px 24px}
+.ke-solar-how li{counter-increment:s;position:relative;padding-left:44px;font-size:14px;line-height:1.5;color:var(--ke-dark-text-muted)}
+.ke-solar-how li::before{content:counter(s);position:absolute;left:0;top:0;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--ke-green-400) 20%,transparent);color:var(--ke-accent-text);font-weight:700;font-size:14px}
+.ke-solar-how strong{display:block;font-size:15.5px;color:var(--ke-ink-strong)}
 .ke-solar-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
 .ke-chip{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .2);background:transparent;color:var(--ke-dark-text);font-weight:600;font-size:13.5px;cursor:pointer}
 .ke-chip[aria-pressed=true]{background:var(--ke-green-400);border-color:var(--ke-green-400);color:#0d1714}
-.ke-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.ke-stats div{display:grid;gap:2px;padding:12px;border-radius:14px;background:rgb(var(--ke-fg-rgb) / .04);border:1px solid var(--ke-dark-hairline)}
-.ke-stats span{font-family:var(--font-display);font-weight:800;font-size:22px;color:var(--ke-ink-strong);letter-spacing:-.02em;white-space:nowrap}
-.ke-stats em{font-style:normal;font-size:13px;font-weight:600;color:var(--ke-dark-text-muted)}
-.ke-stats small{color:var(--ke-dark-text-muted);font-size:12px}
-.ke-bars{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;height:140px;align-items:end;padding-top:18px}
+.ke-use-line{position:absolute;left:0;right:0;border-top:1.5px dashed rgb(var(--ke-fg-rgb) / .6);z-index:1;pointer-events:none}
+.ke-bars{position:relative;display:grid;grid-template-columns:repeat(12,1fr);gap:2px;height:140px;align-items:end;padding-top:18px}
 .ke-bar{position:relative;display:grid;grid-template-rows:1fr auto;height:100%;align-items:end;cursor:default}
 .ke-bar i{display:block;width:100%;background:var(--ke-green-400);border-radius:4px 4px 0 0;min-height:2px}
 .ke-bar span{font-size:11px;color:var(--ke-dark-text-muted);text-align:center;padding-top:4px}
@@ -1284,6 +1314,7 @@ const CSS = `
 .ke-bar:hover i{filter:brightness(1.15)}
 
 .ke-solar-map.is-full{position:fixed;inset:0;z-index:1000;height:auto;border-radius:0;box-shadow:none}
+@media (min-width:601px){.ke-solar-map .maplibregl-ctrl-top-right{top:58px;right:4px}}
 .ke-solar-views{position:absolute;top:14px;right:14px;z-index:5;display:flex;gap:8px;align-items:center}
 .ke-solar-seg{display:flex;padding:4px;border-radius:14px;background:rgb(255 255 255 / .9);box-shadow:0 8px 28px rgba(11,52,79,.28)}
 .ke-solar-seg button{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:#1f1f23;font-weight:600;font-size:13.5px;cursor:pointer}
@@ -1296,5 +1327,5 @@ const CSS = `
 .ke-solar-gmsg{position:absolute;inset:0;z-index:1;display:grid;place-items:center;background:#1b2a24;color:#fff;font-size:14px;padding:20px;text-align:center}
 @media (max-width:600px){.ke-solar-views{top:66px;right:8px}}
 @keyframes ke-shimmer{from{background-position:150% 0}to{background-position:-50% 0}}
-@media (max-width:600px){.ke-solar-tools{left:8px;right:8px;bottom:8px;gap:2px;justify-content:center}.ke-solar-tools button{padding:0 8px;gap:5px;font-size:12.5px}.ke-solar-gmsg{padding:130px 24px 76px}}
+@media (max-width:600px){.ke-solar-dock{left:8px;right:8px;bottom:8px}.ke-solar-tools{width:100%;gap:0;padding:4px;flex-wrap:nowrap;justify-content:space-between}.ke-solar-tools button{padding:0 9px;gap:5px;font-size:12.5px;white-space:nowrap}.ke-solar-tools button[aria-pressed] svg{display:none}.ke-solar-gmsg{padding:130px 24px 76px}}
 `

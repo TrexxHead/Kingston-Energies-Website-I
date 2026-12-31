@@ -22,7 +22,7 @@ export interface HistoryBill {
 }
 
 const KEY = 'ke-bill-history-v1'
-const LIMIT = 24
+const LIMIT = 60
 const month = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-JM', { month: 'short', year: '2-digit' })
 
 export default function BillHistory({ candidate, onCompare }: { candidate: HistoryBill | null; onCompare: (b: HistoryBill) => void }) {
@@ -114,7 +114,7 @@ export default function BillHistory({ candidate, onCompare }: { candidate: Histo
                     <g key={r.periodEnd + i} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(i)} onBlur={() => setHover(null)} tabIndex={0} aria-label={`${month(r.periodEnd)}: ${fmt(r.perDay, 1)} kWh a day`}>
                       <rect x={pad.l + i * bw} y={pad.t} width={bw} height={H - pad.t - pad.b} fill="transparent" />
                       <path d={`M${cx},${y(0)} V${top + 4} Q${cx},${top} ${cx + 4},${top} H${cx + w - 4} Q${cx + w},${top} ${cx + w},${top + 4} V${y(0)} Z`} fill={hover === i ? '#5fe0a5' : 'var(--ke-green-400)'} opacity={r.readingType === 'estimated' ? 0.55 : 1} />
-                      {(rows.length <= 12 || i % 2 === rows.length % 2) && (
+                      {(rows.length - 1 - i) % Math.ceil(rows.length / 10) === 0 && (
                         <text x={cx + w / 2} y={H - 8} fontSize="10" textAnchor="middle" fill="var(--ke-dark-text-muted)">{month(r.periodEnd)}</text>
                       )}
                     </g>

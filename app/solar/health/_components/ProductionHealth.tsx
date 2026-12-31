@@ -188,7 +188,7 @@ export default function ProductionHealth() {
   const Icon = tone === 'good' ? CircleCheck : tone === 'bad' ? CircleX : tone === 'warn' ? TriangleAlert : Info
 
   return (
-    <div style={{ display: 'grid', gap: 16 }} data-testid="production-health">
+    <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'minmax(0,1fr)' }} data-testid="production-health">
       <section style={card} aria-labelledby="ph-sys">
         <h2 id="ph-sys" style={h2}>Your system</h2>
         <div className="ke-hc-grid">
@@ -254,12 +254,13 @@ export default function ProductionHealth() {
         </div>
 
         {source === 'csv' && (
-          <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
+          <div style={{ display: 'grid', gap: 10, marginTop: 12, gridTemplateColumns: 'minmax(0,1fr)' }}>
             <p style={{ ...muted, margin: 0, fontSize: 13.5 }}>Most inverter apps and portals export daily production (often under History, Report or Statistics → Export). The file stays in your browser.</p>
             <input
               type="file"
               accept=".csv,text/csv,text/plain"
               aria-label="Production CSV file"
+              style={{ maxWidth: '100%' }}
               data-testid="ph-csv"
               onChange={async (e) => {
                 const f = e.target.files?.[0]
@@ -303,11 +304,11 @@ export default function ProductionHealth() {
         )}
 
         {source === 'shot' && (
-          <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
+          <div style={{ display: 'grid', gap: 10, marginTop: 12, gridTemplateColumns: 'minmax(0,1fr)' }}>
             <p style={{ ...muted, margin: 0, fontSize: 13.5 }}>
               A screenshot of the app’s <b>daily</b> production view (one bar or row per day, with values shown). It’s sent to our reading service (Anthropic) to be read, not stored — check the values below before relying on them.
             </p>
-            <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Production screenshot" onChange={(e) => e.target.files?.[0] && readShot(e.target.files[0])} />
+            <input type="file" style={{ maxWidth: '100%' }} accept="image/png,image/jpeg,image/webp" aria-label="Production screenshot" onChange={(e) => e.target.files?.[0] && readShot(e.target.files[0])} />
             {shot.state === 'reading' && <p role="status" style={muted}>Reading the screenshot…</p>}
             {shot.state === 'error' && <p role="alert" style={{ ...muted, color: 'var(--ke-danger-text)' }}>{shot.msg}</p>}
             {shot.reading && (
@@ -327,7 +328,7 @@ export default function ProductionHealth() {
         )}
 
         {source === 'type' && (
-          <div style={{ display: 'grid', gap: 10, marginTop: 12 }}>
+          <div style={{ display: 'grid', gap: 10, marginTop: 12, gridTemplateColumns: 'minmax(0,1fr)' }}>
             <p style={{ ...muted, margin: 0, fontSize: 13.5 }}>One line per day as “date, kWh” — or pick the first day and list the kWh for each day in order.</p>
             <div>
               <label htmlFor="ph-start" style={label}>First day (if you list numbers only)</label>

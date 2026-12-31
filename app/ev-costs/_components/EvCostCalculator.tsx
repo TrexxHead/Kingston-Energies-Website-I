@@ -4,6 +4,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { label, input, muted, fmt } from '@/app/my-energy/_components/ui'
 import { evCostComparison, type EvCostInput } from '@/lib/energy/engine/ev'
 import EvOwnership from './EvOwnership'
+import MoneyRace from './MoneyRace'
+import SlideField from '@/components/calc/SlideField'
+import { useBills, usualMonthlyKwh } from '@/lib/bills/useBills'
 import { weeklyToYearly } from '@/lib/energy/engine/units'
 import { useActiveRecord, useRecords } from '@/lib/refdata/useRefData'
 import { PartialNotice, StaleNote } from '@/components/net/LoadNotice'
@@ -65,6 +68,15 @@ export default function EvCostCalculator() {
     if (sp.kwhPer100km) setKwhPer100(String(sp.kwhPer100km.value))
     if (vehicle.homeCharging === 'none') setHomePct('0')
   }, [vehicle?.clientId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Kept JPS bills fill in the home's use and what each kWh costs.
+  const { bills } = useBills()
+  const usual = usualMonthlyKwh(bills)
+  const lastBill = bills.filter((b) => b.kwh > 0 && b.currentCharges > 0).pop()
+  useEffect(() => {
+    if (usual) setHousehold((h) => h || String(usual.kwh))
+    if (lastBill) setHomePrice((p) => p || (lastBill.currentCharges / lastBill.kwh).toFixed(2))
+  }, [usual?.kwh, lastBill?.periodEnd]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const selectedGrade = pumpGrades.find((g) => g.grade === grade) ?? pumpGrades[0]
   const petrolPrice = num(ownPetrol) ?? selectedGrade?.pricePerLitre
@@ -177,8 +189,8 @@ export default function EvCostCalculator() {
       <VehicleChip vehicles={vehicles} vehicle={vehicle} onPick={setPick} returnTo="/ev-costs" emptyText="Add your EV or hybrid in My Garage and its figures fill in here." />
       {vehicle?.powertrain === 'hev' && <p style={{ ...muted, margin: 0 }}>Your hybrid’s petrol use is filled in on the petrol side, so this compares it with going fully electric.</p>}
       <CalcInputs title="Your driving" id="drive-title">
-        {field('ev-km', 'Kilometres a week', kmPerWeek, setKmPerWeek, 'e.g. 300')}
-        {field('ev-l', 'Petrol car: litres per 100 km', lPer100, setLPer100, 'e.g. 7–10 for a car, 10–14 for an SUV')}
+        <SlideField id="ev-km" text="You drive" unit="km a week" value={kmPerWeek} onChange={setKmPerWeek} min={20} max={1000} step={10} />
+        <SlideField id="ev-l" text="Petrol car uses" unit="L / 100 km" value={lPer100} onChange={setLPer100} min={4} max={20} step={0.5} picks={[{ label: 'Small car, 7', value: 7 }, { label: 'Bigger car, 9', value: 9 }, { label: 'SUV or pickup, 12', value: 12 }]} hint="Pick the closest, or use the figure on your car’s trip computer." />
         <div>
           <label htmlFor="ev-grade" style={label}>Petrol price (J$ per litre)</label>
           {pumpGrades.length > 0 && (
@@ -197,8 +209,8 @@ export default function EvCostCalculator() {
       </CalcInputs>
 
       <CalcInputs title="The EV" id="evc-title">
-        {field('ev-kwh', 'EV energy use: kWh per 100 km', kwhPer100, setKwhPer100, 'e.g. 14–18 small car, 18–24 SUV')}
-        {field('ev-home', 'Charged at home (%)', homePct, setHomePct)}
+        <SlideField id="ev-kwh" text="EV uses" unit="kWh / 100 km" value={kwhPer100} onChange={setKwhPer100} min={10} max={35} step={0.5} picks={[{ label: 'Small EV, 16', value: 16 }, { label: 'Electric SUV, 21', value: 21 }]} />
+        <SlideField id="ev-home" text="Charged at home" unit="%" value={homePct} onChange={setHomePct} min={0} max={100} step={5} />
         {homeShare > 0 && (
           <>
             {tariff ? field('ev-house', 'Your home’s use without the EV (kWh / month)', household, setHousehold, 'From your JPS bill') : null}
@@ -278,6 +290,16 @@ export default function EvCostCalculator() {
           The car uses {fmt(result.value.batteryKwhPerYear, 0)} kWh a year; with charging losses that’s {fmt(result.value.homeKwhPerYear + result.value.publicKwhPerYear, 0)} kWh drawn from the grid
           {result.value.homeKwhPerYear > 0 && <> — home charging works out at J${fmt(result.value.homePricePerKwh, 2)} per kWh</>}.
         </p>
+      </CalcResult>
+      <CalcResult title="Same money, more road" testId="ev-race">
+        <MoneyRace
+          vehicle={vehicle}
+          lanes={[
+            { k: 'Petrol', perKm: result.value.petrolPerKm, kind: 'petrol' as const },
+            ...(result.value.hybridPerKm ? [{ k: 'Hybrid', perKm: result.value.hybridPerKm, kind: 'hybrid' as const }] : []),
+            { k: 'Electric', perKm: result.value.evPerKm, kind: 'ev' as const },
+          ].filter((l) => l.perKm > 0)}
+        />
       </CalcResult>
       <CalcMeaning>
         <p style={{ fontSize: 16, color: 'var(--ke-ink-strong)' }}>

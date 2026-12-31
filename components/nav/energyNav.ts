@@ -27,7 +27,7 @@ export const TOOL_GROUPS: NavGroup[] = [
     title: 'Electricity & appliances',
     links: [
       { href: '/my-energy', label: 'My Energy', blurb: 'Your home, appliances and saved results', Icon: Gauge },
-      { href: '/bill-explainer', label: 'Bill Explainer', blurb: 'Why your JPS bill went up', Icon: Receipt },
+      { href: '/bill-explainer', label: 'Bill Explainer', blurb: 'Read one JPS bill, or a whole year of them', Icon: Receipt },
       { href: '/find-my-power', label: 'Find my power', blurb: 'Which charger or power bank fits you', Icon: Search },
     ],
   },

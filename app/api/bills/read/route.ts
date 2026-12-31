@@ -4,6 +4,7 @@ import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod'
 import { z } from 'zod'
 import { rateLimit, clientIp } from '@/lib/rateLimit'
 import { logServerError } from '@/lib/clientLog'
+import { currentReadingHint } from '@/lib/bills/learning.server'
 import { BILL_READING_PROMPT, billReadingSchema, checkReading } from '@/lib/bills/billReading'
 
 /**
@@ -27,7 +28,7 @@ const body = z.object({
 export async function POST(request: Request) {
   const apiKey = process.env.ANTHROPIC_API_KEY
   if (!apiKey) return NextResponse.json({ error: 'Reading bills from a photo isn’t switched on yet — type the numbers in instead.' }, { status: 503 })
-  const ip = await rateLimit(`bill-read:${clientIp(request)}`, 6, 10 * 60_000)
+  const ip = await rateLimit(`bill-read:${clientIp(request)}`, 90, 10 * 60_000) // a batch is up to 36 bills, and mobile customers share addresses; the daily cap bounds the spend
   if (!ip.ok) return NextResponse.json({ error: 'You’ve read several bills in a row — please wait a few minutes.' }, { status: 429 })
   const day = await rateLimit('bill-read:global', DAILY_CAP, 86_400_000)
   if (!day.ok) return NextResponse.json({ error: 'Bill reading is busy today — type the numbers in instead, or try tomorrow.' }, { status: 429 })
@@ -50,7 +51,7 @@ export async function POST(request: Request) {
       betas: ['server-side-fallback-2026-06-01'],
       fallbacks: [{ model: 'claude-opus-4-8' }],
       output_config: { effort: 'medium', format: betaZodOutputFormat(billReadingSchema) },
-      messages: [{ role: 'user', content: [file, { type: 'text', text: BILL_READING_PROMPT }] }],
+      messages: [{ role: 'user', content: [file, { type: 'text', text: BILL_READING_PROMPT + (await currentReadingHint()) }] }],
     })
     if (response.stop_reason === 'refusal') return NextResponse.json({ error: 'That file couldn’t be read. Try a clearer photo of the bill, or type the numbers in.' }, { status: 422 })
     if (response.stop_reason === 'max_tokens' || !response.parsed_output) return NextResponse.json({ error: 'The bill couldn’t be read clearly. Try a sharper, well-lit photo of the whole page.' }, { status: 422 })

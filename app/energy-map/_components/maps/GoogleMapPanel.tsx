@@ -166,7 +166,7 @@ const GoogleMapPanel = forwardRef<MapViewHandle, Props>(function GoogleMapPanel(
     )
   }
 
-  return <p style={{ ...card, ...muted, margin: 0 }}>The Google map is not switched on yet. The Kingston Energies map and the list below work without it.</p>
+  return <p style={{ ...card, ...muted, margin: 0 }}>The Google map is not switched on yet. Our map and the list below work without it.</p>
 })
 
 export default GoogleMapPanel

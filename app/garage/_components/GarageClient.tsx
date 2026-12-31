@@ -7,7 +7,11 @@ import { useEnergyProfile } from '@/lib/energy/useEnergyProfile'
 import { POWERTRAIN_LABEL, BODY_LABEL, PAINT, SPEC_BASIS_LABEL, VEHICLE_LIMIT, MARKET_LABEL, plugsIn, primaryVehicle, vehicleName, type Vehicle, type Spec } from '@/lib/vehicles/vehicle'
 import { card, muted, h2, Btn } from '@/app/my-energy/_components/ui'
 import VehicleForm from './VehicleForm'
-import EvOwnerDashboard from '@/components/garage/EvOwnerDashboard'
+import QuickPicks from './QuickPicks'
+import type { QuickPick } from '@/lib/vehicles/quickPicks'
+import ChargePlay from '@/components/garage/ChargePlay'
+import { useBills } from '@/lib/bills/useBills'
+import EvOwnerDashboard, { HybridNumbers } from '@/components/garage/EvOwnerDashboard'
 
 import DesignNote from '@/components/garage/DesignNote'
 import VehicleIllustration, { VEHICLE_VIEW } from '@/components/garage/VehicleIllustration'
@@ -19,7 +23,7 @@ export default function GarageClient({ tripPlanner = false }: { tripPlanner?: bo
   const { profile, persist, ready, sync, signedIn, notice } = useEnergyProfile()
   const vehicles = profile.vehicles ?? []
   const [selId, setSelId] = useState<string | null>(null)
-  const [editing, setEditing] = useState<Vehicle | 'new' | null>(null)
+  const [editing, setEditing] = useState<Vehicle | QuickPick | 'new' | null>(null)
   const selected = vehicles.find((v) => v.clientId === selId) ?? primaryVehicle(vehicles)
 
   const save = (next: Vehicle[]) => persist({ ...profile, vehicles: next })
@@ -42,7 +46,7 @@ export default function GarageClient({ tripPlanner = false }: { tripPlanner?: bo
   const repaint = (v: Vehicle, colour: string) => save(vehicles.map((x) => (x.clientId === v.clientId ? { ...x, colour } : x)))
 
   const top = () => requestAnimationFrame(() => document.getElementById('garage')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
-  const edit = (v: Vehicle | 'new') => {
+  const edit = (v: Vehicle | QuickPick | 'new') => {
     setEditing(v)
     top()
   }
@@ -52,7 +56,7 @@ export default function GarageClient({ tripPlanner = false }: { tripPlanner?: bo
   if (editing)
     return (
       <div id="garage" style={{ scrollMarginTop: 84 }}>
-        <VehicleForm initial={editing === 'new' ? null : editing} onSave={upsert} onCancel={() => setEditing(null)} />
+        <VehicleForm initial={editing !== 'new' && 'clientId' in editing ? editing : null} pick={editing !== 'new' && 'photo' in editing ? editing : null} onSave={upsert} onCancel={() => setEditing(null)} />
       </div>
     )
 
@@ -60,8 +64,8 @@ export default function GarageClient({ tripPlanner = false }: { tripPlanner?: bo
     <div id="garage" style={{ display: 'grid', gap: 18, scrollMarginTop: 84 }}>
       <style>{CSS}</style>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
-        <span style={{ ...muted, display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-          {signedIn ? <Cloud size={14} aria-hidden /> : <HardDrive size={14} aria-hidden />}
+        <p style={{ ...muted, margin: 0 }}>
+          {signedIn ? <Cloud size={14} aria-hidden style={{ display: 'inline-block', verticalAlign: '-2px' }} /> : <HardDrive size={14} aria-hidden style={{ display: 'inline-block', verticalAlign: '-2px' }} />}{' '}
           {signedIn ? (sync === 'saving' ? 'Saving to your account…' : sync === 'error' ? 'Couldn’t save to your account — kept in this browser.' : 'Saved to your account') : 'Saved in this browser.'}
           {!signedIn && (
             <>
@@ -72,7 +76,7 @@ export default function GarageClient({ tripPlanner = false }: { tripPlanner?: bo
               to keep it on your account.
             </>
           )}
-        </span>
+        </p>
         {vehicles.length > 0 && vehicles.length < VEHICLE_LIMIT && (
           <Btn onClick={() => edit('new')}>
             <Plus size={15} aria-hidden /> Add a vehicle
@@ -82,20 +86,7 @@ export default function GarageClient({ tripPlanner = false }: { tripPlanner?: bo
       {notice && <p role="status" style={{ ...muted, margin: 0 }}>{notice}</p>}
 
       {vehicles.length === 0 ? (
-        <section className="ke-gar-empty" style={card}>
-          <div className="ke-gar-empty__art">
-            <VehicleIllustration bodyStyle="crossover" colour="#0f8c8c" powertrain="bev" make="BYD" model="Atto 3" year={2024} height={300} />
-          </div>
-          <div style={{ display: 'grid', gap: 12, alignContent: 'center' }}>
-            <h2 style={{ ...h2, fontSize: 26 }}>Add your vehicle</h2>
-            <p style={{ ...muted, margin: 0 }}>Look it up from the US EPA list or your VIN, or type in your own figures. Your car then shows up here in your colour, and every tool that needs it fills itself in.</p>
-            <div>
-              <Btn onClick={() => edit('new')}>
-                <Plus size={15} aria-hidden /> Add my EV or hybrid
-              </Btn>
-            </div>
-          </div>
-        </section>
+        <QuickPicks onPick={(p) => edit(p)} onOther={() => edit('new')} />
       ) : (
         <>
           {vehicles.length > 1 && (
@@ -120,6 +111,7 @@ export default function GarageClient({ tripPlanner = false }: { tripPlanner?: bo
 function Showcase({ v, onEdit, onRemove, onPrimary, onPaint, single, tripPlanner }: { tripPlanner: boolean; v: Vehicle; onEdit: () => void; onRemove: () => void; onPrimary: () => void; onPaint: (c: string) => void; single: boolean }) {
   const s = v.specs
   const ev = plugsIn(v.powertrain)
+  const lastBill = useBills().bills.filter((b) => b.kwh > 0 && b.currentCharges > 0).pop()
   return (
     <section className="ke-gar-show" aria-label={vehicleName(v)}>
       <div className="ke-gar-stage">
@@ -129,6 +121,7 @@ function Showcase({ v, onEdit, onRemove, onPrimary, onPaint, single, tripPlanner
             <button key={p.hex} type="button" title={p.name} aria-label={p.name} aria-pressed={v.colour.toLowerCase() === p.hex} onClick={() => onPaint(p.hex)} style={{ background: p.hex }} />
           ))}
         </div>
+        <ChargePlay v={v} pricePerKwh={lastBill ? lastBill.currentCharges / lastBill.kwh : null} onEdit={onEdit} />
         <div className="ke-gar-note">
           <DesignNote make={v.make} model={v.model} year={v.year} bodyStyle={v.bodyStyle} />
           {VEHICLE_VIEW === '3d' && <span style={{ display: 'block', marginTop: 2 }}>Drag to turn it.</span>}
@@ -142,6 +135,9 @@ function Showcase({ v, onEdit, onRemove, onPrimary, onPaint, single, tripPlanner
           <p style={{ ...muted, margin: '4px 0 0' }}>{[v.nickname ? [v.year, v.make, v.model].filter(Boolean).join(' ') : null, v.trim, BODY_LABEL[v.bodyStyle], v.market ? MARKET_LABEL[v.market] : null].filter(Boolean).join(' · ')}</p>
         </div>
 
+        {ev ? <EvOwnerDashboard v={v} /> : <HybridNumbers v={v} />}
+        <details className="ke-gar-todo" open={Object.keys(s).length > 0 && !ev}>
+          <summary>Specs</summary>
         <dl className="ke-gar-specs">
           {ev && <SpecRow icon={<BatteryCharging size={16} />} k="Battery" spec={s.batteryKwh} unit="kWh" />}
           {ev && s.usableKwh && <SpecRow icon={<BatteryCharging size={16} />} k="Usable capacity" spec={s.usableKwh} unit="kWh" />}
@@ -178,7 +174,7 @@ function Showcase({ v, onEdit, onRemove, onPrimary, onPaint, single, tripPlanner
             </div>
           )}
         </dl>
-        {ev && <EvOwnerDashboard v={v} />}
+        </details>
         {v.source?.kind === 'epa' && <p className="ke-gar-fine">EPA figures are US lab tests including charging losses; island driving with A/C on often uses more.</p>}
 
         <div className="ke-gar-uses">
@@ -268,13 +264,16 @@ function SpecRow({ icon, k, spec, unit }: { icon: React.ReactNode; k: string; sp
 }
 
 const CSS = `
-.ke-gar-empty{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;align-items:center}
-.ke-gar-empty__art{border-radius:16px;background:radial-gradient(120% 90% at 50% 100%,rgba(62,207,142,.12),transparent 60%)}
+.ke-gar-todo summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--ke-accent-text)}
+.ke-gar-todo ul{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:10px;font-size:13px;line-height:1.5;color:var(--ke-dark-text-muted)}
+.ke-gar-todo li strong{display:block;color:var(--ke-ink-strong);font-size:14px}
+.ke-gar-todo a{color:var(--ke-accent-text);font-weight:600}
+.ke-gar-todo .ke-gar-specs{margin-top:10px}
 .ke-gar-tab{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .16);background:transparent;color:var(--ke-dark-text);cursor:pointer;font-size:14px}
 .ke-gar-tab[aria-selected="true"]{border-color:var(--ke-green-400);background:rgba(62,207,142,.1)}
 .ke-gar-tab i{width:12px;height:12px;border-radius:50%;border:1px solid rgb(var(--ke-fg-rgb) / .4)}
 .ke-gar-show{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
-.ke-gar-stage{position:relative;border-radius:22px;border:1px solid var(--ke-dark-hairline);background:radial-gradient(110% 80% at 50% 95%,rgba(62,207,142,.14),transparent 55%),linear-gradient(180deg,#141c19,#0d1311);overflow:hidden}
+.ke-gar-stage{position:relative;border-radius:22px;border:1px solid var(--ke-dark-hairline);background:radial-gradient(110% 80% at 50% 95%,rgba(62,207,142,.14),transparent 55%),var(--ke-dark-raised);overflow:hidden}
 .ke-gar-paint{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:0 16px 10px}
 .ke-gar-paint button{width:26px;height:26px;border-radius:50%;border:2px solid rgb(var(--ke-fg-rgb) / .25);cursor:pointer;padding:0}
 .ke-gar-paint button[aria-pressed="true"]{border-color:#fff;box-shadow:0 0 0 2px var(--ke-green-400)}
@@ -299,6 +298,6 @@ const CSS = `
 .ke-gar-uses ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .ke-gar-uses a{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;color:var(--ke-accent-text);text-decoration:none;font-size:13.5px;font-weight:600;background:rgba(62,207,142,.06)}
 .ke-gar-uses a:hover{background:rgba(62,207,142,.14)}
-@media (max-width:860px){.ke-gar-show,.ke-gar-empty{grid-template-columns:1fr}}
+@media (max-width:860px){.ke-gar-show{grid-template-columns:1fr}}
 @media (max-width:420px){.ke-gar-specs,.ke-gar-uses ul{grid-template-columns:1fr}}
 `

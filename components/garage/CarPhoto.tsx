@@ -29,7 +29,7 @@ export default function CarPhoto({ photo, colour, label, height }: { photo: CarP
   return (
     <div className="ke-cp" onPointerMove={onMove} onPointerLeave={onLeave} style={{ maxWidth: height ? (height * photo.w) / photo.h : undefined }}>
       <style>{CSS}</style>
-      <div ref={ref} className="ke-cp-car" role="img" aria-label={label} style={{ aspectRatio: `${photo.w} / ${photo.h}` }}>
+      <div ref={ref} className="ke-cp-car" role={label ? "img" : undefined} aria-label={label || undefined} aria-hidden={label ? undefined : true} style={{ aspectRatio: `${photo.w} / ${photo.h}` }}>
         <span className="ke-cp-shadow" aria-hidden />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`${base}.webp`} alt="" draggable={false} />

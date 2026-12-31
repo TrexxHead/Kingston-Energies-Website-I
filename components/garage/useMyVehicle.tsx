@@ -26,8 +26,8 @@ export function VehicleChip({ vehicles, vehicle, onPick, emptyText = 'Add your c
   if (!mounted || vehicles === null) return null
   const href = `/garage${returnTo ? `?from=${encodeURIComponent(returnTo)}` : ''}`
   return (
-    <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', padding: '10px 14px', borderRadius: 14, border: '1px solid rgba(62,207,142,.25)', background: 'rgba(62,207,142,.06)', fontSize: 14 }} data-testid="vehicle-chip">
-      <Car size={16} aria-hidden style={{ color: 'var(--ke-accent-text)' }} />
+    <div style={{ display: 'flex', gap: 10, alignItems: 'baseline', padding: '10px 14px', borderRadius: 14, border: '1px solid rgba(62,207,142,.25)', background: 'rgba(62,207,142,.06)', fontSize: 14 }} data-testid="vehicle-chip">
+      <Car size={16} aria-hidden style={{ color: 'var(--ke-accent-text)', flex: 'none', transform: 'translateY(3px)' }} />
       {vehicle ? (
         <>
           <span style={{ color: 'var(--ke-ink-strong)' }}>

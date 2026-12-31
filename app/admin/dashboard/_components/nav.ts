@@ -278,6 +278,12 @@ export const NAV: NavGroup[] = [
         keywords: 'installer electrician licence gei directory verify',
       },
       {
+        href: `${BASE}/platform/bill-insights`,
+        label: 'Bill insights',
+        description: 'What customers’ JPS bills show as a group, and how well bills are being read',
+        keywords: 'jps bill insight learning jordyn price kwh parish accuracy reader pattern',
+      },
+      {
         href: `${BASE}/platform/map-reports`,
         label: 'Map reports & coverage',
         description: 'Moderate driver reports and record parish coverage reviews',

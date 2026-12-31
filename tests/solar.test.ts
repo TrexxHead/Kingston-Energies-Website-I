@@ -80,7 +80,7 @@ describe('production and savings', () => {
     if (!p.ok) return
     expect(p.value.annualKwh).toEqual({ low: 6250, base: 6500, high: 6750 })
     expect(p.value.monthlyKwh[0]).toBe(505)
-    expect(p.warnings.join(' ')).toMatch(/Shading/)
+    expect(p.warnings.join(' ')).toMatch(/Shade is only counted where/)
   })
 
   // Synthetic approved tariff — test only.

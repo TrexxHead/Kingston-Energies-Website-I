@@ -1,5 +1,5 @@
 import { type CalcResult, type Assumption, refuse, isPositive } from './result'
-import { type RoofType, type SpecificYield, isSloped, SOLAR_DEFAULTS, ROOF_LABEL } from './solar'
+import { type RoofType, type SpecificYield, isSloped, SOLAR_DEFAULTS } from './solar'
 
 /**
  * Roof utilisation and panel layout (audit §11.3).
@@ -95,7 +95,7 @@ export function perimeter(pts: Pt[]): number {
   for (let i = 0; i < pts.length; i++) s += Math.hypot(pts[(i + 1) % pts.length][0] - pts[i][0], pts[(i + 1) % pts.length][1] - pts[i][1])
   return s
 }
-function inside(p: Pt, poly: Pt[]): boolean {
+export function inside(p: Pt, poly: Pt[]): boolean {
   let c = false
   for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
     const [xi, yi] = poly[i]
@@ -104,7 +104,7 @@ function inside(p: Pt, poly: Pt[]): boolean {
   }
   return c
 }
-function distToEdges(p: Pt, poly: Pt[]): number {
+export function distToEdges(p: Pt, poly: Pt[]): number {
   let best = Infinity
   for (let i = 0; i < poly.length; i++) {
     const a = poly[i]
@@ -132,8 +132,8 @@ export function winterNoonElevationDeg(latDeg: number): number {
 /** Unit vector (east, north) a face with this PVGIS aspect looks towards: 0 = south, 90 = west, −90 = east. */
 export const facingVector = (aspectDeg: number): Pt => [-Math.sin(aspectDeg * RAD), -Math.cos(aspectDeg * RAD)]
 /** Rotation of the panel rows for a face: rows run across the slope and "up" in the turned frame is away from the sun side. */
-const rowAngle = (aspectDeg: number) => -aspectDeg * RAD
-const norm180 = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180
+export const rowAngle = (aspectDeg: number) => -aspectDeg * RAD
+export const norm180 = (d: number) => ((((d + 180) % 360) + 360) % 360) - 180
 
 /** The four ways this building's sides face (PVGIS aspect, to the degree), nearest south first. */
 export function buildingAspects(poly: Pt[]): number[] {
@@ -148,7 +148,7 @@ export function buildingAspects(poly: Pt[]): number[] {
   const base = Math.round(-ang / RAD)
   return [0, 90, 180, 270].map((d) => norm180(base + d) || 0).sort((p, q) => Math.abs(p) - Math.abs(q) || p - q)
 }
-function extent(poly: Pt[], v: Pt): [number, number] {
+export function extent(poly: Pt[], v: Pt): [number, number] {
   const s = poly.map((p) => p[0] * v[0] + p[1] * v[1])
   return [Math.min(...s), Math.max(...s)]
 }
@@ -170,7 +170,7 @@ export const nearestAspect = (poly: Pt[], aspectDeg: number): number =>
   buildingAspects(poly).reduce((best, a) => (Math.abs(norm180(a - aspectDeg)) < Math.abs(norm180(best - aspectDeg)) ? a : best))
 
 /** The part of a polygon where p·v ≥ at (Sutherland–Hodgman, one edge). */
-function clipHalf(poly: Pt[], v: Pt, at: number): Pt[] {
+export function clipHalf(poly: Pt[], v: Pt, at: number): Pt[] {
   const out: Pt[] = []
   const d = (p: Pt) => p[0] * v[0] + p[1] * v[1] - at
   for (let i = 0; i < poly.length; i++) {
@@ -205,6 +205,37 @@ export interface Obstacle {
   widthM: number
   heightM: number
 }
+/** Something beside the roof that can shade it, in the section's metres: a neighbour, a tree or a higher part of the same home. */
+export interface Blocker {
+  poly: Pt[]
+  /** How far its top stands above the eaves of this section. */
+  aboveM: number
+}
+/** Is the sun at `vec` hidden from a point `riseM` above the eaves? */
+export function hiddenBy(p: Pt, riseM: number, vec: [number, number, number], blockers: Blocker[]): boolean {
+  const flat = Math.hypot(vec[0], vec[1])
+  if (vec[2] <= 0) return true
+  if (flat < 1e-6) return false
+  const [dx, dy, tan] = [vec[0] / flat, vec[1] / flat, vec[2] / flat]
+  return blockers.some((b) => {
+    const over = b.aboveM - riseM
+    if (over <= 0) return false
+    if (inside(p, b.poly)) return true
+    for (let i = 0; i < b.poly.length; i++) {
+      const a = b.poly[i]
+      const c = b.poly[(i + 1) % b.poly.length]
+      const [ex, ey] = [c[0] - a[0], c[1] - a[1]]
+      const det = ex * dy - ey * dx
+      if (Math.abs(det) < 1e-9) continue
+      const [ax, ay] = [a[0] - p[0], a[1] - p[1]]
+      const t = (ex * ay - ey * ax) / det // metres to the edge, towards the sun
+      const u = (dx * ay - dy * ax) / det
+      if (t > 0 && u >= 0 && u <= 1 && t * tan < over) return true
+    }
+    return false
+  })
+}
+
 export interface LayoutOptions {
   moduleAreaM2: number
   setbackM: number
@@ -217,6 +248,10 @@ export interface LayoutOptions {
   slopeDeg?: number
   /** Things already on the roof, in the polygon's metres; panels keep clear of them. */
   obstacles?: Obstacle[]
+  /** Let each row sit where it fits best, centred on the face, as on a hip roof's tapering slopes. */
+  freeRows?: boolean
+  /** Neighbours, trees and higher parts of the home that can shade it. */
+  blockers?: Blocker[]
   clearanceM?: number
 }
 export interface PanelCell {
@@ -254,13 +289,29 @@ function inShadow(corners: Pt[], obstacles: Obstacle[], vec: [number, number, nu
   })
 }
 const SHADE_SUNS = (latDeg: number) => SHADE_DAYS.flatMap((d) => SHADE_HOURS.map((h) => sunAt(latDeg, d, h).vec))
-function shadeShare(corners: Pt[], obstacles: Obstacle[], suns: [number, number, number][], ang: number): number {
-  return obstacles.length ? suns.filter((v) => inShadow(corners, obstacles, v, ang)).length / suns.length : 0
+function shadeShare(corners: Pt[], obstacles: Obstacle[], blockers: Blocker[], suns: [number, number, number][], ang: number, rise: (p: Pt) => number): number {
+  return obstacles.length || blockers.length ? suns.filter((v) => inShadow(corners, obstacles, v, ang) || blocked(corners, blockers, v, rise)).length / suns.length : 0
 }
-/** How many of the chosen panels something on the roof is shading at one moment. */
+/** Is any part of this panel in the shadow of something on or beside the roof? */
+function blocked(corners: Pt[], blockers: Blocker[], vec: [number, number, number], rise: (p: Pt) => number): boolean {
+  if (!blockers.length) return false
+  const mid: Pt = [(corners[0][0] + corners[2][0]) / 2, (corners[0][1] + corners[2][1]) / 2]
+  return [...corners, mid].some((p) => hiddenBy(p, rise(p), vec, blockers))
+}
+/** Height of a point on a sloped face above its eaves. */
+const riseOn = (poly: Pt[], aspectDeg: number, slopeDeg: number) => {
+  const v = facingVector(aspectDeg)
+  const hi = extent(poly, v)[1]
+  const t = Math.tan(slopeDeg * RAD)
+  return (p: Pt) => t * (hi - p[0] * v[0] - p[1] * v[1])
+}
+export function panelShaded(s: PlanSection, cell: PanelCell, vec: [number, number, number]): boolean {
+  return inShadow(cell.corners, s.obstacles, vec, rowAngle(s.aspectDeg)) || blocked(cell.corners, s.blockers, vec, riseOn(s.poly, s.aspectDeg, s.sloped ? s.tiltDeg : 0))
+}
+/** How many of the chosen panels something on or beside the roof is shading at one moment. */
 export function shadedAt(plan: PlanSection[], chosen: { section: number; cell: PanelCell }[], latDeg: number, day: number, hour: number): number {
   const { vec } = sunAt(latDeg, day, hour)
-  return chosen.filter((c) => inShadow(c.cell.corners, plan[c.section].obstacles, vec, rowAngle(plan[c.section].aspectDeg))).length
+  return chosen.filter((c) => panelShaded(plan[c.section], c.cell, vec)).length
 }
 
 /**
@@ -297,20 +348,40 @@ export function fitPanels(poly: Pt[], o: LayoutOptions): Layout {
     const depth = orientation === 'landscape' ? shortM : longM
     const planDepth = depth * Math.cos(tilt)
     const pitch = tilt > 0 ? planDepth + (depth * Math.sin(tilt)) / Math.tan(elev) : depth + ROOF_LAYOUT.moduleGapM
-    for (const fx of steps)
+    const fits = (x: number, y: number): [number, number, number, number] | null => {
+      const x2 = x + w - ROOF_LAYOUT.moduleGapM
+      const y2 = y + planDepth
+      if (blocks.some((b) => x < b[1] && x2 > b[0] && y < b[3] && y2 > b[2])) return null
+      const probe: Pt[] = [[x, y], [x2, y], [x2, y2], [x, y2], [(x + x2) / 2, y], [(x + x2) / 2, y2], [x, (y + y2) / 2], [x2, (y + y2) / 2]]
+      if (!probe.every((p) => inside(p, P) && distToEdges(p, P) >= o.setbackM - 1e-9)) return null
+      // A notch in the outline must not poke into the panel.
+      return P.some((v) => v[0] > x && v[0] < x2 && v[1] > y && v[1] < y2) ? null : [x, y, x2, y2]
+    }
+    const rowAt = (row: number, y: number, fx: number) => {
+      const got: { row: number; col: number; r: [number, number, number, number] }[] = []
+      for (let col = 0, x = minX + o.setbackM + fx * w; x + w - ROOF_LAYOUT.moduleGapM <= maxX + 1e-9; x += w, col++) {
+        const r = fits(x, y)
+        if (r) got.push({ row, col, r })
+      }
+      return got
+    }
+    const centre = (row: ReturnType<typeof rowAt>, y: number) => {
+      // Middle of the face at this height, from the first to the last place a panel can sit.
+      const edge = (from: number, to: number, by: number) => { for (let x = from; by > 0 ? x <= to : x >= to; x += by) if (inside([x, y + planDepth / 2], P)) return x; return mid[0] }
+      const at = (edge(minX, maxX, 0.1) + edge(maxX, minX, -0.1)) / 2
+      return Math.abs((row[0].r[0] + row[row.length - 1].r[2]) / 2 - at)
+    }
+    const fine = Array.from({ length: 12 }, (_, i) => i / 12)
+    for (const fx of o.freeRows ? [0] : steps)
       for (const fy of steps) {
-        const got: { row: number; col: number; r: [number, number, number, number] }[] = []
-        for (let row = 0, y = minY + o.setbackM + fy * pitch; y + planDepth <= maxY + 1e-9; y += pitch, row++)
-          for (let col = 0, x = minX + o.setbackM + fx * w; x + w - ROOF_LAYOUT.moduleGapM <= maxX + 1e-9; x += w, col++) {
-            const x2 = x + w - ROOF_LAYOUT.moduleGapM
-            const y2 = y + planDepth
-            if (blocks.some((b) => x < b[1] && x2 > b[0] && y < b[3] && y2 > b[2])) continue
-            const probe: Pt[] = [[x, y], [x2, y], [x2, y2], [x, y2], [(x + x2) / 2, y], [(x + x2) / 2, y2], [x, (y + y2) / 2], [x2, (y + y2) / 2]]
-            if (!probe.every((p) => inside(p, P) && distToEdges(p, P) >= o.setbackM - 1e-9)) continue
-            // A notch in the outline must not poke into the panel.
-            if (P.some((v) => v[0] > x && v[0] < x2 && v[1] > y && v[1] < y2)) continue
-            got.push({ row, col, r: [x, y, x2, y2] })
+        const got: ReturnType<typeof rowAt> = []
+        for (let row = 0, y = minY + o.setbackM + fy * pitch; y + planDepth <= maxY + 1e-9; y += pitch, row++) {
+          if (!o.freeRows) got.push(...rowAt(row, y, fx))
+          else {
+            const tries = fine.map((f) => rowAt(row, y, f)).filter((r) => r.length)
+            if (tries.length) got.push(...tries.map((r) => ({ r, off: centre(r, y) })).sort((p, q) => q.r.length - p.r.length || p.off - q.off)[0].r)
           }
+        }
         if (!got.length || got.length < (best?.cells.length ?? 0)) continue
         const off = Math.abs(got.reduce((a, c) => a + (c.r[0] + c.r[2]) / 2, 0) / got.length - mid[0]) + Math.abs(got.reduce((a, c) => a + (c.r[1] + c.r[3]) / 2, 0) / got.length - mid[1])
         if (!best || got.length > best.cells.length || off < best.off - 1e-6) best = { cells: got, orientation, pitch, off }
@@ -318,9 +389,10 @@ export function fitPanels(poly: Pt[], o: LayoutOptions): Layout {
   }
   if (!best) return empty
   const suns = SHADE_SUNS(o.latDeg)
+  const rise = o.slopeDeg && o.aspectDeg != null ? riseOn(poly, o.aspectDeg, o.slopeDeg) : () => 0
   const out = best.cells.map(({ row, col, r: [x, y, x2, y2] }) => {
     const corners = ([[x, y * k], [x2, y * k], [x2, y2 * k], [x, y2 * k]] as Pt[]).map((p) => rot(p, ang))
-    return { row, col, corners, shade: shadeShare(corners, o.obstacles ?? [], suns, ang) }
+    return { row, col, corners, shade: shadeShare(corners, o.obstacles ?? [], o.blockers ?? [], suns, ang, rise) }
   })
   return { count: out.length, orientation: best.orientation, rowPitchM: best.pitch, panels: out.map((c) => c.corners), cells: out }
 }
@@ -396,7 +468,16 @@ export interface RoofSection {
   /** Which way this section's sunny side looks (PVGIS aspect). Omitted: judged from the outline, or south for measurements. */
   aspectDeg?: number
   pitchDeg?: number
+  /** What this section is made of, when it differs from the rest. */
+  roofType?: RoofType
+  /** One slope, two (gable) or four (hip). Omitted: from `sunFacingShare`. */
+  shape?: RoofShape
+  /** Put panels on every slope, not only the sunniest. */
+  allSlopes?: boolean
+  /** Height of this section's eaves above the first section's, in metres. */
+  levelM?: number
 }
+export type RoofShape = 'one' | 'two' | 'four'
 /** A roof item where the visitor put it: metres from the section's own centre (map outlines) or corner (measurements). */
 export interface PlacedItem {
   kind: EquipmentKind
@@ -420,6 +501,8 @@ export interface RoofUtilInput {
   equipment: Equipment[]
   /** Equipment placed on the roof: the layout goes round it. */
   placed?: PlacedItem[]
+  /** Neighbours and trees (lng/lat rings) and how far their tops stand above the first section's eaves. */
+  around?: { ring: [number, number][]; aboveM: number }[]
   setbackM?: number
   moduleAreaM2?: number
   moduleWatts?: number
@@ -441,7 +524,17 @@ export interface RoofUtilisation {
   /** The roof as laid out, for drawing it. */
   plan: PlanSection[]
 }
+/** One face that takes panels. A section with panels on several slopes gives several of these. */
 export interface PlanSection {
+  /** Which roof section it belongs to, and whether it is that section's first face. */
+  part: number
+  first: boolean
+  roofType: RoofType
+  shape: RoofShape | 'flat'
+  levelM: number
+  /** Every slope of the section, for drawing the whole roof. */
+  slopes: { poly: Pt[]; aspectDeg: number }[]
+  blockers: Blocker[]
   /** Outline in local metres (east, north). */
   poly: Pt[]
   /** Where local (0, 0) is on the map; null for a measured section. */
@@ -484,6 +577,18 @@ export function defaultSpot(poly: Pt[], aspectDeg: number, taken: Obstacle[], it
   return [poly.reduce((a, p) => a + p[0], 0) / poly.length, poly.reduce((a, p) => a + p[1], 0) / poly.length]
 }
 
+const ringInMetres = (ring: [number, number][], o: { lng: number; lat: number }): Pt[] => ring.map(([lng, lat]) => [R * (lng - o.lng) * RAD * Math.cos(o.lat * RAD), R * (lat - o.lat) * RAD])
+
+/** The four faces of a hip roof: each point drains to the nearest side of the building. */
+function hipFaces(poly: Pt[], sunnyAspect: number): { poly: Pt[]; aspectDeg: number }[] {
+  const sides = [0, 90, -90, 180].map((d) => norm180(sunnyAspect + d)).map((aspectDeg) => ({ aspectDeg, v: facingVector(aspectDeg) }))
+  const far = sides.map((s) => extent(poly, s.v)[1])
+  return sides.map((s, i) => ({
+    aspectDeg: s.aspectDeg,
+    poly: sides.reduce((face, o, j) => (j === i ? face : clipHalf(face, [s.v[0] - o.v[0], s.v[1] - o.v[1]], far[i] - far[j])), poly),
+  }))
+}
+
 function rectPoly(L: number, W: number): Pt[] {
   return [[0, 0], [L, 0], [L, W], [0, W]]
 }
@@ -496,9 +601,7 @@ export function roofUtilisation(i: RoofUtilInput): CalcResult<RoofUtilisation> {
   if (!(setback >= 0 && setback <= 3)) return refuse('invalid_input', ['setbackM'], 'Edge clearance should be between 0 and 3 m.')
   if (!isPositive(moduleAreaM2) || moduleAreaM2 > 4) return refuse('invalid_input', ['moduleAreaM2'], 'Module area should be about 1.5–3 m².')
   if (!isPositive(watts) || watts > 1000) return refuse('invalid_input', ['moduleWatts'], 'Module wattage should be about 300–700 W.')
-  const sloped = isSloped(i.roofType)
-  const share = sloped ? Math.min(1, Math.max(0, i.sunFacingShare ?? ROOF_LAYOUT.halfRoofShare)) : 1
-  const rackTiltDeg = sloped ? 0 : SOLAR_DEFAULTS.flatTiltDeg
+  const legacyShare = Math.min(1, Math.max(0, i.sunFacingShare ?? ROOF_LAYOUT.halfRoofShare))
 
   let total = 0
   let inner = 0
@@ -506,7 +609,7 @@ export function roofUtilisation(i: RoofUtilInput): CalcResult<RoofUtilisation> {
   let pitch = 0
   let faceArea = 0
   let placedArea = 0
-  let split = false
+  let [flat, gable, hip, several] = [false, false, false, false]
   const orientations = new Set<string>()
   const plan: PlanSection[] = []
   for (const [index, s] of i.sections.entries()) {
@@ -524,21 +627,45 @@ export function roofUtilisation(i: RoofUtilInput): CalcResult<RoofUtilisation> {
     total += a
     // Edge band: perimeter × setback, less the corners counted twice — for a rectangle exact, otherwise close.
     inner += Math.max(0, a - (perimeter(poly) * setback - 4 * setback * setback))
-    // A flat roof's racks sit square to the building, on the side nearest south. A slope faces where it faces.
-    const aspectDeg = !origin ? (s.aspectDeg ?? 0) : sloped ? (s.aspectDeg ?? likelyFacing(poly)) : buildingAspects(poly)[0]
-    const v = facingVector(aspectDeg)
-    const [lo, hi] = extent(poly, v)
-    const ridgeAt = sloped && share < 1 ? hi - share * (hi - lo) : null
-    const face = ridgeAt == null ? poly : clipHalf(poly, v, ridgeAt)
-    if (ridgeAt != null) split = true
-    faceArea += polygonArea(face)
+    const type = s.roofType ?? i.roofType
+    const sloped = isSloped(type)
+    const share = !sloped || s.shape === 'one' ? 1 : s.shape ? ROOF_LAYOUT.halfRoofShare : legacyShare
+    const shape: PlanSection['shape'] = !sloped ? 'flat' : (s.shape ?? (share < 1 ? 'two' : 'one'))
+    const rackTiltDeg = sloped ? 0 : SOLAR_DEFAULTS.flatTiltDeg
     const slopeDeg = sloped ? Math.min(60, Math.max(0, s.pitchDeg ?? SOLAR_DEFAULTS.pitchedTiltDeg)) : 0
+    // A flat roof's racks sit square to the building, on the side nearest south. A slope faces where it faces.
+    const sunny = !origin ? (s.aspectDeg ?? 0) : sloped ? (s.aspectDeg ?? likelyFacing(poly)) : buildingAspects(poly)[0]
+    const v = facingVector(sunny)
+    const [lo, hi] = extent(poly, v)
+    const ridge = shape === 'two' ? hi - share * (hi - lo) : null
+    const slopes =
+      shape === 'two'
+        ? [{ poly: clipHalf(poly, v, ridge!), aspectDeg: sunny }, { poly: clipHalf(poly, [-v[0], -v[1]], -ridge!), aspectDeg: norm180(sunny + 180) }]
+        : shape === 'four'
+          ? hipFaces(poly, sunny)
+          : [{ poly, aspectDeg: sunny }]
+    if (shape === 'two') gable = true
+    if (shape === 'four') hip = true
+    if (!sloped) flat = true
     const obstacles = (i.placed ?? []).filter((p) => p.section === index).map(toObstacle)
-    for (const o of obstacles) if (inside([o.x, o.y], face)) placedArea += (o.lengthM + 2 * ROOF_LAYOUT.equipmentClearanceM) * (o.widthM + 2 * ROOF_LAYOUT.equipmentClearanceM)
-    const lay = fitPanels(face, { moduleAreaM2, setbackM: setback, rackTiltDeg, latDeg: i.latDeg, aspectDeg, slopeDeg, obstacles })
-    fitted += lay.count
-    if (lay.count) orientations.add(lay.orientation), (pitch = Math.max(pitch, lay.rowPitchM))
-    plan.push({ poly, origin, aspectDeg, tiltDeg: sloped ? slopeDeg : rackTiltDeg, sloped, face, ridgeAt, obstacles, cells: lay.cells })
+    const levelM = s.levelM ?? 0
+    const blockers: Blocker[] = !origin
+      ? []
+      : [
+          ...(i.around ?? []).map((b) => ({ poly: ringInMetres(b.ring, origin!), aboveM: b.aboveM - levelM })),
+          // A higher part of the same home shades the lower ones.
+          ...i.sections.flatMap((o, k) => (k !== index && o.ring ? [{ poly: ringInMetres(o.ring, origin!), aboveM: (o.levelM ?? 0) - levelM }] : [])),
+        ].filter((b) => b.aboveM > 0.2)
+    const used = s.allSlopes ? slopes : slopes.slice(0, 1)
+    if (used.length > 1) several = true
+    used.forEach(({ poly: face, aspectDeg }, n) => {
+      faceArea += polygonArea(face)
+      for (const o of obstacles) if (inside([o.x, o.y], face)) placedArea += (o.lengthM + 2 * ROOF_LAYOUT.equipmentClearanceM) * (o.widthM + 2 * ROOF_LAYOUT.equipmentClearanceM)
+      const lay = fitPanels(face, { moduleAreaM2, setbackM: setback, rackTiltDeg, latDeg: i.latDeg, aspectDeg, slopeDeg, obstacles, blockers, freeRows: shape === 'four' })
+      fitted += lay.count
+      if (lay.count) orientations.add(lay.orientation), (pitch = Math.max(pitch, sloped ? 0 : lay.rowPitchM))
+      plan.push({ part: index, first: n === 0, roofType: type, shape, levelM, slopes, blockers, poly, origin, aspectDeg, tiltDeg: sloped ? slopeDeg : rackTiltDeg, sloped, face, ridgeAt: ridge == null ? null : n ? -ridge : ridge, obstacles, cells: lay.cells })
+    })
   }
   if (total > 50_000) return refuse('invalid_input', ['sections'], 'That outline is larger than any single roof — redraw it around one building.')
 
@@ -557,17 +684,17 @@ export function roofUtilisation(i: RoofUtilInput): CalcResult<RoofUtilisation> {
     { id: 'roof.setback', description: `${setback} m kept clear along every roof edge.`, value: setback, unit: 'm' },
     { id: 'roof.module', description: `Panels of about ${moduleSides(moduleAreaM2).longM.toFixed(2)} × ${moduleSides(moduleAreaM2).shortM.toFixed(2)} m (${moduleAreaM2} m², ${watts} W), set out one by one on the roof.`, value: watts, unit: 'W' },
   ]
-  if (!sloped)
-    assumptions.push({ id: 'roof.row_spacing', description: `Flat roof: panels racked at ${rackTiltDeg}°, square to the building on the side nearest south, with rows spaced ${pitch.toFixed(2)} m apart so they don’t shade each other at noon on the shortest day.`, value: pitch, unit: 'm' })
-  if (split)
-    assumptions.push({ id: 'roof.sun_share', description: `One ridge across the middle of the ${ROOF_LABEL[i.roofType].toLowerCase()} roof, with panels only on the sunnier side. Tell us if it’s a single slope.`, value: share })
+  if (flat)
+    assumptions.push({ id: 'roof.row_spacing', description: `Flat roof: panels racked at ${SOLAR_DEFAULTS.flatTiltDeg}°, square to the building on the side nearest south, with rows spaced ${pitch.toFixed(2)} m apart so they don’t shade each other at noon on the shortest day.`, value: pitch, unit: 'm' })
+  if (gable) assumptions.push({ id: 'roof.sun_share', description: `Two slopes: one ridge across the middle, with panels on ${several ? 'both sides' : 'the sunnier side'}.`, value: ROOF_LAYOUT.halfRoofShare })
+  if (hip) assumptions.push({ id: 'roof.hip', description: `Four slopes of equal pitch meeting at the top, with panels on ${several ? 'every slope they fit' : 'the slope you picked'}.` })
   if (placedArea > 0)
     assumptions.push({ id: 'roof.placed', description: `Panels go round what you placed on the roof, with ${ROOF_LAYOUT.equipmentClearanceM} m to walk round each item (typical sizes).`, value: placedArea, unit: 'm²' })
   if (loose > 0)
     assumptions.push({ id: 'roof.equipment', description: `Rooftop equipment uses about ${Math.round(loose)} m² including ${ROOF_LAYOUT.equipmentClearanceM} m access around each item (typical sizes) and displaces ${displaced} panel${displaced === 1 ? '' : 's'}.`, value: loose, unit: 'm²' })
   const warnings: string[] = []
   const shaded = plan.reduce((a, p) => a + p.cells.filter((c) => c.shade > SHADE_LIMIT).length, 0)
-  if (shaded) warnings.push(`${shaded} of the places that fit sit in the shadow of something on the roof for part of the day. We use those last; the output figure doesn’t include shade.`)
+  if (shaded) warnings.push(`${shaded} of the places that fit are in shadow for part of the day. We use those last.`)
   if (modules < 1) warnings.push('After clearances and equipment there’s no room for a whole panel.')
 
   return {

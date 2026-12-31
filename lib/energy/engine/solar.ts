@@ -140,7 +140,7 @@ export function estimateProduction(kwp: number, y: SpecificYield): CalcResult<Pr
       { id: 'solar.resource', description: `Solar resource from ${y.source} for a ${y.tiltDeg}° tilt facing ${aspectText(y.aspectDeg)}, with ${y.lossPct}% system losses.` },
       { id: 'solar.range', description: sd != null ? 'Range is ±1 standard deviation of year-to-year weather from the same data.' : 'Year-to-year variation not reported; range shown as ±10%.' },
     ],
-    warnings: ['Shading from trees, tanks or neighbouring buildings is not modelled — a site visit confirms it.'],
+    warnings: ['Shade is only counted where it has been marked on or round the roof — a site visit confirms the rest.'],
   }
 }
 

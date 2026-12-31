@@ -17,17 +17,18 @@ const q = z.object({
 
 /**
  * GET /api/solar/yield?lat&lng&tilt&aspect[&loss] — PVGIS specific yield
- * for 1 kWp. Rounded to ~1 km so nearby roofs share a cached answer.
+ * for 1 kWp. Rounded to ~100 m: PVGIS includes the hills round
+ * the spot, and those change over a kilometre.
  * If PVGIS is down, NASA POWER averages stand in and the attribution says so;
  * if both are down the caller gets 503 and must say so.
  */
 export async function GET(request: Request) {
-  const rl = await rateLimit(`solar-yield:${clientIp(request)}`, 30, 10 * 60_000)
+  const rl = await rateLimit(`solar-yield:${clientIp(request)}`, 60, 10 * 60_000)
   if (!rl.ok) return NextResponse.json({ error: 'Too many requests — try again shortly.' }, { status: 429 })
   const parsed = q.safeParse(Object.fromEntries(new URL(request.url).searchParams))
   if (!parsed.success) return NextResponse.json({ error: 'Choose a roof in Jamaica.' }, { status: 400 })
   const p = parsed.data
-  const query = { lat: Math.round(p.lat * 100) / 100, lng: Math.round(p.lng * 100) / 100, tiltDeg: Math.round(p.tilt), aspectDeg: Math.round(p.aspect / 5) * 5, lossPct: Math.round(p.loss) }
+  const query = { lat: Math.round(p.lat * 1000) / 1000, lng: Math.round(p.lng * 1000) / 1000, tiltDeg: Math.round(p.tilt), aspectDeg: Math.round(p.aspect / 5) * 5, lossPct: Math.round(p.loss) }
   try {
     // redirect: 'manual' — when PVGIS is closed it redirects to a notice page. Following that would
     // save the notice as if it were data for 30 days, long after the service is back.

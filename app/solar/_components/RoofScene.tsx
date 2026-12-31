@@ -4,18 +4,29 @@ import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { facingVector, sunAt, type Obstacle, type PanelCell, type PlanSection, type Pt } from '@/lib/energy/engine/roofLayout'
+import type { Neighbour } from '@/lib/energy/engine/surroundings'
+import type { Tree } from './tree'
 import type { RoofType } from '@/lib/energy/engine/solar'
 
 /**
- * The visitor's own roof in 3D: their outline, the roof type they chose, every
- * panel at its real size and angle where the layout engine put it, and shadows
- * from where the sun really stands over that spot. Wall height and colours are
- * only there to make it readable. One unit is one metre; x east, y up, −z north.
+ * The visitor's own roof in 3D, built only from what is known: their outline,
+ * the slopes and levels they gave, every panel at its real size where the
+ * layout engine put it, their neighbours' real outlines, the slope of the
+ * land, and shadows from where the sun stands over that spot. Buildings are
+ * plain blocks; a neighbour whose height nobody gave stays flat on the ground.
+ * One unit is one metre; x east, y up, −z north.
  */
+export type Picked = { kind: 'item'; section: number; index: number } | { kind: 'tree'; index: number } | { kind: 'near'; id: string }
+export const TREE_R = 2.5
 export interface SceneProps {
   plan: PlanSection[]
   chosen: { section: number; cell: PanelCell }[]
-  roofType: RoofType
+  near: Neighbour[]
+  /** Height above the main roof's eaves, for the neighbours the visitor told us about. */
+  heights: Record<string, number>
+  trees: Tree[]
+  /** Rise per metre to the east and north. */
+  slope: Pt
   latDeg: number
   day: number
   hour: number
@@ -23,8 +34,9 @@ export interface SceneProps {
   zoom: number
   /** Dragging an item reports its new place in the section's metres. */
   onMove: (section: number, index: number, x: number, y: number) => void
-  selected: { section: number; index: number } | null
-  onSelect: (s: { section: number; index: number } | null) => void
+  onMoveTree: (index: number, lng: number, lat: number) => void
+  selected: Picked | null
+  onSelect: (s: Picked | null) => void
   onFail: () => void
 }
 
@@ -35,13 +47,16 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 function offsets(plan: PlanSection[]): Pt[] {
   const first = plan.find((s) => s.origin)?.origin
   let x = 0
+  const typed = new Map<number, Pt>()
   return plan.map((s) => {
+    if (typed.has(s.part)) return typed.get(s.part)!
     if (s.origin && first) {
       const k = (6_371_008.8 * Math.PI) / 180
       return [(s.origin.lng - first.lng) * k * Math.cos((first.lat * Math.PI) / 180), (s.origin.lat - first.lat) * k]
     }
     const w = Math.max(...s.poly.map((p) => p[0]))
     const at: Pt = [x, 0]
+    typed.set(s.part, at)
     x += w + 2
     return at
   })
@@ -49,14 +64,19 @@ function offsets(plan: PlanSection[]): Pt[] {
 
 /** Height of the roof surface at a point of a section. */
 function heightAt(s: PlanSection): (p: Pt) => number {
-  if (!s.sloped) return () => WALL
+  const base = WALL + s.levelM
+  if (!s.sloped) return () => base
+  const pitch = Math.tan((s.tiltDeg * Math.PI) / 180)
+  if (s.shape === 'four') {
+    const sides = s.slopes.map((f) => { const u = facingVector(f.aspectDeg); return { u, far: Math.max(...s.poly.map((q) => q[0] * u[0] + q[1] * u[1])) } })
+    return (p) => base + pitch * Math.min(...sides.map(({ u, far }) => far - p[0] * u[0] - p[1] * u[1]))
+  }
   const v = facingVector(s.aspectDeg)
   const along = (p: Pt) => p[0] * v[0] + p[1] * v[1]
   const all = s.poly.map(along)
   const [lo, hi] = [Math.min(...all), Math.max(...all)]
-  const t = Math.tan((s.tiltDeg * Math.PI) / 180)
   const ridge = s.ridgeAt ?? lo
-  return (p) => WALL + t * (hi - ridge) - t * Math.abs(along(p) - ridge)
+  return (p) => base + pitch * (hi - ridge) - pitch * Math.abs(along(p) - ridge)
 }
 
 function canvasTexture(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, colour = true) {
@@ -221,6 +241,15 @@ function itemMesh(o: Obstacle): THREE.Group {
   return g
 }
 
+/** Put a map point into the scene's metres (east, north of the first section's centre). */
+function placer(plan: PlanSection[]): { to: (lng: number, lat: number) => Pt; from: (p: Pt) => [number, number] } | null {
+  const o = plan.find((s) => s.origin)?.origin
+  if (!o) return null
+  const k = (6_371_008.8 * Math.PI) / 180
+  const c = Math.cos((o.lat * Math.PI) / 180)
+  return { to: (lng, lat) => [(lng - o.lng) * k * c, (lat - o.lat) * k], from: ([x, y]) => [o.lng + x / (k * c), o.lat + y / k] }
+}
+
 export default function RoofScene(props: SceneProps) {
   const host = useRef<HTMLDivElement>(null)
   const p = useRef(props)
@@ -292,9 +321,8 @@ export default function RoofScene(props: SceneProps) {
     const panelTex = panelTexture()
     const glass = new THREE.MeshPhysicalMaterial({ map: panelTex, roughness: 0.16, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.1 })
     const alu = new THREE.MeshStandardMaterial({ color: '#b9bec2', roughness: 0.35, metalness: 0.85 })
-    let grass: THREE.CanvasTexture | null = null
     const roofTex: Partial<Record<RoofType, THREE.Texture>> = {}
-    let items: { g: THREE.Group; section: number; index: number }[] = []
+    let items: { g: THREE.Object3D; pick: Picked }[] = []
     let ring: THREE.Mesh | null = null
     let centre = V(0, 0, 0)
     let radius = 10
@@ -332,7 +360,7 @@ export default function RoofScene(props: SceneProps) {
     controls.addEventListener('start', () => (fly = null))
 
     function build() {
-      const { plan, roofType, selected } = p.current
+      const { plan, selected, near, heights, trees } = p.current
       clear(world)
       items = []
       const off = offsets(plan)
@@ -342,12 +370,18 @@ export default function RoofScene(props: SceneProps) {
       centre = V((x0 + x1) / 2, WALL, -(y0 + y1) / 2)
       radius = Math.max(6, Math.hypot(x1 - x0, y1 - y0) / 2)
 
-      const spec = surfaces[roofType]
-      const tex = (roofTex[roofType] ??= spec.tex())
-      const top = new THREE.MeshStandardMaterial({ map: tex, roughness: spec.rough, metalness: spec.metal, side: THREE.DoubleSide })
-      const wall = new THREE.MeshStandardMaterial({ color: '#efe6d3', roughness: 0.95, side: THREE.DoubleSide })
-      const trim = new THREE.MeshStandardMaterial({ color: roofType === 'flat' ? '#bdbab1' : roofType === 'zinc' ? '#9aa1a5' : '#57463d', roughness: 0.8, side: THREE.DoubleSide })
+      // The land: tilted as the terrain map says, but never up over the eaves.
+      const lean = Math.hypot(...p.current.slope)
+      const f = lean > 0 ? Math.min(1, (WALL - 0.8) / (lean * radius)) : 0
+      const [gx, gy] = [p.current.slope[0] * f, p.current.slope[1] * f]
+      const mid: Pt = [(x0 + x1) / 2, (y0 + y1) / 2]
+      const land = (x: number, y: number) => gx * (x - mid[0]) + gy * (y - mid[1])
+      const wall = new THREE.MeshStandardMaterial({ color: '#eee9df', roughness: 0.95, side: THREE.DoubleSide })
       plan.forEach((s, i) => {
+        if (!s.first) return // another face of a section already drawn
+        const spec = surfaces[s.roofType]
+        const top = new THREE.MeshStandardMaterial({ map: (roofTex[s.roofType] ??= spec.tex()), roughness: spec.rough, metalness: spec.metal, side: THREE.DoubleSide })
+        const trim = new THREE.MeshStandardMaterial({ color: s.roofType === 'flat' ? '#bdbab1' : s.roofType === 'zinc' ? '#9aa1a5' : '#57463d', roughness: 0.8, side: THREE.DoubleSide })
         const g = new THREE.Group()
         g.position.set(off[i][0], 0, -off[i][1])
         const h = heightAt(s)
@@ -357,47 +391,18 @@ export default function RoofScene(props: SceneProps) {
           g.add(m)
         }
         const outline = withRidge(s)
-        if (s.ridgeAt == null) mesh(surface(s.poly, h, s.aspectDeg, spec.metres), top)
-        else {
-          const v = facingVector(s.aspectDeg)
-          const back = clipBack(s.poly, v, s.ridgeAt)
-          mesh(surface(s.face, h, s.aspectDeg, spec.metres), top)
-          mesh(surface(back, h, s.aspectDeg, spec.metres), top)
-        }
+        for (const q of s.slopes) if (q.poly.length > 2) mesh(surface(q.poly, h, q.aspectDeg, spec.metres), top)
         const edge = s.sloped ? 0.12 : 0.22
         mesh(skirt(outline, (q) => h(q) - edge, h), trim)
-        // Walls stand in from the edge, as under a slab or eave.
-        const inner = inset(outline, 0.4)
-        mesh(skirt(inner, () => 0, (q) => h(q) - 0.04), wall)
-        // Louvre windows along the longer walls, for scale only.
-        const dark = new THREE.MeshStandardMaterial({ color: '#33424c', roughness: 0.25, metalness: 0.2 })
-        const white = new THREE.MeshStandardMaterial({ color: '#f7f5ef', roughness: 0.7 })
-        const turn = Math.sign(s.poly.reduce((a, q, k) => { const r = s.poly[(k + 1) % s.poly.length]; return a + q[0] * r[1] - r[0] * q[1] }, 0)) || 1
-        inner.forEach((a, k) => {
-          const b = inner[(k + 1) % inner.length]
-          const len = Math.hypot(b[0] - a[0], b[1] - a[1])
-          const n = Math.floor(len / 3.2)
-          const [ux, uy] = [(b[0] - a[0]) / len, (b[1] - a[1]) / len]
-          for (let j = 0; j < n; j++) {
-            const t = ((j + 0.5) / n) * len
-            const win = new THREE.Group()
-            win.position.set(a[0] + ux * t + uy * 0.02 * turn, 1.55, -(a[1] + uy * t - ux * 0.02 * turn))
-            win.rotation.y = Math.atan2(uy, ux)
-            const box = (w: number, hh: number, d: number, y: number, m: THREE.Material) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), m); q.position.y = y; q.receiveShadow = true; win.add(q) }
-            box(1.34, 1.24, 0.06, 0, white)
-            box(1.2, 1.1, 0.09, 0, dark)
-            for (let l = -4; l <= 4; l++) box(1.2, 0.02, 0.12, l * 0.12, white)
-            g.add(win)
-          }
-        })
+        mesh(skirt(inset(outline, 0.3), (q) => land(q[0] + off[i][0], q[1] + off[i][1]) - 0.3, (q) => h(q) - 0.04), wall)
         s.obstacles.forEach((o, index) => {
           const m = itemMesh(o)
           m.position.set(o.x, h([o.x, o.y]), -o.y)
           // Square to the building, like the panels.
           m.rotation.y = (-s.aspectDeg * Math.PI) / 180
           g.add(m)
-          items.push({ g: m, section: i, index })
-          if (selected?.section === i && selected.index === index) {
+          items.push({ g: m, pick: { kind: 'item', section: s.part, index } })
+          if (selected?.kind === 'item' && selected.section === s.part && selected.index === index) {
             ring = new THREE.Mesh(new THREE.TorusGeometry(Math.max(o.lengthM, o.widthM) / 2 + 0.3, 0.05, 8, 48), new THREE.MeshBasicMaterial({ color: '#3ddc84' }))
             ring.rotation.x = Math.PI / 2
             ring.position.y = 0.08
@@ -407,33 +412,53 @@ export default function RoofScene(props: SceneProps) {
         world.add(g)
       })
 
-      // Grass to the horizon with a paved strip round the building.
-      const far = radius * 14
-      grass ??= canvasTexture(1024, 1024, (c) => {
-        c.fillStyle = '#7d9156'; c.fillRect(0, 0, 1024, 1024)
-        speckle(c, 1024, 1024, 26000, 'rgba(176,190,120,.20)', 'rgba(52,74,34,.20)')
-      })
-      grass.repeat.set(far / 6, far / 6)
-      const flat = (geo: THREE.BufferGeometry, mat: THREE.Material, y: number) => {
-        const m = new THREE.Mesh(geo, mat)
-        m.position.y = y
-        m.receiveShadow = true
-        world.add(m)
-        return m
+      const map = placer(plan)
+      if (map) {
+        for (const n of near) {
+          const pts = n.ring.slice(0, -1).map(([lng, lat]) => map.to(lng, lat))
+          const above = heights[n.id]
+          const on = selected?.kind === 'near' && selected.id === n.id
+          const g = new THREE.Group()
+          const mat = new THREE.MeshStandardMaterial({ color: on ? '#9fd8b4' : above == null ? '#b9bbb6' : '#d9d5cb', roughness: 0.95, side: THREE.DoubleSide })
+          // Pulled in a touch so a shared wall doesn't flicker against ours.
+          const edge = inset(pts, 0.05)
+          const lid = above == null ? (q: Pt) => land(q[0], q[1]) + 0.12 : () => WALL + above
+          for (const geo of [surface(edge, lid, 0, 4), skirt(edge, (q) => land(q[0], q[1]) - 0.3, lid)]) {
+            const m = new THREE.Mesh(geo, mat)
+            m.receiveShadow = true
+            m.castShadow = above != null
+            g.add(m)
+          }
+          world.add(g)
+          items.push({ g, pick: { kind: 'near', id: n.id } })
+        }
+        trees.forEach((t, index) => {
+          const [x, y] = map.to(t.lng, t.lat)
+          const foot = land(x, y)
+          const top = WALL + t.aboveM
+          const g = new THREE.Group()
+          g.position.set(x, foot, -y)
+          const tall = Math.max(2, top - foot)
+          const on = selected?.kind === 'tree' && selected.index === index
+          const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), new THREE.MeshStandardMaterial({ color: on ? '#58b36b' : '#56763f', roughness: 1, flatShading: true }))
+          crown.scale.set(TREE_R, tall * 0.36, TREE_R)
+          crown.position.y = tall * 0.64
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.26, tall * 0.5, 10), new THREE.MeshStandardMaterial({ color: '#6d5745', roughness: 1 }))
+          trunk.position.y = tall * 0.25
+          for (const m of [crown, trunk]) (m.castShadow = m.receiveShadow = true), g.add(m)
+          world.add(g)
+          items.push({ g, pick: { kind: 'tree', index } })
+        })
       }
-      const ground = flat(new THREE.CircleGeometry(far, 64), new THREE.MeshStandardMaterial({ roughness: 1, map: grass }), 0)
-      ground.rotation.x = -Math.PI / 2
-      ground.position.x = centre.x
-      ground.position.z = centre.z
+
+      const far = radius * 14
+      const ground = new THREE.Mesh(new THREE.CircleGeometry(far, 64), new THREE.MeshStandardMaterial({ roughness: 1, color: '#c9cfbd' }))
+      ground.quaternion.setFromUnitVectors(V(0, 0, 1), V(-gx, 1, gy).normalize())
+      ground.position.set(mid[0], 0, -mid[1])
+      ground.receiveShadow = true
+      world.add(ground)
       ;(scene.fog as THREE.Fog).near = radius * 7
       ;(scene.fog as THREE.Fog).far = far * 0.95
-      const paving = new THREE.MeshStandardMaterial({ color: '#c2bdb0', roughness: 0.95 })
-      plan.forEach((s, i) => {
-        const wide = inset(s.poly, -0.9)
-        const m = flat(surface(wide, () => 0, s.aspectDeg, 1), paving, 0.03)
-        m.position.x = off[i][0]
-        m.position.z = -off[i][1]
-      })
       panels()
       light()
     }
@@ -471,7 +496,7 @@ export default function RoofScene(props: SceneProps) {
         M.setPosition(mid.clone().addScaledVector(n, 0.0195))
         face.setMatrixAt(i, M)
         if (!s.sloped) {
-          const base = WALL
+          const base = WALL + s.levelM
           for (const t of [0.12, 0.88])
             for (const z of [0.06, 0.94]) {
               const top = a.clone().addScaledVector(x, t).addScaledVector(y, z)
@@ -497,7 +522,7 @@ export default function RoofScene(props: SceneProps) {
       const { vec, elevationDeg } = sunAt(latDeg, day, hour)
       const low = Math.max(0, Math.min(1, elevationDeg / 35))
       const dir = V(vec[0], Math.max(0.03, vec[2]), -vec[1]).normalize()
-      const reach = radius * 1.7 + 4
+      const reach = radius * 1.7 + 14
       sun.position.copy(centre).addScaledVector(dir, reach * 2)
       sun.target.position.copy(centre)
       sun.color.set('#ffb267').lerp(new THREE.Color('#fff4e2'), low)
@@ -516,7 +541,8 @@ export default function RoofScene(props: SceneProps) {
     function place(view: 'angle' | 'top') {
       const v = facingVector(p.current.plan[0]?.aspectDeg ?? 0)
       const aspect = camera.aspect || 1
-      const d = (radius * 0.86) / Math.tan((camera.fov * Math.PI) / 360) / Math.min(1, aspect * 0.78)
+      const wide = p.current.near.length || p.current.trees.length ? 1.12 : 0.86
+      const d = (radius * wide) / Math.tan((camera.fov * Math.PI) / 360) / Math.min(1, aspect * 0.78)
       const side = 0.62
       const dir = view === 'top' ? V(0, 1, 0.001) : V(v[0] - v[1] * side, 0.78, -(v[1] + v[0] * side))
       controls.target.copy(centre)
@@ -540,7 +566,7 @@ export default function RoofScene(props: SceneProps) {
 
     // Drag a tank or AC unit to where it really stands.
     const ray = new THREE.Raycaster()
-    let held: { section: number; index: number; plane: THREE.Plane; dx: number; dz: number; moved: boolean } | null = null
+    let held: { pick: Picked; plane: THREE.Plane; dx: number; dz: number; moved: boolean } | null = null
     const aim = (e: PointerEvent) => {
       const r = dom.getBoundingClientRect()
       ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), camera)
@@ -554,28 +580,38 @@ export default function RoofScene(props: SceneProps) {
       aim(e)
       const it = hit()
       if (!it) return p.current.selected && p.current.onSelect(null)
-      e.preventDefault()
-      e.stopImmediatePropagation()
-      dom.setPointerCapture(e.pointerId)
+      if (it.pick.kind !== 'near') {
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        dom.setPointerCapture(e.pointerId)
+      }
       const w = it.g.getWorldPosition(V(0, 0, 0))
+      if (it.pick.kind === 'near') return p.current.onSelect(it.pick)
       const plane = new THREE.Plane(V(0, 1, 0), -w.y)
       const at = ray.ray.intersectPlane(plane, V(0, 0, 0)) ?? w
-      held = { section: it.section, index: it.index, plane, dx: w.x - at.x, dz: w.z - at.z, moved: false }
-      p.current.onSelect({ section: it.section, index: it.index })
+      held = { pick: it.pick, plane, dx: w.x - at.x, dz: w.z - at.z, moved: false }
+      p.current.onSelect(it.pick)
     }
     const move = (e: PointerEvent) => {
       aim(e)
       if (!held) {
-        if (e.pointerType === 'mouse') dom.style.cursor = hit() ? 'grab' : 'default'
+        if (e.pointerType === 'mouse') { const it = hit(); dom.style.cursor = !it ? 'default' : it.pick.kind === 'near' ? 'pointer' : 'grab' }
         return
       }
       e.stopImmediatePropagation()
       const at = ray.ray.intersectPlane(held.plane, V(0, 0, 0))
       if (!at) return
-      const off = offsets(p.current.plan)[held.section]
       dom.style.cursor = 'grabbing'
       held.moved = true
-      p.current.onMove(held.section, held.index, at.x + held.dx - off[0], -(at.z + held.dz) - off[1])
+      const [x, y] = [at.x + held.dx, -(at.z + held.dz)]
+      if (held.pick.kind === 'tree') {
+        const ll = placer(p.current.plan)?.from([x, y])
+        if (ll) p.current.onMoveTree(held.pick.index, ...ll)
+      } else if (held.pick.kind === 'item') {
+        const { section, index } = held.pick
+        const off = offsets(p.current.plan)[p.current.plan.findIndex((s) => s.part === section)]
+        p.current.onMove(section, index, x - off[0], y - off[1])
+      }
     }
     const up = () => { held = null; dom.style.cursor = 'default' }
     const touch = (e: TouchEvent) => { if (held) e.preventDefault() }
@@ -599,7 +635,6 @@ export default function RoofScene(props: SceneProps) {
       glass.dispose()
       alu.dispose()
       panelTex.dispose()
-      grass?.dispose()
       Object.values(roofTex).forEach((t) => t?.dispose())
       env.dispose()
       pm.dispose()
@@ -609,8 +644,8 @@ export default function RoofScene(props: SceneProps) {
     }
   }, [])
 
-  const outline = JSON.stringify(props.plan.map((s) => [s.poly, s.aspectDeg, s.tiltDeg, s.ridgeAt, s.obstacles]))
-  useEffect(() => { if (ready) api.current?.build() }, [outline, props.roofType, props.selected, ready])
+  const outline = JSON.stringify(props.plan.map((s) => [s.poly, s.aspectDeg, s.tiltDeg, s.shape, s.roofType, s.levelM, s.obstacles]).concat([props.near.map((n) => n.id), props.heights, props.trees, props.slope] as never[]))
+  useEffect(() => { if (ready) api.current?.build() }, [outline, props.selected, ready])
   useEffect(() => { if (ready) api.current?.panels() }, [props.chosen, ready])
   useEffect(() => { if (ready) api.current?.sun() }, [props.day, props.hour, props.latDeg, ready])
   useEffect(() => { if (ready) api.current?.zoom() }, [props.zoom, ready])
@@ -630,17 +665,5 @@ function inset(poly: Pt[], d: number): Pt[] {
     const m = normal(q, p[(i + 1) % p.length])
     const k = d / Math.max(0.25, 1 + n[0] * m[0] + n[1] * m[1]) // meets where both edges are d away; very sharp corners are blunted
     return [q[0] + (n[0] + m[0]) * k, q[1] + (n[1] + m[1]) * k] as Pt
-  })
-}
-
-/** The part of the outline behind the ridge. */
-function clipBack(poly: Pt[], v: Pt, at: number): Pt[] {
-  const d = (q: Pt) => at - (q[0] * v[0] + q[1] * v[1])
-  return poly.flatMap((a, i) => {
-    const b = poly[(i + 1) % poly.length]
-    const [x, y] = [d(a), d(b)]
-    const out: Pt[] = x >= 0 ? [a] : []
-    if (x >= 0 !== y >= 0) { const t = x / (x - y); out.push([a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])]) }
-    return out
   })
 }

@@ -8,13 +8,14 @@ export interface PanelArt {
   cells: [number, number][][]
   ridges: [number, number][][]
   items: [number, number][][]
+  trees: [number, number][][]
 }
-export const NO_ART: PanelArt = { shadows: [], panels: [], cells: [], ridges: [], items: [] }
+export const NO_ART: PanelArt = { shadows: [], panels: [], cells: [], ridges: [], items: [], trees: [] }
 
 const lerp = (a: Pt, b: Pt, t: number): Pt => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]
 
-export function panelArt(plan: PlanSection[], chosen: { section: number; cell: PanelCell }[]): PanelArt {
-  const art: PanelArt = { shadows: [], panels: [], cells: [], ridges: [], items: [] }
+export function panelArt(plan: PlanSection[], chosen: { section: number; cell: PanelCell }[], trees: [number, number][][] = []): PanelArt {
+  const art: PanelArt = { shadows: [], panels: [], cells: [], ridges: [], items: [], trees }
   const detail = chosen.length <= 80
   for (const { section, cell } of chosen) {
     const s = plan[section]
@@ -33,10 +34,11 @@ export function panelArt(plan: PlanSection[], chosen: { section: number; cell: P
     line(lerp(p0, q0, 0.5), lerp(p1, q1, 0.5))
   }
   for (const s of plan) {
-    if (!s.origin) continue
+    if (!s.origin || !s.first) continue
+    if (s.shape === 'four') for (const f of s.slopes) if (f.poly.length > 2) art.ridges.push(ringOnMap(f.poly, s.origin))
     if (s.ridgeAt != null) {
       const v = facingVector(s.aspectDeg)
-      const on = s.face.filter((p) => Math.abs(p[0] * v[0] + p[1] * v[1] - s.ridgeAt!) < 0.02)
+      const on = s.slopes[0].poly.filter((p) => Math.abs(p[0] * v[0] + p[1] * v[1] - s.ridgeAt!) < 0.02)
       if (on.length > 1) {
         const across = (p: Pt) => p[0] * v[1] - p[1] * v[0]
         on.sort((p, q) => across(p) - across(q))

@@ -163,5 +163,13 @@
  *   avoid spots they shade in 10% or more of nine checks (three days, three
  *   hours each). Bills: months from the JPS app are marked, allow 14 days
  *   either side when looking for gaps, and never replace a real bill.
+ * 1.27.0 (2026-12-31) — roofs of any layout: each section has its own type,
+ *   number of slopes (one, two, four), direction, pitch and level, and can
+ *   take panels on every slope. Shade from neighbours, trees, higher parts of
+ *   the home and rooftop items now comes off the output: a panel touched by a
+ *   shadow counts as making nothing at that hour, weighted by how squarely
+ *   the sun hits it, one day a month. Hills are already in PVGIS yields (asked
+ *   for to about 100 m instead of 1 km); with the stand-in sun data the hill
+ *   horizon is taken off the same way. Yields are weighted by the panels used.
  */
-export const CALC_ENGINE_VERSION = '1.26.0'
+export const CALC_ENGINE_VERSION = '1.27.0'

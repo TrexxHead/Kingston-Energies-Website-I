@@ -129,10 +129,6 @@ const TONE = { ok: 'var(--ke-accent-text)', check: 'var(--ke-amber-text)', conce
 const WORD = { ok: 'OK', check: 'Check', concern: 'Concern', unknown: 'Unknown' } as const
 
 export function RoofQuestions({
-  sloped,
-  sunShare,
-  onSunShare,
-  measured,
   equipment,
   onEquipment,
   nothingOnRoof,
@@ -140,10 +136,6 @@ export function RoofQuestions({
   answers,
   onAnswer,
 }: {
-  sloped: boolean
-  sunShare: 'half' | 'one' | 'unsure'
-  onSunShare: (v: 'half' | 'one' | 'unsure') => void
-  measured: boolean
   equipment: Equipment[]
   onEquipment: (e: Equipment[]) => void
   nothingOnRoof: boolean
@@ -160,19 +152,6 @@ export function RoofQuestions({
   return (
     <details style={{ display: 'grid', gap: 10 }} data-testid="roof-questions" open>
       <summary style={{ cursor: 'pointer', color: 'var(--ke-accent-text)', fontWeight: 600, fontSize: 14 }}>About the roof — a few quick questions</summary>
-      {sloped && !measured && (
-        <fieldset style={{ border: 0, padding: 0, margin: '10px 0 0', display: 'grid', gap: 6 }}>
-          <legend style={label}>How much of the roof faces the sun?</legend>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {([['half', 'About half (two or more slopes)'], ['one', 'All of it (one slope)'], ['unsure', 'Not sure']] as const).map(([v, t]) => (
-              <button key={v} type="button" className="ke-chip" aria-pressed={sunShare === v} onClick={() => onSunShare(v)}>
-                {t}
-              </button>
-            ))}
-          </div>
-          {sunShare === 'unsure' && <small style={{ ...muted, fontSize: 12 }}>We assume about half, as on most gable and hip roofs.</small>}
-        </fieldset>
-      )}
       <fieldset style={{ border: 0, padding: 0, margin: '10px 0 0', display: 'grid', gap: 6 }} data-testid="roof-equipment">
         <legend style={label}>What’s on the roof?</legend>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: 6 }}>

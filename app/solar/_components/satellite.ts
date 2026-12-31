@@ -165,6 +165,7 @@ async function createApple(o: SatelliteOptions): Promise<SatelliteView> {
         for (const p of art.panels) area(p, { strokeColor: '#cfd5da', lineWidth: 1, fillColor: '#101d36', fillOpacity: 0.97 })
         for (const p of art.cells) line(p, { strokeColor: '#7d93b5', strokeOpacity: 0.55, lineWidth: 0.5 })
         for (const p of art.ridges) line(p, { strokeColor: '#ffffff', strokeOpacity: 0.7, lineWidth: 1, lineDash: [4, 3] })
+        for (const p of art.trees) area(p, { strokeColor: '#8ff0a8', lineWidth: 1.5, fillColor: '#2f7d3f', fillOpacity: 0.4 })
         for (const p of art.items) area(p, { strokeColor: '#ffffff', strokeOpacity: 0.8, lineWidth: 1, fillColor: '#1d1f21', fillOpacity: 0.55 })
       }
       if (draft.length > 1) shapes.push(new mk.PolylineOverlay((draft.length > 2 ? [...draft, draft[0]] : draft).map(coord), { enabled: false, style: style({ strokeColor: '#4da3ff', lineWidth: 2 }) }))
@@ -227,6 +228,7 @@ async function createGoogle(o: SatelliteOptions): Promise<SatelliteView> {
               ...art.panels.map((p) => area(p, { strokeColor: '#cfd5da', strokeWeight: 1, fillColor: '#101d36', fillOpacity: 0.97, zIndex: 3 })),
               ...art.cells.map((p) => line(p, { strokeColor: '#7d93b5', strokeOpacity: 0.55, strokeWeight: 0.5, zIndex: 4 })),
               ...art.ridges.map((p) => line(p, { strokeColor: '#fff', strokeOpacity: 0.7, strokeWeight: 1, zIndex: 2 })),
+              ...art.trees.map((p) => area(p, { strokeColor: '#8ff0a8', strokeWeight: 1.5, fillColor: '#2f7d3f', fillOpacity: 0.4, zIndex: 5 })),
               ...art.items.map((p) => area(p, { strokeColor: '#fff', strokeOpacity: 0.8, strokeWeight: 1, fillColor: '#1d1f21', fillOpacity: 0.55, zIndex: 5 })),
             ]
           : []),

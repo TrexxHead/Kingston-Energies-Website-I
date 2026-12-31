@@ -3,7 +3,8 @@ import { type RoofType, isSloped } from './solar'
 /**
  * Roof suitability questions and the confidence of a rooftop estimate
  * (audit §11.2, §11.4). Answers never change the kWh figure — we can't
- * quantify shade or structure from a questionnaire — they decide what the
+ * quantify shade or structure from a questionnaire (shade marked on the roof
+ * plan is worked out in surroundings.ts) — they decide what the
  * site survey must check and how much to trust the estimate. "Not sure"
  * stays unknown.
  */
@@ -25,6 +26,10 @@ export interface RoofContext {
   aspectDeg?: number
   /** True once the visitor has listed what's on the roof (or said nothing is). */
   equipmentChecked: boolean
+  /** Share of the year's sun lost to what the visitor marked round the roof; undefined when nothing was marked or ruled out. */
+  shadeLost?: number
+  /** The home shares a wall or roof with a neighbour. */
+  attached?: boolean
 }
 
 export type RoofCheckStatus = 'ok' | 'check' | 'concern' | 'unknown'
@@ -62,14 +67,19 @@ export function roofSuitability(a: RoofAnswers, c: RoofContext): SuitabilityChec
   if (isSloped(c.roofType) && c.aspectDeg != null && Math.abs(c.aspectDeg) >= 135)
     push('orientation', 'Orientation', 'check', 'The best face points north, away from the sun — output is lower (already in the estimate).')
 
-  if (a.shading === 'none') push('shading', 'Shading', 'ok', 'No shade reported. The estimate assumes an unshaded roof.')
-  else if (a.shading === 'some') push('shading', 'Shading', 'check', 'Part-day shade cuts output by more than the share of roof it covers. The estimate does not include shade — the survey measures it.')
+  // What's worked out from the picture beats a general answer.
+  if (c.shadeLost != null && (c.shadeLost > 0.004 || !a.shading)) push('shading', 'Shading', c.shadeLost > 0.2 ? 'concern' : c.shadeLost > 0.05 ? 'check' : 'ok', c.shadeLost < 0.005 ? 'Nothing you marked shades the panels.' : `What you marked takes about ${Math.max(1, Math.round(c.shadeLost * 100))}% off the year (already in the estimate).`)
+  else if (a.shading === 'none') push('shading', 'Shading', 'ok', 'No shade reported.')
+  else if (a.shading === 'some') push('shading', 'Shading', 'check', 'Part-day shade cuts output by more than the share of roof it covers. The estimate only takes off what you mark round your roof — the survey measures the rest.')
   else if (a.shading === 'heavy') push('shading', 'Shading', 'concern', 'Shade for much of the day can make the roof unsuitable, or need optimisers or a different spot. Expect less than this estimate.')
   else push('shading', 'Shading', 'unknown', 'Shade not known. The estimate assumes none — the survey measures it.')
 
   if (a.nearby === 'yes') push('nearby', 'Trees and buildings', 'check', 'Tall trees or buildings nearby can shade panels in the morning or afternoon, and more in winter when the sun sits lower in the south.')
   else if (a.nearby === 'no') push('nearby', 'Trees and buildings', 'ok', 'Nothing tall close by.')
+  else if (c.shadeLost != null) push('nearby', 'Trees and buildings', 'ok', 'You told us about the buildings and trees round your roof.')
   else push('nearby', 'Trees and buildings', 'unknown', 'Not known whether trees or buildings will shade the roof.')
+
+  if (c.attached) push('attached', 'Attached home', 'check', 'You share a wall with a neighbour. Agree roof access and cable routes with them, and check with the strata or scheme if there is one.')
 
   if (a.structure === 'concerns') push('structure', 'Structure', 'concern', 'Sagging, soft spots, termites or leaks must be fixed before panels — they add weight and wind load.')
   else if (a.structure === 'sound') push('structure', 'Structure', 'ok', 'No structural problems reported; the survey confirms it can carry the panels and their wind load.')

@@ -171,5 +171,12 @@
  *   the sun hits it, one day a month. Hills are already in PVGIS yields (asked
  *   for to about 100 m instead of 1 km); with the stand-in sun data the hill
  *   horizon is taken off the same way. Yields are weighted by the panels used.
+ * 1.28.0 (2026-12-31) — feasible roof layouts: a 0.9 m path after every
+ *   4.7 m of panels up the roof and 12 m along it, 0.6 m (was 0.5) kept
+ *   round tanks and units, real sides for common panel sizes (350–720 W),
+ *   parts of a roof left without panels, and no panels under a part that
+ *   lies over another. With no bill to go by, the start is about 5 kWp and
+ *   at most 60% of what fits, instead of a full roof. Sunny places on
+ *   every face are used before shady ones.
  */
-export const CALC_ENGINE_VERSION = '1.27.0'
+export const CALC_ENGINE_VERSION = '1.28.0'

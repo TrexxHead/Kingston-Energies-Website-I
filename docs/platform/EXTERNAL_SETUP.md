@@ -62,6 +62,11 @@ The default tab on `/energy-map`. Nothing to sign up for and no keys: every file
 - Several bills at once (`/bill-explainer?view=all`): run `prisma/sql/energy-bills.sql` in Supabase → SQL editor. Until then the breakdown works, but bills can’t be kept on an account and nothing is learned. Jordyn’s explanations use the same key; optional `BILL_BREAKDOWN_DAILY_CAP` (default 500 a day). Keeping the photo/PDF as well needs private file storage (§ file storage); without it only the figures are kept.
 - Bill photos/PDFs are sent to Anthropic to be read. We store them only when a signed-in customer asks us to. Review Anthropic’s data-retention terms for your account.
 
+## 2d-4. Roof photos and satellite views
+- `/solar` can read the separate roofs in a customer’s own overhead photo. Same `ANTHROPIC_API_KEY`; optional `ROOF_READ_DAILY_CAP` (default 100 a day). The photo is sent only when the customer taps “Find roofs”, and we don’t keep it. Map and satellite screenshots are refused.
+- **Check with Google before launch:** Google’s Maps Platform service terms (3.2.3) restrict tracing or digitizing building outlines from its satellite map. Customers drawing their roof over it may fall under that. Ask Google, or use Apple’s map (check its terms too) or customers’ own photos. This is a flag, not legal advice.
+- Google’s Solar API has no coverage in Jamaica (coverage files of May 2026), so roof shapes can’t come from it.
+
 ## 2e. Road routing for the trip planner
 - `/trip-planner` needs an OSRM-compatible routing server: `OSRM_BASE_URL`. Recommended: self-host OSRM on the Jamaica OpenStreetMap extract (small — a basic VPS is enough); the public OSRM demo server is not for production use. Until set, the page is unlisted and says planning isn’t on yet. When it’s live, add it to the footer and sitemap.
 

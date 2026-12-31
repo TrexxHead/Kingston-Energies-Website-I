@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
-import { facingVector, sunAt, type Obstacle, type PanelCell, type PlanSection, type Pt } from '@/lib/energy/engine/roofLayout'
+import { inside, facingVector, sunAt, type Obstacle, type PanelCell, type PlanSection, type Pt } from '@/lib/energy/engine/roofLayout'
 import type { Neighbour } from '@/lib/energy/engine/surroundings'
 import type { Tree } from './tree'
 import type { RoofType } from '@/lib/energy/engine/solar'
@@ -38,6 +38,9 @@ export interface SceneProps {
   selected: Picked | null
   onSelect: (s: Picked | null) => void
   onFail: () => void
+  /** Panels are being added and removed: free places show, and a tap reports which one. */
+  spots: boolean
+  onSpot: (section: number, cell: PanelCell) => void
 }
 
 const WALL = 3
@@ -466,9 +469,21 @@ export default function RoofScene(props: SceneProps) {
     function panels() {
       const { plan, chosen } = p.current
       clear(array)
-      if (!chosen.length) return ask()
       const off = offsets(plan)
       const hs = plan.map(heightAt)
+      if (p.current.spots) {
+        const on = new Set(chosen.map((c) => c.cell))
+        const dots: THREE.Vector3[] = []
+        plan.forEach((s, i) => s.cells.forEach((c) => {
+          if (on.has(c)) return
+          const q = c.corners.map((k) => V(k[0] + off[i][0], hs[i](k) + 0.16, -(k[1] + off[i][1])))
+          q.forEach((a, n) => dots.push(a, q[(n + 1) % 4]))
+        }))
+        const free = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(dots), new THREE.LineDashedMaterial({ color: '#1767c9', dashSize: 0.18, gapSize: 0.12 }))
+        free.computeLineDistances()
+        array.add(free)
+      }
+      if (!chosen.length) return ask()
       const frame = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), alu, chosen.length)
       const face = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), glass, chosen.length)
       const legs = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), alu, chosen.length * 5)
@@ -566,6 +581,7 @@ export default function RoofScene(props: SceneProps) {
 
     // Drag a tank or AC unit to where it really stands.
     const ray = new THREE.Raycaster()
+    let tap: [number, number] | null = null
     let held: { pick: Picked; plane: THREE.Plane; dx: number; dz: number; moved: boolean } | null = null
     const aim = (e: PointerEvent) => {
       const r = dom.getBoundingClientRect()
@@ -579,6 +595,10 @@ export default function RoofScene(props: SceneProps) {
     const down = (e: PointerEvent) => {
       aim(e)
       const it = hit()
+      if (p.current.spots && it?.pick.kind !== 'item') {
+        tap = [e.clientX, e.clientY]
+        return
+      }
       if (!it) return p.current.selected && p.current.onSelect(null)
       if (it.pick.kind !== 'near') {
         e.preventDefault()
@@ -613,7 +633,24 @@ export default function RoofScene(props: SceneProps) {
         p.current.onMove(section, index, x - off[0], y - off[1])
       }
     }
-    const up = () => { held = null; dom.style.cursor = 'default' }
+    const spot = () => {
+      const got = ray.intersectObjects([...array.children.filter((o) => o instanceof THREE.InstancedMesh), ...world.children], true)[0]
+      if (!got) return
+      const { plan } = p.current
+      const off = offsets(plan)
+      for (const [i, s] of plan.entries()) {
+        const at: Pt = [got.point.x - off[i][0], -got.point.z - off[i][1]]
+        const cell = s.cells.find((c) => inside(at, c.corners))
+        if (cell) return p.current.onSpot(i, cell)
+      }
+    }
+    const up = (e: PointerEvent) => {
+      held = null
+      dom.style.cursor = 'default'
+      // A tap, not a turn of the picture.
+      if (tap && e.type === 'pointerup' && Math.hypot(e.clientX - tap[0], e.clientY - tap[1]) < 8) (aim(e), spot())
+      tap = null
+    }
     const touch = (e: TouchEvent) => { if (held) e.preventDefault() }
     dom.addEventListener('pointerdown', down, { capture: true })
     dom.addEventListener('pointermove', move, { capture: true })
@@ -646,7 +683,7 @@ export default function RoofScene(props: SceneProps) {
 
   const outline = JSON.stringify(props.plan.map((s) => [s.poly, s.aspectDeg, s.tiltDeg, s.shape, s.roofType, s.levelM, s.obstacles]).concat([props.near.map((n) => n.id), props.heights, props.trees, props.slope] as never[]))
   useEffect(() => { if (ready) api.current?.build() }, [outline, props.selected, ready])
-  useEffect(() => { if (ready) api.current?.panels() }, [props.chosen, ready])
+  useEffect(() => { if (ready) api.current?.panels() }, [props.chosen, props.spots, ready])
   useEffect(() => { if (ready) api.current?.sun() }, [props.day, props.hour, props.latDeg, ready])
   useEffect(() => { if (ready) api.current?.zoom() }, [props.zoom, ready])
   const shape = JSON.stringify(props.plan.map((s) => [s.poly, s.aspectDeg]))

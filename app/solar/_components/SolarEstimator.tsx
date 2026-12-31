@@ -3,7 +3,7 @@
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { MousePointerClick, PenLine, Check, Undo2, X, Sun, Send, Maximize2, Minimize2, Satellite, Map as MapIcon, LocateFixed, Ruler, Plus, Pencil, ArrowDown, TreePine } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Camera, Check, Grid2x2Plus, LocateFixed, Map as MapIcon, Maximize2, Minimize2, Minus, MousePointerClick, Pencil, PenLine, Plus, Ruler, Satellite, Send, SkipForward, Sparkles, Sun, Trash2, TreePine, Undo2, X } from 'lucide-react'
 import { createKingstonMap } from '@/app/energy-map/_components/maps/mapSetup'
 import MapSearch from '@/app/energy-map/_components/maps/MapSearch'
 import { availableProviders, createSatellite, type Provider, type SatelliteView } from './satellite'
@@ -42,7 +42,7 @@ import type { SourcedInput } from '@/lib/energy/reliability'
 import { tariffFromPublic } from '@/lib/refdata/types'
 import { drivingEnergy } from '@/lib/energy/engine/ev'
 import { weeklyToYearly } from '@/lib/energy/engine/units'
-import { roofUtilisation, combineYields, choosePanels, toLocalMetres, likelyFacing, nearestAspect, buildingAspects, defaultSpot, toObstacle, ROOF_LAYOUT, type Equipment, type EquipmentKind, type PlacedItem, type Pt } from '@/lib/energy/engine/roofLayout'
+import { roofUtilisation, combineYields, choosePanels, toLocalMetres, fromLocalMetres, likelyFacing, nearestAspect, buildingAspects, defaultSpot, toObstacle, ringOnMap, cellAt, cellKey, panelsByKey, startModules, sunnyPlaces, PANEL_SIZES, ROOF_LAYOUT, type Equipment, type EquipmentKind, type PlacedItem, type Pt } from '@/lib/energy/engine/roofLayout'
 import { applyShade, buildingStretch, crown, neighboursOf, splitBuilding, sunKept, type Ground, type Neighbour } from '@/lib/energy/engine/surroundings'
 import { roofSuitability, roofConfidence, type RoofAnswers } from '@/lib/energy/engine/roofSurvey'
 import { MeasureRoof, RoofQuestions, SuitabilityList, ConfidenceBadge, UtilisationTable, FACINGS, newSection, type MeasuredSection } from './RoofDetails'
@@ -56,6 +56,10 @@ import { TREE_M, type Tree } from './tree'
 import { PartSettings, SharedBuilding, newPart, type Part } from './RoofPart'
 import { readGround } from './ground'
 import { panelArt, NO_ART } from './panelArt'
+import { createRoofLayer, grabHandles, handlesOf, onPhoto, photoCorners, pxPerMetre, type Handle, type RoofDrawing, type RoofLayer, type RoofPhoto } from './roofLayer'
+import { boxAround, closeRing, crossesItself, metresFrom, middle, openRing, partAt as partUnder, splitRing, squareUp, step, type LngLat } from '@/lib/energy/engine/roofShape'
+import { loadRoofPhoto, readRoofs, type LoadedPhoto } from './photo'
+import type { RoofReading } from '@/lib/solar/roofReading'
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 interface Roof {
@@ -81,13 +85,19 @@ const outerRing = (g: Roof['geometry']): [number, number][] => (!g ? [] : g.type
 const outerRings = (g: Roof['geometry']): [number, number][][] => (!g ? [] : g.type === 'Polygon' ? [g.coordinates[0]] : g.coordinates.map((p: any) => p[0]))
 
 const EVERY_MONTH: number[] = Array(12).fill(1)
+const NO_RINGS: LngLat[][] = []
+
+const CORNER_HINT = 'Each arrow moves this corner 25 cm. The bin removes it.'
+type Mode = 'pick' | 'draw' | 'edit' | 'split' | 'panels' | 'tree' | 'photo'
+/** Outlines being changed, as open corners. `fresh`: not a roof yet, only a starting shape until the visitor says it's right. */
+interface Work { rings: LngLat[][]; at: number; corner: number | null; fresh: boolean; found?: RoofReading }
 
 export default function SolarEstimator() {
   const el = useRef<HTMLDivElement>(null)
   const map = useRef<any>(null)
   const parishes = useRef<any>(null)
   const [mapState, setMapState] = useState<'loading' | 'ready' | 'failed'>('loading')
-  const [mode, setMode] = useState<'pick' | 'draw' | 'tree'>('pick')
+  const [mode, setMode] = useState<Mode>('pick')
   const modeRef = useRef(mode)
   modeRef.current = mode
   const [draft, setDraft] = useState<[number, number][]>([])
@@ -122,6 +132,16 @@ export default function SolarEstimator() {
   const [usablePct, setUsablePct] = useState('')
   const [moduleW, setModuleW] = useState(String(SOLAR_DEFAULTS.moduleWatts))
   const [moduleM2, setModuleM2] = useState(String(SOLAR_DEFAULTS.moduleAreaM2))
+  const [moduleLong, setModuleLong] = useState<number | undefined>(undefined)
+  const setPanelSize = (watts: number) => {
+    const q = PANEL_SIZES.find((x) => x.watts === watts)!
+    setModuleW(String(watts))
+    setModuleM2((q.longM * q.shortM).toFixed(2))
+    setModuleLong(q.longM)
+    // Another size is another layout: begin again from the best places.
+    setPanelPick(null)
+    setPicked(null)
+  }
   const [lossPct, setLossPct] = useState(String(SOLAR_DEFAULTS.systemLossPct))
 
   // Solar resource.
@@ -169,8 +189,17 @@ export default function SolarEstimator() {
   const [sections, setSections] = useState<MeasuredSection[]>([newSection()])
   const [measureParish, setMeasureParish] = useState('')
   const [measureError, setMeasureError] = useState<string | null>(null)
-  const [appendTo, setAppendTo] = useState<Roof | null>(null)
-  const dragIdx = useRef<number | null>(null)
+  const [work, setWork] = useState<Work | null>(null)
+  const [cutLine, setCutLine] = useState<LngLat[]>([])
+  const [photo, setPhoto] = useState<(RoofPhoto & LoadedPhoto) | null>(null)
+  const [reading, setReading] = useState(false)
+  const photoInput = useRef<HTMLInputElement>(null)
+  const lens = useRef<HTMLDivElement>(null)
+  // Panels picked one by one, for one exact layout; when the layout changes they become a number again.
+  const [picked, setPicked] = useState<{ layout: string; keys: string[] } | null>(null)
+  // What to go back to when the visitor taps undo.
+  const undo = useRef<{ roof: Roof; parts: Part[]; placed: PlacedItem[]; shared: typeof shared }[]>([])
+  const [undos, setUndos] = useState(0)
   // A building shared by several homes: its whole outline, how many homes, and which is the visitor's.
   const [shared, setShared] = useState<{ whole: [number, number][]; homes: number; mine: number } | null>(null)
   // What stands round the roof. Outlines come from the map; heights only from the visitor.
@@ -194,7 +223,7 @@ export default function SolarEstimator() {
     ;(async () => {
       try {
         if (!el.current) return
-        const { ml, map: m, parishes: geo } = await createKingstonMap(el.current, 'light', { center: [-76.79, 18.01], zoom: 12, bounds: undefined })
+        const { ml, map: m, parishes: geo } = await createKingstonMap(el.current, 'light', { center: [-76.79, 18.01], zoom: 12, bounds: undefined, maxZoom: 23 })
         if (cancelled) return m.remove()
         parishes.current = geo
         mlRef.current = ml
@@ -212,45 +241,17 @@ export default function SolarEstimator() {
           m.addLayer({ id: 'panels-line', type: 'line', source: 'panels', filter: only('panel'), paint: { 'line-color': '#d5dade', 'line-width': 1 } })
           m.addLayer({ id: 'panels-items', type: 'fill', source: 'panels', filter: only('item'), paint: { 'fill-color': '#2b2e31', 'fill-outline-color': '#6c7277' } })
           m.addLayer({ id: 'panels-trees', type: 'fill', source: 'panels', filter: only('tree'), paint: { 'fill-color': '#4f8a4f', 'fill-opacity': 0.55, 'fill-outline-color': '#2f5d33' } })
-          m.addSource('draft', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } })
-          m.addLayer({ id: 'draft-line', type: 'line', source: 'draft', paint: { 'line-color': '#2f80ed', 'line-width': 2, 'line-dasharray': [2, 1] } })
-          m.addLayer({ id: 'draft-pts', type: 'circle', source: 'draft', filter: ['==', ['geometry-type'], 'Point'], paint: { 'circle-radius': 5, 'circle-color': '#fff', 'circle-stroke-color': '#2f80ed', 'circle-stroke-width': 2 } })
           if (!cancelled) setMapState('ready')
         })
         m.on('mousemove', 'building', () => modeRef.current === 'pick' && (m.getCanvas().style.cursor = 'pointer'))
         m.on('mouseleave', 'building', () => (m.getCanvas().style.cursor = ''))
-        // Drag a corner of the outline being drawn or edited.
-        const grab = (e: any) => {
-          if (modeRef.current !== 'draw' || !e.features?.length) return
-          e.preventDefault()
-          dragIdx.current = Number(e.features[0].properties.i)
-          m.dragPan.disable()
-        }
-        const move = (e: any) => {
-          const i = dragIdx.current
-          if (i == null) return
-          setDraft((d) => d.map((p, j) => (j === i ? [e.lngLat.lng, e.lngLat.lat] : p)))
-        }
-        const drop = () => {
-          if (dragIdx.current == null) return
-          setTimeout(() => (dragIdx.current = null), 0)
-          m.dragPan.enable()
-        }
-        m.on('mousedown', 'draft-pts', grab)
-        m.on('touchstart', 'draft-pts', grab)
-        m.on('mousemove', move)
-        m.on('touchmove', move)
-        m.on('mouseup', drop)
-        m.on('touchend', drop)
-        m.on('mouseenter', 'draft-pts', () => modeRef.current === 'draw' && (m.getCanvas().style.cursor = 'move'))
-        m.on('mouseleave', 'draft-pts', () => (m.getCanvas().style.cursor = ''))
+        // Corners and side lengths sit in a layer of our own over the map, the same one the satellite views use.
+        const own = createRoofLayer()
+        m.getCanvasContainer().appendChild(own.svg)
+        mapLayer.current = own
+        m.on('move', () => paint.current())
         m.on('click', (e: any) => {
-          if (dragIdx.current != null) return
-          if (modeRef.current === 'draw') {
-            setDraft((d) => [...d, [e.lngLat.lng, e.lngLat.lat]])
-            return
-          }
-          if (modeRef.current === 'tree') return markTree(e.lngLat.lng, e.lngLat.lat)
+          if (onTap.current([e.lngLat.lng, e.lngLat.lat])) return
           if (m.getZoom() < MIN_PICK_ZOOM) {
             setHint('Zoom in until you can see your roof, then tap it.')
             m.easeTo({ center: e.lngLat, zoom: 17, duration: 900 })
@@ -270,42 +271,290 @@ export default function SolarEstimator() {
     }
   }, [])
 
-  // Show the chosen roof and the outline being drawn.
+  // The roof as it stands, or the outlines waiting to become one.
+  const rings = useMemo<LngLat[][]>(() => (work?.fresh ? work.rings : roof?.geometry ? outerRings(roof.geometry).map(openRing) : NO_RINGS), [work?.fresh, work?.rings, roof]) // eslint-disable-line react-hooks/exhaustive-deps
+  // Changing a corner keeps the view where it is; a newly chosen roof brings the camera in.
+  const keepView = useRef(false)
   useEffect(() => {
     const m = map.current
     if (mapState !== 'ready' || !m) return
-    m.getSource('roof')?.setData({ type: 'FeatureCollection', features: roof?.geometry ? [{ type: 'Feature', properties: {}, geometry: roof.geometry }] : [] })
-    if (!roof?.geometry) return
+    m.getSource('roof')?.setData({ type: 'FeatureCollection', features: rings.map((q) => ({ type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [closeRing(q)] } })) })
+    m.setPaintProperty('roof-fill', 'fill-opacity', photo ? 0 : 0.95)
+  }, [rings, photo, mapState])
+  useEffect(() => {
+    const m = map.current
+    if (mapState !== 'ready' || !m || !roof?.geometry) return
+    if (keepView.current) return void (keepView.current = false)
     // Come in close enough to see the panels.
     const pts = outerRings(roof.geometry).flat()
     const box = [Math.min(...pts.map((p) => p[0])), Math.min(...pts.map((p) => p[1])), Math.max(...pts.map((p) => p[0])), Math.max(...pts.map((p) => p[1]))] as const
     if (viewRef.current === 'map') m.fitBounds([[box[0], box[1]], [box[2], box[3]]], { padding: { top: 130, bottom: 150, left: 40, right: 40 }, maxZoom: 21, duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 900 })
     else if (sat.current && sat.current.zoom() < 20) sat.current.moveTo((box[1] + box[3]) / 2, (box[0] + box[2]) / 2, 20)
   }, [roof, mapState])
-  useEffect(() => {
-    const m = map.current
-    if (mapState !== 'ready' || !m) return
-    const feats: any[] = draft.map((p, i) => ({ type: 'Feature', properties: { i }, geometry: { type: 'Point', coordinates: p } }))
-    if (draft.length > 1) feats.push({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: draft.length > 2 ? [...draft, draft[0]] : draft } })
-    m.getSource('draft')?.setData({ type: 'FeatureCollection', features: feats })
-  }, [draft, mapState])
 
-  function markTree(lng: number, lat: number) {
+  // ── Changing the outline ───────────────────────────────────────────────
+  const mapLayer = useRef<RoofLayer | null>(null)
+  const paint = useRef<() => void>(() => {})
+  const onTap = useRef<(p: LngLat) => boolean>(() => false)
+  // The corner under a finger, before it's let go.
+  const live = useRef<{ ring?: LngLat[]; corner?: number; photo?: RoofPhoto; scale: number } | null>(null)
+
+  const enterFull = () => { if (window.innerWidth <= 600) setFull(true) }
+  function saveUndo() {
+    if (!roof) return
+    undo.current = [...undo.current.slice(-19), { roof, parts, placed, shared }]
+    setUndos(undo.current.length)
+  }
+  function goBack() {
+    const was = undo.current.pop()
+    setUndos(undo.current.length)
+    if (!was?.roof.geometry) return
+    known.current = outerRings(was.roof.geometry).map(centroid)
+    keepView.current = true
+    setParts(was.parts)
+    setPlaced(was.placed)
+    setShared(was.shared)
+    setRoof(was.roof)
+    const back = outerRings(was.roof.geometry).map(openRing)
+    setWork((w) => (w ? { rings: back, at: Math.min(w.at, back.length - 1), corner: null, fresh: false } : w))
+  }
+  function clearRoof() {
+    undo.current = []
+    setUndos(0)
+    setRoof(null)
+    setWork(null)
+    setDraft([])
+    setCutLine([])
+    setPicked(null)
+    setPanelPick(null)
+    setShared(null)
+    setPin(null)
+    setMode('pick')
+    setYieldState({ status: 'idle' })
+    setHint('Tap your roof.')
+  }
+  /**
+   * Make these outlines the roof. `from` says which part each one was (-1 for
+   * a new one), so its type, slope and level stay with it, and tanks stay
+   * where they stand on the ground.
+   */
+  function commit(next: LngLat[][], from: number[], o: { at?: number; moved?: number; source?: Roof['source']; found?: RoofReading } = {}) {
+    saveUndo()
+    const old = roof?.geometry ? outerRings(roof.geometry).map(openRing) : []
+    const base = o.found?.parts
+    let kept: Part[] = next.map((q, i) => {
+      const had = from[i] >= 0 ? parts[from[i]] : undefined
+      const f = base?.[i]
+      return had ?? { ...newPart(parts[0].type, parts[0].pitch), facing: likelyFacing(toLocalMetres(q).pts), ...(f ? { shape: f.shape, level: f.level, ...(f.type ? { type: f.type } : {}) } : {}) }
+    })
+    if (kept[0].level) kept = kept.map((q) => ({ ...q, level: q.level - kept[0].level }))
+    const origins = next.map((q) => toLocalMetres(q).origin)
+    const put = (p: PlacedItem, ll: LngLat, was: number): PlacedItem[] => {
+      const on = partUnder(next, ll)
+      const section = on >= 0 ? on : from.indexOf(was)
+      if (section < 0) return []
+      const [x, y] = metresFrom(origins[section], ll)
+      return [{ ...p, section, x, y }]
+    }
+    setPlaced([
+      ...placed.flatMap((p) => (p.section === o.moved || !old[p.section] ? [p] : put(p, fromLocalMetres([p.x, p.y], toLocalMetres(old[p.section]).origin), p.section))),
+      ...(photo && o.found ? o.found.items.flatMap((i) => put({ kind: i.kind, section: 0, x: 0, y: 0, ...(i.kind === 'other' ? { areaM2: 1 } : {}) }, onPhoto(photo, ...i.at), -1)) : []),
+    ])
+    known.current = next.map((q) => centroid(q))
+    keepView.current = true
+    const closed = next.map(closeRing)
+    const g: NonNullable<Roof['geometry']> = closed.length > 1 ? { type: 'MultiPolygon', coordinates: closed.map((q) => [q]) } : { type: 'Polygon', coordinates: [closed[0]] }
+    const c = centroid(next.flat())
+    setParts(kept)
+    setPartAt(o.at ?? 0)
+    setRoof({ geometry: g, areaM2: footprintAreaM2(g), center: c, parish: parishes.current ? parishAt(parishes.current, c.lng, c.lat) : null, source: o.source ?? 'drawn', imagery: viewRef.current === 'satellite' || !!roof?.imagery || !!photo })
+    // Moving a corner of one home in a row doesn't undo the row; a roof drawn somewhere else does.
+    setShared((q) => (q && next.length === 1 && Math.hypot((centroid(q.whole).lng - c.lng) * 105_800, (centroid(q.whole).lat - c.lat) * 111_200) < 60 ? q : null))
+  }
+  const same = (n: number) => Array.from({ length: n }, (_, i) => i)
+  /** Put changed corners in place: straight away for a roof, or into the waiting outline. */
+  function reshape(ring: LngLat[], corner: number | null, moved = false) {
+    if (!work) return
+    const next = work.rings.map((q, i) => (i === work.at ? ring : q))
+    setWork({ ...work, rings: next, corner })
+    if (!work.fresh) commit(next, same(next.length), { at: work.at, ...(moved ? { moved: work.at, source: roof?.source } : {}) })
+  }
+  function startEdit(at = partAt, g = roof?.geometry ?? null, note = 'Hold a corner to zoom in and move it. Drag the arrows button to move the whole outline.') {
+    if (!g) return
+    const all = outerRings(g).map(openRing)
+    setWork({ rings: all, at: Math.min(at, all.length - 1), corner: null, fresh: false })
+    setMode('edit')
+    setHint(note)
+    enterFull()
+  }
+  function startDraw() {
+    setDraft([])
+    setMode('draw')
+    setHint(roof ? 'Tap each corner of the next roof. It stays separate from the others.' : 'Tap each corner of one roof. Add the others after.')
+    enterFull()
+  }
+  function done() {
+    if (work?.fresh) {
+      commit(work.rings, work.rings.map(() => -1), { found: work.found })
+      undo.current = []
+      setUndos(0)
+      setPicked(null)
+      setPanelPick(null)
+      setHint(work.rings.length > 1 || work.found ? 'Now check the roof type of each part below the map.' : null)
+    } else setHint(null)
+    setWork(null)
+    setCutLine([])
+    setMode('pick')
+  }
+  function removePart() {
+    if (!work) return
+    if (work.rings.length < 2) return clearRoof()
+    const keep = same(work.rings.length).filter((i) => i !== work.at)
+    const next = keep.map((i) => work.rings[i])
+    setWork({ ...work, rings: next, at: 0, corner: null, found: work.found && { ...work.found, parts: keep.map((i) => work.found!.parts[i]) } })
+    if (!work.fresh) commit(next, keep)
+  }
+  function straighten() {
+    if (!work) return
+    const q = squareUp(work.rings[work.at])
+    if (!q) return setHint('This outline isn’t close to square corners, so we left it alone.')
+    reshape(q, null)
+  }
+  function nudgeCorner(east: number, north: number) {
+    if (!work || work.corner == null) return
+    const q = work.rings[work.at].map((p, i) => (i === work.corner ? step(p, east, north) : p))
+    if (!crossesItself(q)) reshape(q, work.corner)
+  }
+  function dropCorner() {
+    if (!work || work.corner == null) return
+    const q = work.rings[work.at].filter((_, i) => i !== work.corner)
+    if (q.length < 3 || crossesItself(q)) return setHint('An outline needs at least three corners.')
+    reshape(q, null)
+  }
+  function splitWith(a: LngLat, b: LngLat) {
+    setCutLine([])
+    if (!work) return
+    const two = splitRing(work.rings[work.at], a, b)
+    if (!two) return setHint('That line doesn’t cut the roof in two. Tap on each side of it.')
+    const from = same(work.rings.length)
+    const next = work.rings.flatMap((q, i) => (i === work.at ? two : [q]))
+    const was = from.flatMap((i) => (i === work.at ? [i, i] : [i]))
+    const f = work.found
+    setWork({ ...work, rings: next, corner: null, found: f && { ...f, parts: was.map((i) => f.parts[i]) } })
+    if (!work.fresh) commit(next, was, { at: work.at })
+    setMode('edit')
+    setHint('Two roofs now. Tap either one to change it, and set each one’s type below the map.')
+  }
+
+  // Taps on either map. True when the tap was used here.
+  onTap.current = (p) => {
+    if (mode === 'photo') return true
+    if (mode === 'draw') {
+      setDraft((d) => [...d, p])
+      if (draft.length === 2) setHint('Keep going, then tap Finish. Hold a corner to zoom in and move it.')
+      return true
+    }
+    if (mode === 'tree') return markTree(...p), true
+    if (mode === 'split') {
+      if (cutLine.length) splitWith(cutLine[0], p)
+      else (setCutLine([p]), setHint('Now tap where the line ends, past the other edge.'))
+      return true
+    }
+    if (mode === 'panels') return togglePanel(p), true
+    if (mode === 'edit' && work) {
+      const at = partUnder(work.rings, p)
+      if (at >= 0) (setWork({ ...work, at, corner: null }), setPartAt(at))
+      else setWork({ ...work, corner: null })
+      return true
+    }
+    if (!roof?.geometry) return false
+    if (utilisation?.ok && chosen.length && cellAt(utilisation.value.plan, p)) return startPanels(), true
+    const at = partUnder(rings, p)
+    if (at >= 0) return setPartAt(at), startEdit(at), true
+    // Nobody's own work is thrown away by a stray tap.
+    if (undo.current.length || roof.source === 'drawn') return setHint('To do a different roof, tap the bin first.'), true
+    return false
+  }
+
+  // Holding a corner, a side or the middle.
+  const grab = useRef<{ handles: (toPoint: (p: LngLat) => { x: number; y: number }) => Handle[]; drag: (h: Handle, to: LngLat, scale: number) => void; drop: (h: Handle, to: LngLat, moved: boolean) => void }>(null!)
+  const target: RoofDrawing['edit'] = mode === 'draw' && draft.length ? { ring: draft, closed: false, corner: null, at: -1 } : work && (mode === 'edit' || mode === 'split') ? { ring: work.rings[work.at], closed: true, corner: work.corner, at: work.at } : null
+  const shifted = (ring: LngLat[], h: Handle, to: LngLat): { ring: LngLat[]; corner: number | undefined } => {
+    if (h.kind === 'move') return { ring: ring.map((q) => [q[0] + to[0] - h.at[0], q[1] + to[1] - h.at[1]]), corner: undefined }
+    if (h.kind === 'side') return { ring: [...ring.slice(0, h.i + 1), to, ...ring.slice(h.i + 1)], corner: h.i + 1 }
+    return { ring: ring.map((q, i) => (i === h.i ? to : q)), corner: h.i }
+  }
+  const turned = (q: RoofPhoto, h: Handle, to: LngLat): RoofPhoto => {
+    if (h.kind === 'move') return { ...q, at: to }
+    const o = { lng: q.at[0], lat: q.at[1] }
+    const [a, b] = [metresFrom(o, h.at), metresFrom(o, to)]
+    const grow = Math.hypot(...b) / Math.hypot(...a)
+    return { ...q, widthM: Math.min(400, Math.max(5, q.widthM * grow)), turnDeg: q.turnDeg - ((Math.atan2(b[1], b[0]) - Math.atan2(a[1], a[0])) * 180) / Math.PI }
+  }
+  grab.current = {
+    handles: (toPoint) => (mode === 'split' ? [] : handlesOf({ edit: target, photo, photoEdit: mode === 'photo' }, target ? pxPerMetre(target.ring[0], toPoint) : 1)),
+    drag(h, to, scale) {
+      if (mode === 'photo' && photo) live.current = { photo: turned(photo, h, to), scale }
+      else if (target) live.current = { ...shifted(target.ring, h, to), scale }
+      paint.current()
+    },
+    drop(h, to, moved) {
+      live.current = null
+      if (mode === 'photo') return moved && photo ? setPhoto({ ...photo, ...turned(photo, h, to) }) : paint.current()
+      if (!target) return paint.current()
+      if (!moved) {
+        if (h.kind === 'corner' && mode === 'draw') {
+          if (h.i === 0 && draft.length > 2) return finishDraw()
+        } else if (h.kind === 'corner' && work) return setWork({ ...work, corner: work.corner === h.i ? null : h.i }), setHint(work.corner === h.i ? null : CORNER_HINT)
+        return paint.current()
+      }
+      const { ring, corner } = shifted(target.ring, h, to)
+      if (mode === 'draw') return setDraft(ring)
+      if (h.kind !== 'move' && crossesItself(ring)) return paint.current(), setHint('That corner would cross another side, so we put it back.')
+      reshape(ring, corner ?? null, h.kind === 'move')
+    },
+  }
+  useEffect(() => {
+    if (!lens.current) return
+    return grabHandles({
+      lens: lens.current,
+      view: () => {
+        const m = map.current
+        if (viewRef.current === 'satellite') return gStateRef.current === 'ready' ? sat.current : null
+        return m && { toPoint: (p) => m.project(p), toLngLat: (q) => { const c = m.unproject([q.x, q.y]); return [c.lng, c.lat] } }
+      },
+      handles: (toPoint) => grab.current.handles(toPoint),
+      onDrag: (...a) => grab.current.drag(...a),
+      onDrop: (...a) => grab.current.drop(...a),
+    })
+  }, [])
+
+    function markTree(lng: number, lat: number) {
     setTrees((t) => [...t, { lng, lat, aboveM: TREE_M }])
     setMode('pick')
     setHint(null)
   }
   function pickFeature(f: any, at?: { lng: number; lat: number }) {
     if (!f) {
-      // Drop a pin there: it gives the sun data a location for a drawn or measured roof.
-      if (at) setPin(at)
-      setHint('No building outline here — we dropped a pin. Use “Draw my roof” to tap its corners, or “Enter measurements”.')
+      // Give them a box to fit to their roof. It isn't a roof, and nothing is worked out, until they say so.
+      if (!at) return setHint('No outline here yet. Use “Draw” and tap the corners of your roof.')
+      setPin(at)
+      setWork({ rings: [boxAround([at.lng, at.lat])], at: 0, corner: null, fresh: true })
+      setMode('edit')
+      setHint('Our map has no outline here. Fit this box to your roof, then tap Done.')
+      enterFull()
       return
     }
     const g = f.geometry as NonNullable<Roof['geometry']>
     const c = centroid(outerRing(g))
+    undo.current = []
+    setUndos(0)
+    setPicked(null)
+    setPanelPick(null)
     setHint(null)
     setShared(null)
+    // Map outlines and satellite pictures rarely line up exactly, so on the picture it opens ready to slide into place.
+    if (viewRef.current === 'satellite') startEdit(0, g, 'Off your roof? Drag the arrows button to slide it into place.')
     setRoof({ geometry: g, areaM2: footprintAreaM2(g), center: c, parish: parishes.current ? parishAt(parishes.current, c.lng, c.lat) : null, source: 'map_footprint', imagery: viewRef.current === 'satellite' })
   }
 
@@ -318,7 +567,7 @@ export default function SolarEstimator() {
       pinMarker.current = null
       return
     }
-    if (!pinMarker.current) pinMarker.current = new mlRef.current.Marker({ color: '#2f80ed' }).setLngLat([pin.lng, pin.lat]).addTo(m)
+    if (!pinMarker.current) pinMarker.current = new mlRef.current.Marker({ color: '#1767c9' }).setLngLat([pin.lng, pin.lat]).addTo(m)
     else pinMarker.current.setLngLat([pin.lng, pin.lat])
   }, [pin, mapState])
 
@@ -348,26 +597,6 @@ export default function SolarEstimator() {
   }
 
   // ── Edit, add a section, or measure ────────────────────────────────────
-  function editOutline() {
-    if (!roof?.geometry) return
-    const rings = outerRings(roof.geometry)
-    const last = rings[rings.length - 1]
-    const open = last.slice(0, last.length > 1 && last[0][0] === last[last.length - 1][0] && last[0][1] === last[last.length - 1][1] ? -1 : undefined)
-    // Earlier sections stay; the last one comes back as draggable corners.
-    setAppendTo(rings.length > 1 ? { ...roof, geometry: rings.length === 2 ? { type: 'Polygon', coordinates: [rings[0]] } : { type: 'MultiPolygon', coordinates: rings.slice(0, -1).map((r) => [r]) } } : null)
-    setDraft(open)
-    setRoof(null)
-    setMode('draw')
-    setHint('Drag any corner to move it, tap to add corners, then “Finish”.')
-  }
-  function addSection() {
-    if (!roof?.geometry) return
-    setAppendTo(roof)
-    setRoof(null)
-    setDraft([])
-    setMode('draw')
-    setHint('Tap each corner of the next roof section, then “Finish”.')
-  }
   function useMeasurements() {
     const rows = sections.map((x) => ({ l: Number(x.lengthM), w: Number(x.widthM) }))
     if (rows.some((r) => !(r.l > 0 && r.w > 0))) return setMeasureError('Enter a length and width for every section.')
@@ -424,13 +653,12 @@ export default function SolarEstimator() {
       const t = setTimeout(resolve, 4000)
       m.once('idle', () => (clearTimeout(t), resolve()))
     })
-    pickFeature(m.queryRenderedFeatures(m.project([lng, lat]), { layers: ['building'] })[0])
+    pickFeature(m.queryRenderedFeatures(m.project([lng, lat]), { layers: ['building'] })[0], { lng, lat })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const onSatTap = useCallback(
     (lng: number, lat: number, zoom: number) => {
-      if (modeRef.current === 'draw') return setDraft((d) => [...d, [lng, lat]])
-      if (modeRef.current === 'tree') return markTree(lng, lat)
+      if (onTap.current([lng, lat])) return
       if (zoom < 17) {
         setHint('Zoom in until you can see your roof, then tap it.')
         sat.current?.moveTo(lat, lng, 19)
@@ -498,29 +726,56 @@ export default function SolarEstimator() {
     }
   }
 
-  const shownPanels = useRef(NO_ART)
-  // Our roof and the outline being drawn, on top of the imagery.
-  useEffect(() => {
-    if (gState !== 'ready') return
-    sat.current?.drawShapes(outerRings(roof?.geometry ?? null), draft, shownPanels.current)
-  }, [roof, draft, gState])
-
-  const finishDraw = useCallback(() => {
-    if (draft.length < 3) return setHint('Tap at least three corners of your roof.')
-    const ring = [...draft, draft[0]]
-    const prior = appendTo?.geometry ? outerRings(appendTo.geometry) : []
-    const g: NonNullable<Roof['geometry']> = prior.length ? { type: 'MultiPolygon', coordinates: [...prior, ring].map((r) => [r]) } : { type: 'Polygon', coordinates: [ring] }
+  function finishDraw() {
+    if (draft.length < 3) return setHint('Tap at least three corners of the roof.')
+    if (crossesItself(draft)) return setHint('Two sides cross each other. Move a corner so they don’t.')
     // Drawn while zoomed out: that isn't a roof.
-    if (footprintAreaM2({ type: 'Polygon', coordinates: [ring] }) > 20_000) return (setDraft([]), setHint('That’s bigger than a building. Zoom in to your roof and draw it again.'))
-    const c = centroid(prior.length ? [...prior.flat(), ...ring] : ring)
-    setRoof({ geometry: g, areaM2: footprintAreaM2(g), center: c, parish: parishes.current ? parishAt(parishes.current, c.lng, c.lat) : null, source: 'drawn', imagery: viewRef.current === 'satellite' || !!appendTo?.imagery })
-    // Moving a corner of one home in a row doesn't undo the row; a roof drawn somewhere else does.
-    setShared((s) => (s && Math.hypot((centroid(s.whole).lng - c.lng) * 105_800, (centroid(s.whole).lat - c.lat) * 111_200) < 60 ? s : null))
-    setAppendTo(null)
+    if (footprintAreaM2({ type: 'Polygon', coordinates: [closeRing(draft)] }) > 20_000) return (setDraft([]), setHint('That’s bigger than a building. Zoom in to your roof and draw it again.'))
+    const next = [...(roof?.geometry ? rings : []), draft]
     setDraft([])
-    setMode('pick')
-    setHint(null)
-  }, [draft, appendTo])
+    commit(next, next.map((_, i) => (i < next.length - 1 ? i : -1)), { at: next.length - 1 })
+    setWork({ rings: next, at: next.length - 1, corner: null, fresh: false })
+    setMode('edit')
+    setHint('Another roof on your home? Tap “Add roof”. If that’s all of it, tap Done.')
+  }
+
+  // ── Their own photo from above ─────────────────────────────────────────
+  async function addPhoto(file: File | undefined) {
+    if (!file) return
+    try {
+      const q = await loadRoofPhoto(file)
+      const m = map.current
+      const c = viewRef.current === 'satellite' && sat.current ? sat.current.center() : m.getCenter()
+      const here = q.facts.lat != null && q.facts.lng != null && q.facts.lat > JAMAICA_BOUNDS.south && q.facts.lat < JAMAICA_BOUNDS.north && q.facts.lng > JAMAICA_BOUNDS.west && q.facts.lng < JAMAICA_BOUNDS.east
+      const at: LngLat = here ? [q.facts.lng!, q.facts.lat!] : roof?.geometry ? middle(rings.flat()) : [c.lng, c.lat]
+      if (photo) URL.revokeObjectURL(photo.url)
+      setPhoto({ ...q, at, widthM: q.widthM ?? 40, turnDeg: q.facts.turnDeg ?? 0 })
+      setWork(null)
+      setMode('photo')
+      setHint(here && q.widthM ? 'Placed from your photo’s own details. Nudge it if it’s off.' : 'Drag it over your home. Pull a corner to size and turn it until it matches.')
+      if (viewRef.current === 'satellite') sat.current?.moveTo(at[1], at[0], 20)
+      else m.jumpTo({ center: at, zoom: 19.3 })
+      enterFull()
+    } catch {
+      setHint('That photo couldn’t be opened. Try a JPEG or PNG.')
+    }
+  }
+  async function findRoofs() {
+    if (!photo) return
+    setReading(true)
+    setHint('Looking for each separate roof. This takes up to a minute.')
+    try {
+      const found = await readRoofs(photo)
+      const all = found.parts.map((q) => q.corners.map(([u, v]) => onPhoto(photo, u, v)))
+      setWork({ rings: all, at: 0, corner: null, fresh: true, found })
+      setMode('edit')
+      setHint(`${all.length === 1 ? 'Found one roof' : `Found ${all.length} separate roofs`}. Tap each one, fix its corners, then Done.${found.note ? ` ${found.note}` : ''}`)
+    } catch (e) {
+      setHint((e as Error).message)
+    } finally {
+      setReading(false)
+    }
+  }
 
   function pickSearch(hit: SearchHit) {
     map.current?.flyTo({ center: [hit.lng, hit.lat], zoom: Math.max(17, zoomForKind(hit.kind)), duration: viewRef.current === 'map' ? 1600 : 0, essential: true })
@@ -613,7 +868,7 @@ export default function SolarEstimator() {
                 ? measuredRows.map((r) => ({ lengthM: r.l, widthM: r.w, aspectDeg: r.facing, pitchDeg: r.pitch, shape: 'one' as const }))
                 : outerRings(roof.geometry).map((ring, i) => {
                     const q = parts[i] ?? parts[0]
-                    return { ring, roofType: q.type, shape: q.shape === 'unsure' ? ('two' as const) : q.shape, aspectDeg: isSloped(q.type) && outlines[i] ? nearestAspect(outlines[i], q.facing) : undefined, pitchDeg: Math.min(60, Math.max(0, Number(q.pitch) || SOLAR_DEFAULTS.pitchedTiltDeg)), allSlopes: q.all, levelM: q.level }
+                    return { ring, roofType: q.type, shape: q.shape === 'unsure' ? ('two' as const) : q.shape, aspectDeg: isSloped(q.type) && outlines[i] ? nearestAspect(outlines[i], q.facing) : undefined, pitchDeg: Math.min(60, Math.max(0, Number(q.pitch) || SOLAR_DEFAULTS.pitchedTiltDeg)), allSlopes: q.all, levelM: q.level, noPanels: q.none }
                   }),
             roofType,
             latDeg: roof.center.lat,
@@ -623,9 +878,10 @@ export default function SolarEstimator() {
             setbackM: setbackM.trim() ? Number(setbackM) : undefined,
             moduleWatts: Number(moduleW),
             moduleAreaM2: Number(moduleM2),
+            moduleLongM: moduleLong,
           })
         : null,
-    [roof, usablePct, measuredRows, outlines, parts, roofType, around, placed, setbackM, moduleW, moduleM2],
+    [roof, usablePct, measuredRows, outlines, parts, roofType, around, placed, setbackM, moduleW, moduleM2, moduleLong],
   )
   // The sun figures use the direction the panels really look, to the nearest 5°.
   const faces = useMemo(() => {
@@ -686,14 +942,39 @@ export default function SolarEstimator() {
     [sizing, yieldState, keptAll, usage, usageKwh, moduleW],
   )
   const suggested = recommendation?.ok ? recommendation.value.modules : null
+  // The exact places on offer; the same string means a panel picked earlier is still the same panel.
+  const layout = useMemo(() => (utilisation?.ok ? utilisation.value.plan.map((q) => q.cells.map((c) => c.corners[0].map((n) => n.toFixed(2)).join()).join(' ')).join('|') : ''), [utilisation])
+  const own = useMemo(() => (utilisation?.ok && picked?.layout === layout ? panelsByKey(utilisation.value.plan, picked.keys) : null), [utilisation, picked, layout])
+  // Without a bill to size to: about 5 kW, less on a small roof, and only the places that get good sun.
+  const start = sizing?.ok ? Math.min(startModules(sizing.value.modules, Number(moduleW) || SOLAR_DEFAULTS.moduleWatts), (utilisation?.ok && sunnyPlaces(utilisation.value.plan)) || Infinity) : 0
   const system = useMemo(() => {
     if (!sizing?.ok) return null
-    const modules = Math.min(panelPick ?? suggested ?? sizing.value.modules, sizing.value.modules)
-    return { modules, kwp: modules === sizing.value.modules ? sizing.value.kwp : (modules * (Number(moduleW) || SOLAR_DEFAULTS.moduleWatts)) / 1000 }
-  }, [sizing, panelPick, suggested, moduleW])
-  useEffect(() => setPanelPick(null), [roof, roofType])
+    const modules = own ? own.length : Math.min(picked?.keys.length || (panelPick ?? suggested ?? start), sizing.value.modules)
+    return { modules, kwp: (modules * (Number(moduleW) || SOLAR_DEFAULTS.moduleWatts)) / 1000 }
+  }, [sizing, own, picked, panelPick, suggested, start, moduleW])
   // Lay the chosen number of panels out on the roof, the map and the satellite picture.
-  const chosen = useMemo(() => (utilisation?.ok ? choosePanels(utilisation.value.plan, system?.modules ?? 0) : []), [utilisation, system?.modules])
+  const chosen = useMemo(() => own ?? (utilisation?.ok ? choosePanels(utilisation.value.plan, system?.modules ?? 0) : []), [own, utilisation, system?.modules])
+  const setPanels = (n: number | null) => (setPicked(null), setPanelPick(n))
+  function togglePanel(at: LngLat | { section: number; cell: (typeof chosen)[number]['cell'] }) {
+    if (!utilisation?.ok) return
+    const c = Array.isArray(at) ? cellAt(utilisation.value.plan, at) : at
+    if (!c) return setHint('Tap a panel to take it off, or a dashed space to add one.')
+    const key = cellKey(c.section, c.cell)
+    const keys = chosen.map((q) => cellKey(q.section, q.cell))
+    setPicked({ layout, keys: keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key] })
+    setHint(null)
+  }
+  function startPanels() {
+    setWork(null)
+    setMode('panels')
+    setHint('Tap a panel to take it off. Tap a dashed space to add one.')
+    enterFull()
+  }
+  const spots = useMemo<LngLat[][]>(() => {
+    if (mode !== 'panels' || !utilisation?.ok) return NO_RINGS
+    const on = new Set(chosen.map((c) => cellKey(c.section, c.cell)))
+    return utilisation.value.plan.flatMap((q, i) => (q.origin ? q.cells.filter((c) => !on.has(cellKey(i, c))).map((c) => ringOnMap(c.corners, q.origin!)) : []))
+  }, [mode, utilisation, chosen])
   const kept = useMemo(() => (utilisation?.ok ? sunKept(utilisation.value.plan, chosen, roof!.center.lat, hills) : EVERY_MONTH), [utilisation, chosen, hills]) // eslint-disable-line react-hooks/exhaustive-deps
   // Output of the panels actually used: each face's sun by its share of them, less the shade.
   const openSun = useMemo(() => {
@@ -713,15 +994,39 @@ export default function SolarEstimator() {
     [answers, roofType, roofCondition, mainFace.tilt, mainFace.aspect, nothingOnRoof, equipment, everyNearKnown, trees.length, shadeLost, attached],
   )
   const confidence = roof ? roofConfidence({ outline: roof.source, imagery: roof.imagery, checks }) : null
+  const art = useMemo(() => (utilisation?.ok && !work?.fresh ? panelArt(utilisation.value.plan, chosen, trees.map((t) => crown(t, 2.5))) : NO_ART), [utilisation, chosen, trees, work?.fresh])
   useEffect(() => {
-    const art = utilisation?.ok ? panelArt(utilisation.value.plan, chosen, trees.map((t) => crown(t, 2.5))) : NO_ART
-    shownPanels.current = art
     const m = map.current
-    const poly = (k: string, rings: [number, number][][]) => rings.map((r) => ({ type: 'Feature', properties: { k }, geometry: { type: 'Polygon', coordinates: [r] } }))
-    const line = (k: string, rows: [number, number][][]) => rows.map((r) => ({ type: 'Feature', properties: { k }, geometry: { type: 'LineString', coordinates: r } }))
+    const poly = (k: string, list: LngLat[][]) => list.map((q) => ({ type: 'Feature', properties: { k }, geometry: { type: 'Polygon', coordinates: [q] } }))
+    const line = (k: string, list: LngLat[][]) => list.map((q) => ({ type: 'Feature', properties: { k }, geometry: { type: 'LineString', coordinates: q } }))
     if (mapState === 'ready' && m) m.getSource('panels')?.setData({ type: 'FeatureCollection', features: [...line('ridge', art.ridges), ...poly('shadow', art.shadows), ...poly('panel', art.panels), ...line('cell', art.cells), ...poly('tree', art.trees), ...poly('item', art.items)] })
-    if (gStateRef.current === 'ready') sat.current?.drawShapes(outerRings(roof?.geometry ?? null), draft, art)
-  }, [utilisation, chosen, trees, mapState, gState]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [art, mapState])
+  // Everything we draw over the maps, in one go; also called on its own while a corner is moving.
+  paint.current = () => {
+    const l = live.current
+    const d: RoofDrawing = {
+      roofs: rings,
+      art,
+      spots,
+      edit: target && l?.ring ? { ...target, ring: l.ring, corner: l.corner ?? null } : target,
+      cut: cutLine,
+      photo: l?.photo ?? photo,
+      photoEdit: mode === 'photo',
+      tapping: mode !== 'pick',
+      scale: l?.scale ?? 1,
+    }
+    const m = map.current
+    if (viewRef.current === 'map') m && mapLayer.current?.paint(d, (p) => m.project(p), false)
+    else if (gStateRef.current === 'ready') sat.current?.draw(d)
+  }
+  useEffect(() => paint.current())
+  useEffect(() => {
+    const z = map.current?.doubleClickZoom
+    if (mode === 'pick') z?.enable()
+    else z?.disable()
+    // The credits fold into their (i) once someone starts working on the map.
+    if (mode !== 'pick') el.current?.querySelector('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show')
+  }, [mode, mapState])
   const production = useMemo(() => (system && sun ? estimateProduction(system.kwp, sun) : null), [system?.kwp, sun]) // eslint-disable-line react-hooks/exhaustive-deps
   const tariff = tariffRecord ? tariffFromPublic(tariffRecord) : null
   const savings = useMemo(
@@ -780,9 +1085,9 @@ export default function SolarEstimator() {
     return buildWorkings({
       method: [
         utilisation?.ok
-          ? 'Panels = whole panels set out on the side of the roof that gets the sun, clear of the edges and of anything you placed up there.'
+          ? 'Panels = whole panels set out on the side of the roof that gets the sun, clear of the edges and of anything you placed up there, with paths between blocks.'
           : 'Panels = roof area × usable share ÷ panel area, rounded down.',
-        panelPick != null ? 'You chose the number of panels.' : recommendation?.ok ? 'With your use entered, the system is sized so a year’s output roughly matches a year’s use — never more than fits on the roof.' : 'Without your use, this is what the roof can hold.',
+        own || panelPick != null ? 'You chose the panels.' : recommendation?.ok ? 'With your use entered, the system is sized so a year’s output roughly matches a year’s use — never more than fits on the roof.' : 'Without your use, this is a starting size of about 5 kW, not a recommendation.',
         'System size (kWp) = panels × panel watts ÷ 1000.',
         `Output = system size × what 1 kWp makes a year at this spot and angle, after ${loss}% losses${faces.length > 1 ? ', weighted by the panels on each face' : ''}. ${yieldState.data?.annualSd != null ? 'The range is the year-to-year weather spread.' : 'The range is ±10%, because this source gives no year-to-year spread.'}`,
         savings?.ok ? 'Savings = the JPS bill without solar minus the bill with it, at the tariff’s top (marginal) rate. The low figure counts only what you use while the sun is up; the high one counts every solar kWh. Export credits are not counted.' : '',
@@ -832,6 +1137,11 @@ export default function SolarEstimator() {
     ...(ground?.downhill ? [`Land drops to the ${ground.downhill}`] : []),
   ].map((t) => t.slice(0, 80)).slice(0, 20)
   const [savedNote, setSavedNote] = useState<string | null>(null)
+  /** Bring the map into view first, for buttons further down the page. */
+  const toMap = (then: () => void) => {
+    lens.current?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    then()
+  }
 
   const defaultUsable = Math.round((roofType === 'flat' ? SOLAR_DEFAULTS.usableFractionFlat : SOLAR_DEFAULTS.usableFractionPitched) * 100)
   const maxMonth = production?.ok ? Math.max(...production.value.monthlyKwh, usage.trim() ? usageKwh : 0) : 0
@@ -839,8 +1149,11 @@ export default function SolarEstimator() {
   return (
     <div style={{ display: 'grid', gap: 20 }}>
       <style>{CSS}</style>
-      <section className={`ke-solar-map${full ? ' is-full' : ''}`} aria-label="Choose your roof">
+      <section className={`ke-solar-map${full ? ' is-full' : ''}`} data-view={view} data-mode={mode} aria-label="Choose your roof">
+        <div ref={lens} className="ke-solar-lens">
         <div ref={el} style={{ position: 'absolute', inset: 0, visibility: view === 'map' ? 'visible' : 'hidden' }} role="region" aria-label="Map — tap your roof" aria-hidden={view !== 'map'} />
+        <div ref={gEl} style={{ position: 'absolute', inset: 0, visibility: view === 'satellite' ? 'visible' : 'hidden' }} role="region" aria-label="Satellite imagery — tap your roof" aria-hidden={view !== 'satellite'} />
+        </div>
         {view === 'satellite' && gState !== 'ready' && (
           <div className="ke-solar-gmsg" role="status">
             {gState === 'loading' ? (
@@ -859,7 +1172,6 @@ export default function SolarEstimator() {
             )}
           </div>
         )}
-        <div ref={gEl} style={{ position: 'absolute', inset: 0, visibility: view === 'satellite' ? 'visible' : 'hidden' }} role="region" aria-label="Satellite imagery — tap your roof" aria-hidden={view !== 'satellite'} />
         {view === 'satellite' && providers.length > 1 && (
           <div className="ke-solar-src" role="group" aria-label="Imagery source">
             <Glide bg="#1f1f23" radius={8} />
@@ -890,7 +1202,7 @@ export default function SolarEstimator() {
               <MapSearch chargers={[]} onPick={pickSearch} />
             </div>
             <div className="ke-solar-dock">
-            {!hint && roof && system && system.modules > 0 && (
+            {!hint && mode === 'pick' && roof && system && system.modules > 0 && (
               <button type="button" className="ke-solar-hint is-go" onClick={() => (setFull(false), requestAnimationFrame(() => document.getElementById('solar-play')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })))}>
                 {system.modules} panels{production?.ok ? `, ${fmt(production.value.annualKwh.base / 12, 0)} kWh a month` : ''} <ArrowDown size={15} aria-hidden />
               </button>
@@ -900,39 +1212,76 @@ export default function SolarEstimator() {
                 {hint}
               </p>
             )}
-            <div className="ke-solar-tools">
-              <button type="button" aria-pressed={mode === 'pick'} onClick={() => (setMode('pick'), setDraft([]), setHint(null))}>
-                <MousePointerClick size={15} aria-hidden /> Tap my roof
-              </button>
-              <button type="button" aria-pressed={mode === 'draw'} onClick={() => (setMode('draw'), setHint('Tap each corner of your roof, then “Finish”.'))}>
-                <PenLine size={15} aria-hidden /> Draw my roof
-              </button>
-              {mode !== 'draw' && roof && (
-                <button type="button" aria-pressed={mode === 'tree'} onClick={() => (mode === 'tree' ? (setMode('pick'), setHint(null)) : (setMode('tree'), setHint('Tap the middle of a tree that stands higher than your roof.')))}>
-                  <TreePine size={15} aria-hidden /> Mark a tree
-                </button>
-              )}
+            <div className="ke-solar-tools" data-testid="roof-tools">
               {mode === 'pick' && !roof && (
                 <>
-                  <button type="button" onClick={useMyLocation} disabled={locating} aria-label="Use my location" title="Use my location" data-testid="solar-locate">
-                    <LocateFixed size={15} aria-hidden />
-                  </button>
-                  <button type="button" onClick={() => (setRoof(null), setMeasuring(true), setHint(null))} data-testid="solar-measure">
-                    <Ruler size={15} aria-hidden /> Measure
-                  </button>
+                  <button type="button" aria-pressed onClick={() => setHint('Tap your roof.')}><MousePointerClick size={15} aria-hidden /> Tap my roof</button>
+                  <button type="button" onClick={startDraw}><PenLine size={15} aria-hidden /> Draw</button>
+                  <button type="button" onClick={() => photoInput.current?.click()} data-testid="solar-photo"><Camera size={15} aria-hidden /> Photo</button>
+                  <button type="button" onClick={() => (setRoof(null), setMeasuring(true), setFull(false), setHint(null))} data-testid="solar-measure"><Ruler size={15} aria-hidden /> Measure</button>
+                  <button type="button" onClick={useMyLocation} disabled={locating} aria-label="Use my location" title="Use my location" data-testid="solar-locate"><LocateFixed size={15} aria-hidden /></button>
                 </>
               )}
+              {mode === 'pick' && roof && (
+                <>
+                  {roof.geometry && <button type="button" onClick={() => startEdit()} data-testid="map-edit"><Pencil size={15} aria-hidden /> Outline</button>}
+                  {roof.geometry && utilisation?.ok && <button type="button" onClick={startPanels} data-testid="map-panels"><Grid2x2Plus size={15} aria-hidden /> Panels</button>}
+                  {roof.geometry && <button type="button" onClick={() => (setMode('tree'), setHint('Tap the middle of a tree that stands higher than your roof.'))}><TreePine size={15} aria-hidden /> Tree</button>}
+                  {roof.geometry && <button type="button" onClick={() => (photo ? (setMode('photo'), setHint(null)) : photoInput.current?.click())}><Camera size={15} aria-hidden /> Photo</button>}
+                  <button type="button" onClick={clearRoof} aria-label="Clear this roof and start again" title="Clear this roof" data-testid="map-clear"><Trash2 size={15} aria-hidden /></button>
+                </>
+              )}
+              {mode === 'tree' && <button type="button" onClick={() => (setMode('pick'), setHint(null))}><X size={15} aria-hidden /> Cancel</button>}
               {mode === 'draw' && (
                 <>
-                  <button type="button" onClick={() => setDraft((d) => d.slice(0, -1))} disabled={!draft.length} aria-label="Undo last corner">
-                    <Undo2 size={15} aria-hidden />
-                  </button>
-                  <button type="button" onClick={finishDraw} className="is-primary">
-                    <Check size={15} aria-hidden /> Finish
-                  </button>
+                  <button type="button" onClick={() => (setDraft([]), setMode('pick'), setHint(null))}><X size={15} aria-hidden /> Cancel</button>
+                  <button type="button" onClick={() => setDraft((d) => d.slice(0, -1))} disabled={!draft.length}><Undo2 size={15} aria-hidden /> Undo corner</button>
+                  <button type="button" onClick={finishDraw} disabled={draft.length < 3} className="is-primary"><Check size={15} aria-hidden /> Finish</button>
+                </>
+              )}
+              {mode === 'edit' && work && work.corner == null && (
+                <>
+                  <button type="button" onClick={goBack} disabled={!undos || work.fresh} aria-label="Undo" title="Undo"><Undo2 size={15} aria-hidden /></button>
+                  <button type="button" onClick={straighten}>Straighten</button>
+                  <button type="button" onClick={() => (setMode('split'), setCutLine([]), setHint('Tap just outside the roof where the split starts.'))}>Split</button>
+                  {!work.fresh && <button type="button" onClick={startDraw}>Add roof</button>}
+                  <button type="button" onClick={removePart} aria-label={work.rings.length > 1 ? 'Remove this part of the roof' : 'Remove this outline'} title="Remove"><Trash2 size={15} aria-hidden /></button>
+                  <button type="button" onClick={() => (setWork({ ...work, corner: 0 }), setHint(CORNER_HINT))} aria-label="Move corners one step at a time" title="Move corners with buttons"><SkipForward size={15} aria-hidden /></button>
+                  <button type="button" onClick={done} className="is-primary" data-testid="edit-done">Done</button>
+                </>
+              )}
+              {mode === 'edit' && work && work.corner != null && (
+                <>
+                  <button type="button" aria-label={`Corner ${work.corner + 1} of ${work.rings[work.at].length}. Go to the next`} title="Next corner" onClick={() => setWork({ ...work, corner: (work.corner! + 1) % work.rings[work.at].length })}><SkipForward size={15} aria-hidden /></button>
+                  <button type="button" aria-label="Move corner west" onClick={() => nudgeCorner(-0.25, 0)}><ArrowLeft size={16} aria-hidden /></button>
+                  <button type="button" aria-label="Move corner north" onClick={() => nudgeCorner(0, 0.25)}><ArrowUp size={16} aria-hidden /></button>
+                  <button type="button" aria-label="Move corner south" onClick={() => nudgeCorner(0, -0.25)}><ArrowDown size={16} aria-hidden /></button>
+                  <button type="button" aria-label="Move corner east" onClick={() => nudgeCorner(0.25, 0)}><ArrowRight size={16} aria-hidden /></button>
+                  <button type="button" onClick={dropCorner} aria-label="Remove this corner" title="Remove this corner"><Trash2 size={15} aria-hidden /></button>
+                  <button type="button" onClick={() => (setWork({ ...work, corner: null }), setHint(null))} className="is-primary">OK</button>
+                </>
+              )}
+              {mode === 'split' && <button type="button" onClick={() => (setCutLine([]), setMode('edit'), setHint(null))}><X size={15} aria-hidden /> Cancel</button>}
+              {mode === 'panels' && sizing?.ok && (
+                <>
+                  <button type="button" onClick={() => setPanels(Math.max(1, (system?.modules ?? 1) - 1))} disabled={(system?.modules ?? 0) <= 1} aria-label="One panel fewer"><Minus size={16} aria-hidden /></button>
+                  <span role="status">{system?.modules ?? 0} of {sizing.value.modules}</span>
+                  <button type="button" onClick={() => setPanels(Math.min(sizing.value.modules, (system?.modules ?? 0) + 1))} disabled={(system?.modules ?? 0) >= sizing.value.modules} aria-label="One panel more"><Plus size={16} aria-hidden /></button>
+                  <button type="button" onClick={() => setPicked({ layout, keys: [] })} disabled={!chosen.length}>Clear all</button>
+                  <button type="button" onClick={() => setPanels(sizing.value.modules)} disabled={(system?.modules ?? 0) >= sizing.value.modules}>Fill</button>
+                  <button type="button" onClick={() => (setMode('pick'), setHint(null))} className="is-primary">Done</button>
+                </>
+              )}
+              {mode === 'photo' && photo && (
+                <>
+                  <label>Width <input inputMode="numeric" aria-label="Width of ground in the photo, in metres" value={Math.round(photo.widthM)} onChange={(e) => { const v = Number(e.target.value.replace(/\D/g, '')); if (v > 0 && v <= 400) setPhoto({ ...photo, widthM: v }) }} /> m</label>
+                  <button type="button" onClick={findRoofs} disabled={reading} data-testid="photo-read"><Sparkles size={15} aria-hidden /> {reading ? 'Looking…' : 'Find roofs'}</button>
+                  <button type="button" onClick={() => (URL.revokeObjectURL(photo.url), setPhoto(null), setMode('pick'), setHint(null))} aria-label="Remove the photo" title="Remove the photo"><Trash2 size={15} aria-hidden /></button>
+                  <button type="button" onClick={() => (roof ? (setMode('pick'), setHint(null)) : startDraw())} className="is-primary">{roof ? 'Done' : 'Draw on it'}</button>
                 </>
               )}
             </div>
+            <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp,image/heic" hidden onChange={(e) => (addPhoto(e.target.files?.[0]), (e.target.value = ''))} aria-label="Photo of your roof from above" />
             </div>
           </>
         )}
@@ -940,6 +1289,8 @@ export default function SolarEstimator() {
         {mapState === 'failed' && <p className="ke-solar-hint" role="alert">The map couldn’t start in this browser.</p>}
       </section>
 
+      {view === 'satellite' && roof?.source === 'map_footprint' && <p style={{ ...muted, margin: '-12px 4px 0', fontSize: 12 }}>Outline: © OpenStreetMap contributors, Overture Maps Foundation</p>}
+      {photo && mode === 'photo' && <p style={{ ...muted, margin: '-8px 4px 0', fontSize: 13 }}>Your photo stays on this device. If you tap “Find roofs”, a copy goes to our AI provider, Anthropic, to be read. We don’t keep it.</p>}
       {!roof && measuring && (
         <MeasureRoof
           sections={sections}
@@ -975,11 +1326,17 @@ export default function SolarEstimator() {
         </section>
       )}
 
-      {roof && system?.modules === 0 && (
+      {roof && sizing?.ok && sizing.value.modules === 0 && !parts.every((q) => q.none) && (
         <p role="status" style={{ ...card, margin: 0, color: 'var(--ke-dark-text)' }}>That outline is too small for a full-size panel. Redraw it, or tap a bigger part of the roof.</p>
+      )}
+      {roof && system?.modules === 0 && sizing?.ok && sizing.value.modules > 0 && (
+        <p role="status" style={{ ...card, margin: 0, color: 'var(--ke-dark-text)' }}>No panels on the roof yet. <button type="button" className="ke-chip" style={{ marginLeft: 8 }} onClick={() => setPanels(null)}>Put {suggested ?? start} back</button></p>
       )}
       {roof && system && system.modules > 0 && sizing?.ok && (
         <SolarPlay
+          watts={Number(moduleW)}
+          onWatts={setPanelSize}
+          start={start}
           modules={system.modules}
           max={sizing.value.modules}
           suggested={suggested}
@@ -989,7 +1346,7 @@ export default function SolarEstimator() {
           usageKwh={usageKwh}
           usageNote={usageNote}
           onUsage={typeUsage}
-          onModules={setPanelPick}
+          onModules={setPanels}
           saving={savings?.ok ? { low: savings.value.annualDaytime, high: savings.value.annualUpper } : null}
           price={cost?.ok ? cost.value.total : null}
           loading={yieldState.status === 'loading'}
@@ -1021,6 +1378,7 @@ export default function SolarEstimator() {
                 }
               : null
           }
+          onPanel={(section, cell) => togglePanel({ section, cell })}
           onMove={(part, index, x, y) => {
             const at = placedIndex(part, index)
             setPlaced((now) => now.map((p, i) => (i === at ? { ...p, x, y } : p)))
@@ -1043,17 +1401,17 @@ export default function SolarEstimator() {
                   {roof.parish ? ` · ${PARISHES.find((p) => p.id === roof.parish)?.name}` : ''}
                 </p>
               </div>
-              <Btn variant="ghost" onClick={() => (setRoof(null), setYieldState({ status: 'idle' }))} ariaLabel="Choose a different roof">
+              <Btn variant="ghost" onClick={clearRoof} ariaLabel="Choose a different roof">
                 <X size={15} aria-hidden />
               </Btn>
             </div>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {roof.geometry ? (
                 <>
-                  <button type="button" className="ke-chip" onClick={editOutline} data-testid="roof-edit">
+                  <button type="button" className="ke-chip" onClick={() => toMap(() => startEdit())} data-testid="roof-edit">
                     <Pencil size={13} aria-hidden /> Edit outline
                   </button>
-                  <button type="button" className="ke-chip" onClick={addSection} data-testid="roof-add-section">
+                  <button type="button" className="ke-chip" onClick={() => toMap(startDraw)} data-testid="roof-add-section">
                     <Plus size={13} aria-hidden /> Add another part
                   </button>
                 </>
@@ -1126,7 +1484,7 @@ export default function SolarEstimator() {
                 </div>
                 <div>
                   <label htmlFor="s-ma" style={label}>Panel area m²</label>
-                  <input id="s-ma" style={input} inputMode="decimal" value={moduleM2} onChange={(e) => setModuleM2(e.target.value.replace(/[^\d.]/g, ''))} />
+                  <input id="s-ma" style={input} inputMode="decimal" value={moduleM2} onChange={(e) => (setModuleLong(undefined), setModuleM2(e.target.value.replace(/[^\d.]/g, '')))} />
                 </div>
                 <div>
                   <label htmlFor="s-loss" style={label}>System losses %</label>
@@ -1152,7 +1510,7 @@ export default function SolarEstimator() {
                     ? recommendation.value.limitedByRoof
                       ? `Your use needs about ${recommendation.value.neededModules} panels, but this roof fits ${sizing.value.modules} — the estimate uses all of them.`
                       : `Sized to your use. This roof could hold up to ${sizing.value.modules} panels (${fmt(sizing.value.kwp, 1)} kWp).`
-                    : `The most this roof could hold. Enter your monthly kWh above to size a system to your use.`}
+                    : `A starting size, not a recommendation. Enter your monthly kWh above to size a system to your use.`}
                 </p>
                 {utilisation?.ok && <UtilisationTable u={utilisation.value} assumptions={utilisation.assumptions} warnings={utilisation.warnings} moduleAreaM2={Number(moduleM2) || SOLAR_DEFAULTS.moduleAreaM2} />}
               </>
@@ -1494,15 +1852,21 @@ const CSS = `
 .ke-solar-col strong{color:var(--ke-ink-strong);font-size:14px}
 @media (max-width:520px){.ke-solar-cmp{grid-template-columns:1fr}}
 .ke-solar-map{position:relative;height:clamp(460px,72vh,820px);border-radius:24px;overflow:hidden;background:#a7d3ee;box-shadow:0 18px 50px -20px rgba(0,0,0,.6)}
+.ke-solar-lens{position:absolute;inset:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.ke-solar-lens.is-grab,.ke-solar-lens.is-grab *{cursor:grab!important}
+.ke-solar-map.is-full,.ke-solar-map.is-full .ke-solar-lens{touch-action:none}.ke-solar-map button{touch-action:manipulation}
+.ke-solar-map[data-view=satellite] .maplibregl-control-container{display:none}
+.ke-solar-map[data-view=satellite] .ke-solar-dock{bottom:34px}
+.ke-solar-tools span,.ke-solar-tools label{display:inline-flex;align-items:center;gap:6px;padding:0 6px;color:#1f1f23;font-weight:600;font-size:13.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ke-solar-tools input{width:52px;height:34px;padding:0 6px;border:1px solid #9aa3a0;border-radius:9px;background:#fff;color:#1f1f23;font-size:16px}
 .ke-solar-skeleton{position:absolute;inset:0;background:linear-gradient(100deg,rgb(var(--ke-fg-rgb) / 0) 30%,rgb(var(--ke-fg-rgb) / .35) 50%,rgb(var(--ke-fg-rgb) / 0) 70%) #cfe3ee;background-size:200% 100%;animation:ke-shimmer 1.4s linear infinite}
 .ke-solar-dock{position:absolute;left:14px;right:14px;bottom:14px;z-index:4;display:grid;justify-items:start;gap:10px;pointer-events:none}.ke-solar-dock>*{pointer-events:auto}
 .ke-solar-dock .ke-solar-hint{position:static;transform:none;justify-self:center}
 .ke-solar-tools{display:flex;gap:6px;flex-wrap:wrap;padding:6px;border-radius:16px;background:rgb(255 255 255 / .88);box-shadow:0 8px 28px rgba(11,52,79,.28);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 .ke-solar-tools button{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:11px;border:0;background:transparent;color:#1f1f23;font-weight:600;font-size:13.5px;cursor:pointer}
 .ke-solar-tools button[aria-pressed=true]{background:#1f1f23;color:#fff}
-.ke-solar-tools button.is-primary{background:#2f80ed;color:#fff}
+.ke-solar-tools button.is-primary{background:#1767c9;color:#fff}
 .ke-solar-tools button:disabled{opacity:.4;cursor:default}
-.ke-solar-hint{position:absolute;left:50%;transform:translateX(-50%);bottom:76px;z-index:4;margin:0;padding:8px 16px;border-radius:999px;background:rgba(31,31,35,.86);color:#fff;font-size:13.5px;font-weight:500;max-width:calc(100% - 28px);text-align:center}
+.ke-solar-hint{position:absolute;left:50%;transform:translateX(-50%);bottom:76px;z-index:4;margin:0;padding:9px 16px;border-radius:18px;line-height:1.35;text-wrap:balance;background:rgba(31,31,35,.86);color:#fff;font-size:13.5px;font-weight:500;max-width:calc(100% - 28px);text-align:center}
 .ke-solar-hint.is-go{display:inline-flex;align-items:center;gap:6px;border:0;padding:10px 18px;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
 .ke-solar-how{list-style:none;counter-reset:s;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px 24px}
 .ke-solar-how li{counter-increment:s;position:relative;padding-left:44px;font-size:14px;line-height:1.5;color:var(--ke-dark-text-muted)}
@@ -1541,5 +1905,5 @@ const CSS = `
 .ke-solar-gmsg{position:absolute;inset:0;z-index:1;display:grid;place-items:center;background:#1b2a24;color:#fff;font-size:14px;padding:20px;text-align:center}
 @media (max-width:600px){.ke-solar-views{top:66px;right:8px}}
 @keyframes ke-shimmer{from{background-position:150% 0}to{background-position:-50% 0}}
-@media (max-width:600px){.ke-solar-dock{left:8px;right:8px;bottom:8px}.ke-solar-tools{width:100%;gap:0;padding:4px;flex-wrap:nowrap;justify-content:space-between}.ke-solar-tools button{padding:0 9px;gap:5px;font-size:12.5px;white-space:nowrap}.ke-solar-tools button[aria-pressed] svg{display:none}.ke-solar-gmsg{padding:130px 24px 76px}}
+@media (max-width:600px){.ke-solar-dock{left:8px;right:8px;bottom:8px}.ke-solar-map[data-view=satellite] .ke-solar-dock{bottom:30px}.ke-solar-tools{width:100%;gap:0;padding:4px;flex-wrap:nowrap;justify-content:space-between}.ke-solar-tools button{padding:0 9px;gap:5px;font-size:12.5px;white-space:nowrap}.ke-solar-tools:has(>:nth-child(4)) button:not([aria-label]) svg{display:none}.ke-solar-gmsg{padding:130px 24px 76px}}
 `

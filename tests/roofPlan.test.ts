@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildingAspects, choosePanels, chooseCells, defaultSpot, facingVector, likelyFacing, nearestAspect, roofUtilisation, shadedAt, sunAt, toLocalMetres, toObstacle, type PlacedItem, type Pt } from '@/lib/energy/engine/roofLayout'
+import { buildingAspects, choosePanels, chooseCells, defaultSpot, facingVector, likelyFacing, nearestAspect, roofUtilisation, shadedAt, sunAt, sunnyPlaces, toLocalMetres, toObstacle, type PlacedItem, type Pt } from '@/lib/energy/engine/roofLayout'
 import { panelArt } from '@/app/solar/_components/panelArt'
 
 const box = (l: number, w: number, deg = 0): Pt[] => {
@@ -65,6 +65,16 @@ describe('panels on the roof', () => {
     const b = defaultSpot(poly, 0, [{ ...tank, x: a[0], y: a[1] }], tank)
     expect(inside(a, poly) && inside(b, poly)).toBe(true)
     expect(Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]))).toBeGreaterThanOrEqual(tank.lengthM)
+  })
+  it('uses the sunny places on every face before any shady one', () => {
+    const v = layout({ sections: [{ lengthM: 12, widthM: 9, pitchDeg: 20 }, { lengthM: 12, widthM: 9, pitchDeg: 20 }] })
+    // The first part is all in shade; the second is clear.
+    const plan = v.plan.map((s, i) => ({ ...s, cells: s.cells.map((c) => ({ ...c, shade: i === 0 ? 0.9 : 0 })) }))
+    const fits = plan[1].cells.length
+    expect(sunnyPlaces(plan)).toBe(fits)
+    expect(choosePanels(plan, fits).every((c) => c.section === 1)).toBe(true)
+    expect(choosePanels(plan, fits + 2).filter((c) => c.section === 0)).toHaveLength(2)
+    expect(choosePanels(plan, Infinity)).toHaveLength(fits + plan[0].cells.length)
   })
   it('fewer panels make one block, and the map drawing matches the count', () => {
     const v = layout({ deg: 0 })

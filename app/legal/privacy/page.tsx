@@ -29,6 +29,13 @@ export default function PrivacyPage() {
         </p>
       </LegalSection>
 
+      <LegalSection heading="Photos of your roof">
+        <p>
+          A photo you add to the solar estimator stays on your device. Only if you tap &ldquo;Find roofs&rdquo; is a copy
+          sent to Anthropic, whose AI model Claude marks the separate roofs in it. We don&apos;t keep the photo.
+        </p>
+      </LegalSection>
+
       <LegalSection heading="Your electricity bills">
         <p>
           When you add a JPS bill to our energy tools, the photo or PDF is sent to Anthropic, whose AI model Claude reads

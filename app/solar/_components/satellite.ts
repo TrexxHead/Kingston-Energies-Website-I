@@ -12,9 +12,8 @@ import { cleanKey } from '@/lib/map/embed'
  */
 
 export type Provider = 'apple' | 'google'
-import type { PanelArt } from './panelArt'
-
-type LngLat = [number, number]
+import { createRoofLayer, type Px, type RoofDrawing } from './roofLayer'
+import type { LngLat } from '@/lib/energy/engine/roofShape'
 
 export interface SatelliteView {
   provider: Provider
@@ -23,7 +22,10 @@ export interface SatelliteView {
   zoom(): number
   moveTo(lat: number, lng: number, zoom: number): void
   setGestures(greedy: boolean): void
-  drawShapes(roofs: LngLat[][], draft: LngLat[], art?: PanelArt): void
+  draw(d: RoofDrawing): void
+  /** Map ↔ pixels from the top left of the map's element. */
+  toPoint(p: LngLat): Px
+  toLngLat(p: Px): LngLat
   destroy(): void
 }
 
@@ -138,6 +140,35 @@ async function createApple(o: SatelliteOptions): Promise<SatelliteView> {
 
   const style = (s: Record<string, unknown>) => new mk.Style(s)
   const coord = ([lng, lat]: LngLat) => new mk.Coordinate(lat, lng)
+  // Our corners ride on top; MapKit reports only the start and end of a movement, so they're redrawn each frame between.
+  const layer = createRoofLayer()
+  o.el.appendChild(layer.svg)
+  let drawing: RoofDrawing | null = null
+  let [laidRoofs, laidArt, laidAt]: [unknown, unknown, unknown] = [null, null, null]
+  const toPoint = (p: LngLat): Px => {
+    const q = map.convertCoordinateToPointOnPage(coord(p))
+    const r = o.el.getBoundingClientRect()
+    return { x: q.x - r.left - window.scrollX, y: q.y - r.top - window.scrollY }
+  }
+  let frozen: ((p: LngLat) => Px) | null = null
+  const paint = () => {
+    if (!drawing) return
+    // While the picture is blown up, page positions are too; keep using the ones from before.
+    if (drawing.scale <= 1) frozen = null
+    layer.paint(drawing, drawing.scale > 1 ? (frozen ??= steady()) : toPoint, false)
+  }
+  let calm: ((p: LngLat) => Px) | null = null
+  const steady = () => calm ?? toPoint
+  const settle = () => {
+    const c: LngLat = [map.center.longitude, map.center.latitude]
+    const [a, b, d] = [toPoint(c), toPoint([c[0] + 1e-3, c[1]]), toPoint([c[0], c[1] + 1e-3])]
+    calm = (p) => ({ x: a.x + ((p[0] - c[0]) / 1e-3) * (b.x - a.x), y: a.y + ((p[1] - c[1]) / 1e-3) * (d.y - a.y) })
+  }
+  settle()
+  let raf = 0
+  const follow = () => { paint(); raf = requestAnimationFrame(follow) }
+  map.addEventListener('region-change-start', () => { cancelAnimationFrame(raf); follow() })
+  map.addEventListener('region-change-end', () => { cancelAnimationFrame(raf); settle(); paint() })
   return {
     provider: 'apple',
     center: () => ({ lat: map.center.latitude, lng: map.center.longitude }),
@@ -152,27 +183,37 @@ async function createApple(o: SatelliteOptions): Promise<SatelliteView> {
       map.isZoomEnabled = true
       o.el.style.touchAction = greedy ? 'none' : 'pan-y'
     },
-    drawShapes(roofs, draft, art) {
+    draw(d) {
+      drawing = d
+      paint()
+      // Apple moves its own shapes with the picture, so roofs and panels are drawn by its map; only the corners are ours.
+      if (d.scale > 1 || (laidRoofs === d.roofs && laidArt === d.art && laidAt === (d.edit?.at ?? null))) return
+      ;[laidRoofs, laidArt, laidAt] = [d.roofs, d.art, d.edit?.at ?? null]
+      const { roofs, art } = d
       if (shapes.length) map.removeOverlays(shapes)
       shapes = []
       const area = (p: LngLat[], st: Record<string, unknown>) => shapes.push(new mk.PolygonOverlay([p.map(coord)], { enabled: false, style: style(st) }))
       const line = (p: LngLat[], st: Record<string, unknown>) => shapes.push(new mk.PolylineOverlay(p.map(coord), { enabled: false, style: style(st) }))
-      const laid = !!art?.panels.length
+      const laid = !!art.panels.length
       // Once panels are on, the picture of the roof stays clear and only its edge is marked.
-      for (const r of roofs) area(r, { strokeColor: '#ffc83d', lineWidth: laid ? 1.5 : 2.5, fillColor: '#ffc83d', fillOpacity: laid ? 0.04 : 0.28 })
-      if (art) {
-        for (const p of art.shadows) area(p, { strokeOpacity: 0, lineWidth: 0, fillColor: '#000000', fillOpacity: 0.4 })
-        for (const p of art.panels) area(p, { strokeColor: '#cfd5da', lineWidth: 1, fillColor: '#101d36', fillOpacity: 0.97 })
-        for (const p of art.cells) line(p, { strokeColor: '#7d93b5', strokeOpacity: 0.55, lineWidth: 0.5 })
-        for (const p of art.ridges) line(p, { strokeColor: '#ffffff', strokeOpacity: 0.7, lineWidth: 1, lineDash: [4, 3] })
-        for (const p of art.trees) area(p, { strokeColor: '#8ff0a8', lineWidth: 1.5, fillColor: '#2f7d3f', fillOpacity: 0.4 })
-        for (const p of art.items) area(p, { strokeColor: '#ffffff', strokeOpacity: 0.8, lineWidth: 1, fillColor: '#1d1f21', fillOpacity: 0.55 })
-      }
-      if (draft.length > 1) shapes.push(new mk.PolylineOverlay((draft.length > 2 ? [...draft, draft[0]] : draft).map(coord), { enabled: false, style: style({ strokeColor: '#4da3ff', lineWidth: 2 }) }))
-      for (const p of draft) shapes.push(new mk.CircleOverlay(coord(p), 0.45, { enabled: false, style: style({ strokeColor: '#2f80ed', lineWidth: 2, fillColor: '#ffffff', fillOpacity: 1 }) }))
+      roofs.forEach((r, i) => i === d.edit?.at || area(r, { strokeColor: '#ffc83d', lineWidth: laid ? 1.5 : 2.5, fillColor: '#ffc83d', fillOpacity: laid ? 0.04 : 0.28 }))
+      for (const p of art.shadows) area(p, { strokeOpacity: 0, lineWidth: 0, fillColor: '#000000', fillOpacity: 0.4 })
+      for (const p of art.panels) area(p, { strokeColor: '#cfd5da', lineWidth: 1, fillColor: '#101d36', fillOpacity: 0.97 })
+      for (const p of art.cells) line(p, { strokeColor: '#7d93b5', strokeOpacity: 0.55, lineWidth: 0.5 })
+      for (const p of art.ridges) line(p, { strokeColor: '#ffffff', strokeOpacity: 0.7, lineWidth: 1, lineDash: [4, 3] })
+      for (const p of art.trees) area(p, { strokeColor: '#8ff0a8', lineWidth: 1.5, fillColor: '#2f7d3f', fillOpacity: 0.4 })
+      for (const p of art.items) area(p, { strokeColor: '#ffffff', strokeOpacity: 0.8, lineWidth: 1, fillColor: '#1d1f21', fillOpacity: 0.55 })
       if (shapes.length) map.addOverlays(shapes)
     },
+    toPoint,
+    toLngLat(p) {
+      const r = o.el.getBoundingClientRect()
+      const c = map.convertPointOnPageToCoordinate(new DOMPoint(p.x + r.left + window.scrollX, p.y + r.top + window.scrollY))
+      return [c.longitude, c.latitude]
+    },
     destroy() {
+      cancelAnimationFrame(raf)
+      layer.svg.remove()
       mk.removeEventListener('error', onError)
       map.destroy()
     },
@@ -197,14 +238,30 @@ async function createGoogle(o: SatelliteOptions): Promise<SatelliteView> {
     streetViewControl: false,
     mapTypeControl: false,
     fullscreenControl: false,
+    cameraControl: false,
+    zoomControl: true,
+    zoomControlOptions: { position: g.maps.ControlPosition.RIGHT_CENTER },
     clickableIcons: false,
     gestureHandling: o.greedy ? 'greedy' : 'cooperative',
   })
   clampToImagery(g, gm)
   gm.addListener('idle', () => clampToImagery(g, gm))
   gm.addListener('click', (e: any) => o.onTap(e.latLng.lng(), e.latLng.lat(), gm.getZoom()))
-  const sh: { draft: any; dots: any[]; panels: any[] } = { draft: null, dots: [], panels: [] }
-  const ll = ([lng, lat]: LngLat) => ({ lat, lng })
+  // One drawing layer that moves with Google's own panes, so nothing lags or gets rounded to whole pixels.
+  const layer = createRoofLayer()
+  let drawing: RoofDrawing | null = null
+  let tapping = false
+  const at = ([lng, lat]: LngLat) => new g.maps.LatLng(lat, lng)
+  class Layer extends g.maps.OverlayView {
+    onAdd() { (this as any).getPanes().overlayLayer.appendChild(layer.svg) }
+    draw() {
+      const pr = (this as any).getProjection()
+      if (pr && drawing) layer.paint(drawing, (p) => pr.fromLatLngToDivPixel(at(p)), true)
+    }
+    onRemove() { layer.svg.remove() }
+  }
+  const over = new (Layer as any)()
+  over.setMap(gm)
   return {
     provider: 'google',
     center: () => {
@@ -214,31 +271,22 @@ async function createGoogle(o: SatelliteOptions): Promise<SatelliteView> {
     zoom: () => gm.getZoom() ?? o.zoom,
     moveTo: (lat, lng, zoom) => gm.moveCamera({ center: { lat, lng }, zoom }),
     setGestures: (greedy) => gm.setOptions({ gestureHandling: greedy ? 'greedy' : 'cooperative' }),
-    drawShapes(roofs, draft, art) {
-      sh.panels.forEach((d) => d.setMap(null))
-      const laid = !!art?.panels.length
-      const area = (p: LngLat[], st: Record<string, unknown>) => new g.maps.Polygon({ map: gm, paths: p.map(ll), clickable: false, ...st })
-      const line = (p: LngLat[], st: Record<string, unknown>) => new g.maps.Polyline({ map: gm, path: p.map(ll), clickable: false, ...st })
-      sh.panels = [
-        // Once panels are on, the picture of the roof stays clear and only its edge is marked.
-        ...roofs.map((r) => area(r, { strokeColor: '#ffc83d', strokeWeight: laid ? 1.5 : 2.5, fillColor: '#ffc83d', fillOpacity: laid ? 0.04 : 0.28, zIndex: 1 })),
-        ...(art
-          ? [
-              ...art.shadows.map((p) => area(p, { strokeWeight: 0, fillColor: '#000', fillOpacity: 0.4, zIndex: 2 })),
-              ...art.panels.map((p) => area(p, { strokeColor: '#cfd5da', strokeWeight: 1, fillColor: '#101d36', fillOpacity: 0.97, zIndex: 3 })),
-              ...art.cells.map((p) => line(p, { strokeColor: '#7d93b5', strokeOpacity: 0.55, strokeWeight: 0.5, zIndex: 4 })),
-              ...art.ridges.map((p) => line(p, { strokeColor: '#fff', strokeOpacity: 0.7, strokeWeight: 1, zIndex: 2 })),
-              ...art.trees.map((p) => area(p, { strokeColor: '#8ff0a8', strokeWeight: 1.5, fillColor: '#2f7d3f', fillOpacity: 0.4, zIndex: 5 })),
-              ...art.items.map((p) => area(p, { strokeColor: '#fff', strokeOpacity: 0.8, strokeWeight: 1, fillColor: '#1d1f21', fillOpacity: 0.55, zIndex: 5 })),
-            ]
-          : []),
-      ]
-      sh.draft?.setMap(null)
-      sh.dots.forEach((d) => d.setMap(null))
-      sh.draft = draft.length > 1 ? new g.maps.Polyline({ map: gm, path: (draft.length > 2 ? [...draft, draft[0]] : draft).map(ll), strokeColor: '#4da3ff', strokeWeight: 2, clickable: false }) : null
-      sh.dots = draft.map((p) => new g.maps.Marker({ map: gm, position: ll(p), clickable: false, icon: { path: g.maps.SymbolPath.CIRCLE, scale: 5, fillColor: '#fff', fillOpacity: 1, strokeColor: '#2f80ed', strokeWeight: 2 } }))
+    draw(d) {
+      drawing = d
+      // While corners are being tapped, a second tap is the next corner, not a zoom.
+      if (tapping !== d.tapping) gm.setOptions({ disableDoubleClickZoom: (tapping = d.tapping) })
+      over.draw()
+    },
+    toPoint(p) {
+      const q = over.getProjection()?.fromLatLngToContainerPixel(at(p))
+      return q ? { x: q.x, y: q.y } : { x: -1e6, y: -1e6 }
+    },
+    toLngLat(p) {
+      const c = over.getProjection().fromContainerPixelToLatLng(new g.maps.Point(p.x, p.y))
+      return [c.lng(), c.lat()]
     },
     destroy() {
+      over.setMap(null)
       g.maps.event.clearInstanceListeners(gm)
       o.el.replaceChildren()
     },

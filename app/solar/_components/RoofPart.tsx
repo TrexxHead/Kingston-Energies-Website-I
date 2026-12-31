@@ -15,6 +15,8 @@ export interface Part {
   level: number
   /** Panels on every slope instead of the sunniest. */
   all: boolean
+  /** Leave this part clear of panels. */
+  none?: boolean
 }
 export const newPart = (type: RoofType = 'flat', pitch = '20'): Part => ({ type, shape: 'unsure', facing: 0, pitch, level: 0, all: false })
 export const FLOOR_M = 3
@@ -37,6 +39,11 @@ export function PartSettings({ part, outline, main, onChange }: { part: Part; ou
           ))}
         </div>
       </fieldset>
+      {!main && (
+        <label style={{ ...muted, display: 'flex', gap: 8, alignItems: 'start', fontSize: 14 }}>
+          <input type="checkbox" checked={!!part.none} onChange={(e) => onChange({ none: e.target.checked })} style={{ marginTop: 3 }} /> No panels on this part
+        </label>
+      )}
       {!main && (
         <fieldset style={plain}>
           <legend style={label}>Is this part higher or lower than your main roof?</legend>

@@ -1,8 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { RotateCcw } from 'lucide-react'
+import { Minus, Plus, RotateCcw } from 'lucide-react'
 import TiltRange from '@/components/motion/TiltRange'
+import { PANEL_SIZES } from '@/lib/energy/engine/roofLayout'
 import { card, fmt } from '@/app/my-energy/_components/ui'
 
 /**
@@ -10,10 +11,14 @@ import { card, fmt } from '@/app/my-energy/_components/ui'
  * and the share of your use change together. Everything comes from the same
  * figures as the detailed estimate below.
  */
-export default function SolarPlay({ modules, max, suggested, kwp, monthlyKwh, usage, usageKwh, usageNote, onUsage, onModules, saving, price, loading }: {
+export default function SolarPlay({ modules, max, suggested, start, watts, onWatts, kwp, monthlyKwh, usage, usageKwh, usageNote, onUsage, onModules, saving, price, loading }: {
   modules: number
   max: number
   suggested: number | null
+  /** Where it starts without a bill to size to. */
+  start: number
+  watts: number
+  onWatts: (w: number) => void
   kwp: number
   monthlyKwh: number | null
   usage: string
@@ -34,17 +39,30 @@ export default function SolarPlay({ modules, max, suggested, kwp, monthlyKwh, us
         <h2 id="play-title">
           {monthlyKwh != null ? <>{modules} panels make about <em>{fmt(monthlyKwh, 0)} kWh</em> a month</> : loading ? `${modules} panels. Checking the sun here…` : `Room for ${modules} panels`}
         </h2>
-        <p>{fmt(kwp, 1)} kW system{modules === max ? ', the most this roof holds' : suggested === modules ? ', sized to your use' : ''}</p>
+        <p>{fmt(kwp, 1)} kW system{modules === max ? ', the most this roof holds' : suggested === modules ? ', sized to your use' : suggested == null && modules === start ? ', a starting size. Add your use to fit it to you' : ''}</p>
       </div>
 
       {max > 1 && (
         <div className="ke-sp-slide">
-          <TiltRange value={modules} min={1} max={max} step={1} format={(n) => `${n} panel${n === 1 ? '' : 's'}`} aria-label="Number of panels" onChange={(e) => onModules(Number(e.target.value))} />
-          {suggested != null && suggested !== modules && (
-            <button type="button" onClick={() => onModules(null)}><RotateCcw size={14} aria-hidden /> Back to {suggested}, sized to your use</button>
-          )}
+          <div className="ke-sp-run">
+            <button type="button" aria-label="One panel fewer" disabled={modules <= 1} onClick={() => onModules(modules - 1)}><Minus size={18} aria-hidden /></button>
+            <TiltRange value={modules} min={1} max={max} step={1} format={(n) => `${n} panel${n === 1 ? '' : 's'}`} aria-label="Number of panels" onChange={(e) => onModules(Number(e.target.value))} />
+            <button type="button" aria-label="One panel more" disabled={modules >= max} onClick={() => onModules(modules + 1)}><Plus size={18} aria-hidden /></button>
+          </div>
+          <p>
+            {modules < max ? <button type="button" onClick={() => onModules(max)}>Fill the roof ({max})</button> : <span>With paths and clear edges, {max} is the most that fits.</span>}
+            {(suggested ?? start) !== modules && <button type="button" onClick={() => onModules(null)}><RotateCcw size={14} aria-hidden /> Back to {suggested ?? start}{suggested != null ? ', sized to your use' : ''}</button>}
+          </p>
         </div>
       )}
+
+      <div className="ke-sp-size" role="group" aria-label="Panel size">
+        <span>Panel size</span>
+        {PANEL_SIZES.map((q) => (
+          <button key={q.watts} type="button" className="ke-chip" aria-pressed={watts === q.watts} aria-label={`${q.watts} watt panels, about ${q.longM.toFixed(2)} by ${q.shortM.toFixed(2)} metres`} onClick={() => onWatts(q.watts)}>{q.watts} W</button>
+        ))}
+        <small>{(() => { const q = PANEL_SIZES.find((x) => x.watts === watts); return q ? `About ${q.longM.toFixed(2)} × ${q.shortM.toFixed(2)} m each, a typical size. Your quote names the actual panel.` : 'Your own panel size.' })()}</small>
+      </div>
 
       <div className="ke-sp-grid">
         <div>
@@ -83,6 +101,9 @@ const CSS = `
 .ke-sp-head p{margin:6px 0 0;font-size:15px;color:var(--ke-dark-text-muted)}
 .ke-sp-slide{display:grid;gap:8px;justify-items:start}
 .ke-sp-slide .ke-tilt{width:100%}
+.ke-sp-run{display:flex;align-items:center;gap:12px;width:100%}.ke-sp-run>:nth-child(2){flex:1;min-width:0}.ke-sp-slide .ke-sp-run button{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1px solid rgb(var(--ke-fg-rgb) / .22);color:var(--ke-ink-strong)}.ke-sp-run button:disabled{opacity:.35;cursor:default}
+.ke-sp-slide p{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0;font-size:13.5px;color:var(--ke-dark-text-muted)}
+.ke-sp-size{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:var(--ke-dark-text-muted)}.ke-sp-size small{flex-basis:100%;font-size:12.5px}
 .ke-sp-slide button{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0;border:0;background:none;color:var(--ke-accent-text);font-weight:600;font-size:13.5px;cursor:pointer}
 .ke-sp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:20px 28px}
 .ke-sp-grid>div{display:grid;gap:4px;align-content:start}

@@ -35,7 +35,7 @@ const TALLER = [[0, 'Not higher'], [3, '+1 floor'], [6, '+2 floors']] as const
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 /** The roof from above (or in 3D) with its panels, whatever stands on and round it, and where the shade falls. */
-export default function RoofView({ plan, chosen, latDeg, kept, shadeLost, around, onMove, onAdd, onRemove }: {
+export default function RoofView({ plan, chosen, latDeg, kept, shadeLost, around, onPanel, onMove, onAdd, onRemove }: {
   plan: PlanSection[]
   chosen: { section: number; cell: PanelCell }[]
   latDeg: number
@@ -44,6 +44,8 @@ export default function RoofView({ plan, chosen, latDeg, kept, shadeLost, around
   shadeLost: number
   /** Null for a roof entered as measurements, which has no place on the map. */
   around: Around | null
+  /** Take one panel off, or put one in a free place. `section` is the face it's on. */
+  onPanel: (section: number, cell: PanelCell) => void
   /** `part` is the roof section the item stands on. */
   onMove: (part: number, index: number, x: number, y: number) => void
   onAdd: (kind: EquipmentKind) => void
@@ -53,6 +55,7 @@ export default function RoofView({ plan, chosen, latDeg, kept, shadeLost, around
   const [zoom, setZoom] = useState(1)
   const [day, setDay] = useState<number>(355)
   const [hour, setHour] = useState(10)
+  const [picking, setPicking] = useState(false)
   const [failed, setFailed] = useState(false)
   const [selected, setSelected] = useState<Picked | null>(null)
   const face = selected?.kind === 'item' ? plan.find((s) => s.part === selected.section) : undefined
@@ -98,7 +101,7 @@ export default function RoofView({ plan, chosen, latDeg, kept, shadeLost, around
       <div className="ke-rv-box">
         <div className="ke-rv-stage" role="img" aria-label={`Your roof ${view === 'top' ? 'from above' : 'in 3D'} with ${chosen.length} panels${items ? `, ${items} item${items === 1 ? '' : 's'} on it` : ''}${around?.near.length ? ` and ${around.near.length} buildings round it` : ''}. At ${clock(hour)} in ${month}: ${now}`}>
           {failed ? <PlanDrawing plan={plan} chosen={chosen} /> : (
-            <RoofScene plan={plan} chosen={chosen} near={around?.near ?? NONE} heights={around?.heights ?? NO_HEIGHTS} trees={around?.trees ?? NO_TREES} slope={around?.ground?.slope ?? LEVEL} latDeg={latDeg} day={day} hour={hour} view={view} zoom={zoom} onMove={onMove} onMoveTree={(i, lng, lat) => around?.onTree(i, { lng, lat })} selected={selected} onSelect={setSelected} onFail={() => setFailed(true)} />
+            <RoofScene plan={plan} chosen={chosen} near={around?.near ?? NONE} heights={around?.heights ?? NO_HEIGHTS} trees={around?.trees ?? NO_TREES} slope={around?.ground?.slope ?? LEVEL} latDeg={latDeg} day={day} hour={hour} view={view} zoom={zoom} onMove={onMove} onMoveTree={(i, lng, lat) => around?.onTree(i, { lng, lat })} selected={selected} onSelect={setSelected} onFail={() => setFailed(true)} spots={picking} onSpot={onPanel} />
           )}
         </div>
         {!failed && (
@@ -107,13 +110,15 @@ export default function RoofView({ plan, chosen, latDeg, kept, shadeLost, around
               <button type="button" aria-pressed={view === 'top'} onClick={() => setView('top')}>From above</button>
               <button type="button" aria-pressed={view === 'angle'} onClick={() => setView('angle')}>3D</button>
             </div>
+            <div className="ke-rv-seg"><button type="button" aria-pressed={picking} aria-label={picking ? 'Done editing panels' : 'Edit panels'} onClick={() => (setPicking(!picking), setSelected(null))}>{picking ? 'Done' : <>Edit<span className="ke-rv-wide">&nbsp;panels</span></>}</button></div>
             <div className="ke-rv-seg">
               <button type="button" aria-label="Zoom out" disabled={zoom <= 0.6} onClick={() => setZoom((z) => Math.max(0.55, z / 1.35))}><Minus size={16} aria-hidden /></button>
               <button type="button" aria-label="Zoom in" disabled={zoom >= 3} onClick={() => setZoom((z) => Math.min(3, z * 1.35))}><Plus size={16} aria-hidden /></button>
             </div>
           </div>
         )}
-        {(item || tree) && (
+        {picking && <p className="ke-rv-tip" role="status">Tap a panel to take it off, or a free place to add one.</p>}
+        {!picking && (item || tree) && (
           <div className="ke-rv-pad" role="group" aria-label={`Move the ${name.toLowerCase()}`}>
             <b>{name}</b>
             <button type="button" aria-label="Move west" onClick={() => nudge(-0.5, 0)}><ArrowLeft size={16} aria-hidden /></button>
@@ -235,8 +240,9 @@ const CSS = `
 .ke-rv-wait{position:absolute;inset:0;display:grid;place-items:center;color:#1d3345;font-size:14px;font-weight:600}
 .ke-rv-top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none}.ke-rv-top>*{pointer-events:auto}
 .ke-rv-seg{display:inline-flex;gap:2px;padding:4px;border-radius:13px;background:rgb(255 255 255 / .9);box-shadow:0 6px 20px rgba(11,52,79,.22)}
-.ke-rv-seg button{display:inline-grid;place-items:center;min-width:36px;height:34px;padding:0 12px;border:0;border-radius:9px;background:none;color:#1f1f23;font-weight:600;font-size:13.5px;cursor:pointer}
+.ke-rv-seg button{display:inline-grid;place-items:center;min-width:36px;height:34px;grid-auto-flow:column;padding:0 12px;border:0;border-radius:9px;background:none;color:#1f1f23;font-weight:600;font-size:13.5px;cursor:pointer}
 .ke-rv-seg button[aria-pressed=true]{background:#1f1f23;color:#fff}.ke-rv-seg button:disabled{opacity:.35;cursor:default}
+.ke-rv .ke-rv-tip{position:absolute;left:12px;right:12px;bottom:12px;width:fit-content;margin:0 auto;padding:8px 14px;border-radius:14px;background:rgb(31 31 35 / .9);color:#fff;font-size:13px;pointer-events:none;text-align:center}
 .ke-rv-pad{position:absolute;top:66px;left:12px;display:flex;align-items:center;gap:2px;padding:4px 4px 4px 12px;border-radius:13px;background:rgb(31 31 35 / .9);color:#fff;font-size:13px}
 .ke-rv-pad b{margin-right:6px;font-weight:600}.ke-rv-pad button{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:9px;background:none;color:#fff;cursor:pointer}.ke-rv-pad button:hover{background:rgb(255 255 255 / .16)}
 .ke-rv-pad.is-house{flex-wrap:wrap;right:12px;width:fit-content;padding:4px 6px 4px 12px}.ke-rv-pad.is-house button{width:auto;padding:0 10px;font-weight:600;font-size:12.5px}.ke-rv-pad button[aria-pressed=true]{background:var(--ke-green-400);color:#0d1714}
@@ -264,5 +270,6 @@ const CSS = `
 .ke-rv-items button{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .2);background:none;color:var(--ke-dark-text);font-weight:600;font-size:13px;cursor:pointer}.ke-rv-items button[aria-pressed=true]{background:var(--ke-green-400);border-color:var(--ke-green-400);color:#0d1714}
 .ke-rv p{margin:0;font-size:13px;line-height:1.5;color:var(--ke-dark-text-muted)}
 .ke-rv-flat{position:absolute;inset:60px 16px 16px;display:flex;gap:12px}.ke-rv-flat svg{flex:1;min-width:0;height:100%}
-@media (max-width:600px){.ke-rv-sun{flex-wrap:wrap;gap:8px 14px}.ke-rv-sun input{order:3;flex-basis:100%}.ke-rv-sun .ke-rv-seg{margin-left:auto}.ke-rv-stage{height:clamp(300px,46vh,420px)}}
+.ke-rv-seg button{white-space:nowrap}
+@media (max-width:600px){.ke-rv-wide{display:none}.ke-rv-sun{flex-wrap:wrap;gap:8px 14px}.ke-rv-sun input{order:3;flex-basis:100%}.ke-rv-sun .ke-rv-seg{margin-left:auto}.ke-rv-stage{height:clamp(300px,46vh,420px)}}
 `

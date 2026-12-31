@@ -51,13 +51,13 @@ describe('roof utilisation breakdown', () => {
     if (!r.ok) return
     const [total, eq, un, cl, usable] = r.value.steps.map((s) => s.m2)
     expect(total).toBeCloseTo(96, 6)
-    expect(eq).toBeCloseTo(2.6 * 2.6, 6)
+    expect(eq).toBeCloseTo(2.8 * 2.8, 6)
     // edge band = 40 × 0.6 − 4 × 0.36 = 22.56; inner = 73.44
     expect(cl).toBeCloseTo(22.56 * 0.5, 6)
     expect(un).toBeCloseTo(73.44 * 0.5, 6)
     expect(usable).toBeCloseTo(total - eq - un - cl, 6)
-    // Panels are already only on the sunny face; the loose tank takes ceil(6.76 / 1.95) = 4 off.
-    expect(r.value.modules).toBe(r.value.fitted - 4)
+    // Panels are already only on the sunny face; the loose tank takes ceil(7.84 / 1.95) = 5 off.
+    expect(r.value.modules).toBe(r.value.fitted - 5)
     expect(r.value.kwp).toBeCloseTo((r.value.modules * 430) / 1000, 6)
   })
   it('flat roofs use the whole plan and say how rows are spaced', () => {
@@ -76,7 +76,7 @@ describe('roof utilisation breakdown', () => {
     expect(roofUtilisation({ sections: [{ lengthM: 500, widthM: 5 }], roofType: 'flat', latDeg: 18, equipment: [] }).ok).toBe(false)
   })
   it('equipment uses typical footprints plus access, other uses the entered area', () => {
-    expect(equipmentAreaM2([{ kind: 'ac_unit', count: 2 }])).toBeCloseTo(2 * 1.9 * 1.4, 6)
+    expect(equipmentAreaM2([{ kind: 'ac_unit', count: 2 }])).toBeCloseTo(2 * 2.1 * 1.6, 6)
     expect(equipmentAreaM2([{ kind: 'other', count: 1, areaM2: 3 }])).toBe(3)
   })
 })

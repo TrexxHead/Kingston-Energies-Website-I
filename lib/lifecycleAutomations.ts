@@ -107,6 +107,58 @@ export async function runReviewRequests(): Promise<{ sent: number }> {
   return { sent }
 }
 
+// --- Hurricane-season reminder (audit §26.1) --------------------------------
+
+/**
+ * The Atlantic hurricane season starts on 1 June. Opted-in customers get one
+ * reminder a year, sent from 20 to 31 May (Jamaica time). Returns the season's
+ * year inside that window, otherwise null.
+ */
+export function stormReminderSeason(now: Date): number | null {
+  const ja = new Date(now.getTime() - 5 * 60 * 60 * 1000) // Jamaica is UTC−5 all year (no daylight saving)
+  const month = ja.getUTCMonth() // 0-based: May = 4
+  const day = ja.getUTCDate()
+  return month === 4 && day >= 20 ? ja.getUTCFullYear() : null
+}
+
+function stormReminderHtml(name: string | null, year: number): string {
+  return wrapEmailHtml(
+    `Hurricane season starts on 1 June`,
+    `<p style="margin:0 0 14px;color:#1c2a25;line-height:1.6">Hi${name ? ` ${escapeHtml(name)}` : ''}, you asked us to remind you before the ${year} hurricane season. A few minutes now saves a scramble later:</p>
+     <ul style="margin:0 0 14px;padding-left:18px;color:#1c2a25;line-height:1.6">
+       <li>Charge your power stations and power banks, and check they still hold a charge.</li>
+       <li>Re-run your backup plan if you've added appliances since last year.</li>
+       <li>Save the storm page for offline use on your phone.</li>
+     </ul>
+     <a href="${siteUrl}/storm-ready" style="display:inline-block;background:#1f6b45;color:#fff;text-decoration:none;padding:11px 22px;border-radius:999px;font-weight:600">Check my storm plan</a>
+     <p style="margin:14px 0 0;color:#5b6b64;font-size:13px;line-height:1.5">You're getting this because you turned on the hurricane-season reminder. Turn it off any time in your account settings.</p>`,
+  )
+}
+
+/** One reminder a year to customers who opted in, in the last days of May. */
+export async function runStormSeasonReminder(now = new Date()): Promise<{ sent: number; season: number | null }> {
+  const season = stormReminderSeason(now)
+  if (season == null) return { sent: 0, season }
+  const candidates = await prisma.user.findMany({
+    where: { role: 'USER', emailVerified: { not: null }, deletedAt: null, notificationPrefs: { path: ['storm_season'], equals: true } },
+    select: { id: true, email: true, name: true },
+  })
+  if (candidates.length === 0) return { sent: 0, season }
+  const eligible = new Set((await filterSuppressed(candidates.map((c) => c.email))).map((e) => e.toLowerCase()))
+  let sent = 0
+  for (const c of candidates) {
+    const key = `storm-season:${season}:${c.id}`
+    if (!eligible.has(c.email.toLowerCase())) continue
+    if (await alreadySent(key)) continue
+    const delivered = await sendBulkEmail([c.email], 'Hurricane season starts on 1 June', stormReminderHtml(c.name, season))
+    if (delivered > 0) {
+      await markSent(key, c.email)
+      sent++
+    }
+  }
+  return { sent, season }
+}
+
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string))
 }

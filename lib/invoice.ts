@@ -201,7 +201,7 @@ export function buildInvoiceHtml(d: InvoiceData): string {
               ? `<div style="flex:1">
             <div style="font-family:${FONT_HEAD};color:#8fbf9c;text-transform:uppercase;font-size:9.5px;letter-spacing:.1em;font-weight:700">Register your device</div>
             <div style="color:#dbe6dd;font-size:12px;margin-top:7px;line-height:1.7">
-              Enter the serial above under My devices to track battery health and warranty.<br />
+              Enter the serial above under My devices to keep its warranty and purchase date to hand.<br />
               ${siteUrl.replace(/^https?:\/\//, '')}/hub/devices
             </div>
           </div>`

@@ -68,7 +68,7 @@ export default function ConsultForm({ checkupId, onClose }: { checkupId: string;
 
   if (status === 'sent') {
     return (
-      <div style={{ background: '#fff', border: '1px solid var(--color-border)', borderRadius: 20, padding: 26, textAlign: 'center' }}>
+      <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 20, padding: 26, textAlign: 'center' }}>
         <Check size={26} color="var(--ke-green-500)" style={{ marginBottom: 8 }} />
         <h3 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 17, margin: '0 0 4px' }}>We&apos;ve got it.</h3>
         <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)', margin: 0 }}>
@@ -79,7 +79,7 @@ export default function ConsultForm({ checkupId, onClose }: { checkupId: string;
   }
 
   return (
-    <div style={{ background: '#fff', border: '1px solid var(--color-border)', borderRadius: 20, padding: 26, position: 'relative' }}>
+    <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 20, padding: 26, position: 'relative' }}>
       <button
         type="button"
         onClick={onClose}

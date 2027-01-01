@@ -101,7 +101,7 @@ export default function ProfileNav({ tone = 'dark' }: ProfileNavProps) {
             fontFamily: 'var(--font-display)',
             fontWeight: 600,
             fontSize: 13,
-            color: '#e88585',
+            color: 'var(--ke-danger-text)',
           }}
         >
           <LogOut size={16} />

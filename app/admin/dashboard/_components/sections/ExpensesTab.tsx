@@ -236,7 +236,7 @@ export default function ExpensesTab() {
                       <div className="text-xs text-muted-foreground">
                         {e.date}
                         {e.editCount > 0 && (
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, marginLeft: 6, color: 'var(--ke-sun-500)' }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, marginLeft: 6, color: 'var(--color-warning-text)' }}>
                             <History size={10} /> edited ×{e.editCount}
                           </span>
                         )}
@@ -362,7 +362,7 @@ export default function ExpensesTab() {
                 <button
                   type="button"
                   onClick={() => setAddingCategory(true)}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginTop: 6, background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, color: 'var(--ke-green-700,#15803d)', padding: 0 }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginTop: 6, background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, color: 'var(--color-primary-strong)', padding: 0 }}
                 >
                   <Plus size={12} /> New category
                 </button>

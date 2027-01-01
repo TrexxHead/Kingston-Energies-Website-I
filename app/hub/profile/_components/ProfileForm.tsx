@@ -77,10 +77,11 @@ export default function ProfileForm({ initialName, initialUsername, initialEmail
       )}
 
       <div style={{ marginBottom: 14 }}>
-        <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: 'var(--color-text-muted)', marginBottom: 6 }}>
+        <label htmlFor="pf-name" style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: 'var(--color-text-muted)', marginBottom: 6 }}>
           Name
         </label>
         <input
+          id="pf-name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
@@ -91,16 +92,16 @@ export default function ProfileForm({ initialName, initialUsername, initialEmail
             border: '1.5px solid var(--color-border)',
             borderRadius: 10,
             fontSize: 14,
-            outline: 'none',
           }}
         />
       </div>
 
       <div style={{ marginBottom: 14 }}>
-        <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: 'var(--color-text-muted)', marginBottom: 6 }}>
+        <label htmlFor="pf-username" style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: 'var(--color-text-muted)', marginBottom: 6 }}>
           Username <span style={{ fontWeight: 400 }}>(optional, sign in with this or your email)</span>
         </label>
         <input
+          id="pf-username"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           placeholder="e.g. jowayne876"
@@ -113,16 +114,16 @@ export default function ProfileForm({ initialName, initialUsername, initialEmail
             border: '1.5px solid var(--color-border)',
             borderRadius: 10,
             fontSize: 14,
-            outline: 'none',
           }}
         />
       </div>
 
       <div style={{ marginBottom: 20 }}>
-        <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: 'var(--color-text-muted)', marginBottom: 6 }}>
+        <label htmlFor="pf-email" style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: 'var(--color-text-muted)', marginBottom: 6 }}>
           Email
         </label>
         <input
+          id="pf-email"
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -134,16 +135,16 @@ export default function ProfileForm({ initialName, initialUsername, initialEmail
             border: '1.5px solid var(--color-border)',
             borderRadius: 10,
             fontSize: 14,
-            outline: 'none',
           }}
         />
       </div>
 
       <div style={{ marginBottom: 20 }}>
-        <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: 'var(--color-text-muted)', marginBottom: 6 }}>
+        <label htmlFor="pf-need" style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: 'var(--color-text-muted)', marginBottom: 6 }}>
           What do you mainly need power for?
         </label>
         <select
+          id="pf-need"
           value={need}
           onChange={(e) => setNeed(e.target.value as CustomerNeed | '')}
           style={{
@@ -153,8 +154,7 @@ export default function ProfileForm({ initialName, initialUsername, initialEmail
             border: '1.5px solid var(--color-border)',
             borderRadius: 10,
             fontSize: 14,
-            outline: 'none',
-            background: '#fff',
+            background: 'var(--color-surface)',
             appearance: 'none',
           }}
         >
@@ -179,7 +179,7 @@ export default function ProfileForm({ initialName, initialUsername, initialEmail
           border: 'none',
           borderRadius: 999,
           background: 'var(--color-primary)',
-          color: '#fff',
+          color: 'var(--color-primary-contrast)',
           fontFamily: 'var(--font-display)',
           fontWeight: 600,
           fontSize: 13.5,

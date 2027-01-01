@@ -9,14 +9,14 @@ const SEGMENT = { VIP: 'VIP', Repeat: 'REPEAT', New: 'NEW' }
 // Names must match lib/catalog.ts exactly — the storefront joins price/stock by name.
 const PRODUCTS = [
   { name: 'Charmast 10,400', cat: 'powerbanks', sku: 'KE-PB-104', barcode: '8 901234 001', price: 5500, stock: 42, threshold: 10, spec: '10,400MAH · DIGITAL DISPLAY · USB-C & USB-A', badge: 'Best seller' },
-  { name: 'IFIDOL MagSafe Power Bank', cat: 'powerbanks', sku: 'KE-PB-MAG', barcode: '8 901234 002', price: 8000, stock: 20, threshold: 10, spec: 'MAGSAFE · 16,000MAH · 22.5W USB-C', badge: 'MagSafe' },
+  { name: 'IFIDOL MagSafe Power Bank', cat: 'powerbanks', sku: 'KE-PB-MAG', barcode: '8 901234 002', price: 8000, stock: 20, threshold: 10, spec: 'MAGSAFE · 12,000MAH · 20W USB-C', badge: 'MagSafe' },
   { name: 'UGREEN 10,000', cat: 'powerbanks', sku: 'KE-PB-UGR', barcode: '8 901234 006', price: 5500, stock: 20, threshold: 10, spec: 'MAGSAFE · 10,000MAH · MAGNETIC WIRELESS', badge: 'MagSafe' },
   { name: 'MIADY 10,000', cat: 'powerbanks', sku: 'KE-PB-MIA', barcode: '8 901234 005', price: 5500, stock: 24, threshold: 10, spec: '10,000MAH · 22.5W PD · COMPACT', badge: null },
   { name: 'OtterBox 10,000 Leather', cat: 'powerbanks', sku: 'KE-PB-OTT', barcode: '8 901234 003', price: 8000, stock: 15, threshold: 10, spec: '10,000MAH · PREMIUM · REPAIRABLE', badge: 'Repairable' },
   { name: '20W USB-C Fast Charger', cat: 'chargers', sku: 'KE-CH-020', barcode: '8 901234 010', price: 3000, stock: 60, threshold: 15, spec: '20W PD · IPHONE & ANDROID', badge: null },
   { name: 'USB-C to Lightning Charger 20W', cat: 'chargers', sku: 'KE-CH-LTG', barcode: '8 901234 012', price: 3000, stock: 40, threshold: 15, spec: 'USB-C TO LIGHTNING · 20W PD', badge: null },
   { name: 'Braided USB-C Cable', cat: 'chargers', sku: 'KE-CB-100', barcode: '8 901234 020', price: 2500, stock: 30, threshold: 15, spec: '6FT BRAIDED · FAST CHARGE', badge: null },
-  { name: 'Anker Power Station', cat: 'stations', sku: 'KE-ST-ANK', barcode: '8 901234 030', price: 25000, stock: 6, threshold: 5, spec: 'PORTABLE POWER STATION · AC + USB-C', badge: 'Flagship' },
+  { name: 'Anker Power Station', cat: 'stations', sku: 'KE-ST-ANK', barcode: '8 901234 030', price: 25000, stock: 6, threshold: 5, spec: '192WH · 2 USB-C + 2 USB-A · LIGHT', badge: 'Flagship' },
   { name: 'Litheli 100W Solar Panel', cat: 'stations', sku: 'KE-SL-100', barcode: '8 901234 032', price: 15000, stock: 8, threshold: 5, spec: '100W · FOLDABLE · IP54', badge: 'Solar-ready' },
   { name: 'Nulaxy Phone Stand', cat: 'accessories', sku: 'KE-AC-STD', barcode: '8 901234 040', price: 1500, stock: 25, threshold: 10, spec: 'ALUMINIUM · FOLDABLE', badge: null },
   { name: 'Tech Pouch', cat: 'accessories', sku: 'KE-AC-PCH', barcode: '8 901234 041', price: 2499, stock: 22, threshold: 10, spec: 'WATER-RESISTANT ORGANIZER', badge: null },
@@ -72,17 +72,7 @@ const NPS_RESPONSES = [
   { key: 'alicia', score: 7, source: 'SUPPORT' },
 ]
 
-// productId matches the lib/catalog.ts ids so each review can link to /product/<id>.
-const REVIEWS = [
-  { productId: 'pb10', author: 'Renée B.', location: 'Kingston', rating: 5, body: 'The Charmast 10,400 gets me through two full days on one charge. The LED read-out is a nice touch, no more guessing.' },
-  { productId: 'pbmag', author: 'Marcus D.', location: 'Portmore', rating: 5, body: 'The MagSafe bank snaps right onto my iPhone and tops it up wirelessly. 16,000mAh gets me through a whole weekend.' },
-  { productId: 'ch20', author: 'Alicia K.', location: 'Spanish Town', rating: 4, body: 'Tiny 20W USB-C charger that fills my phone crazy fast. Works with both my iPhone and my sister’s Android.' },
-  { productId: 'pbot', author: 'Devon R.', location: 'Kingston', rating: 5, body: 'The OtterBox leather bank looks premium and survived a drop off my desk. Feels built to last.' },
-  { productId: 'st300', author: 'Paula S.', location: 'Mandeville', rating: 5, body: 'Ran my fridge and fan through a 3-hour outage. Kingston Energies delivered exactly what they promised.' },
-  { productId: 'chcab', author: 'JoWayne F.', location: 'Kingston', rating: 5, body: 'Braided cable that actually lasts, fast charge every time and it hasn’t frayed after months of daily use.' },
-  { productId: 'pbmi', author: 'Simone A.', location: 'Ocho Rios', rating: 4, body: 'The MIADY is slim enough to disappear in my bag and the 22.5W output tops me up fast. Perfect on the go.' },
-  { productId: 'acst', author: 'Kemar T.', location: 'Kingston', rating: 5, body: 'Sturdy aluminium stand, folds flat, holds my phone at the perfect angle for calls. Great value.' },
-]
+// No demo reviews: the storefront would show them to customers as real ones.
 
 async function main() {
   // Admin user — credentials come from env. ALWAYS set ADMIN_PASSWORD before seeding a public DB.
@@ -174,18 +164,6 @@ async function main() {
     console.log(`Seeded ${TICKETS.length} support tickets`)
   } else {
     console.log('Tickets already present — skipping ticket seed')
-  }
-
-  // Reviews (only if empty)
-  if ((await prisma.review.count()) === 0) {
-    for (const r of REVIEWS) {
-      await prisma.review.create({
-        data: { productId: r.productId, author: r.author, location: r.location, rating: r.rating, body: r.body, verified: true },
-      })
-    }
-    console.log(`Seeded ${REVIEWS.length} reviews`)
-  } else {
-    console.log('Reviews already present — skipping review seed')
   }
 
   // NPS responses (only if empty) — a mix across order and support surveys

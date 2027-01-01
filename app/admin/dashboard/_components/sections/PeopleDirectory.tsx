@@ -108,7 +108,7 @@ export default function PeopleDirectory() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search by name, email or ID…"
-          style={{ width: '100%', height: 38, padding: '0 12px 0 34px', borderRadius: 11, border: '1.5px solid var(--color-border)', background: 'var(--color-surface-sunk)', fontSize: 13, color: 'var(--color-text)', outline: 'none' }}
+          style={{ width: '100%', height: 38, padding: '0 12px 0 34px', borderRadius: 11, border: '1.5px solid var(--color-border)', background: 'var(--color-surface-sunk)', fontSize: 13, color: 'var(--color-text)' }}
         />
       </div>
 
@@ -131,7 +131,7 @@ export default function PeopleDirectory() {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={p.photoUrl} alt="" width={38} height={38} style={{ borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
                 ) : (
-                  <div style={{ width: 38, height: 38, borderRadius: '50%', background: 'var(--color-primary-soft)', color: 'var(--color-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13, flexShrink: 0 }}>
+                  <div style={{ width: 38, height: 38, borderRadius: '50%', background: 'var(--color-primary-soft)', color: 'var(--color-primary-strong)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13, flexShrink: 0 }}>
                     {initials(`${p.firstName} ${p.lastName}`)}
                   </div>
                 )}

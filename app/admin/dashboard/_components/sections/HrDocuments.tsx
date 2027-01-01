@@ -115,7 +115,7 @@ export default function HrDocuments() {
                 {fileSize(data.storage.usedBytes)} of {fileSize(data.storage.quotaBytes)} used
               </div>
               {!data.storageEnabled && (
-                <div style={{ fontSize: 11, color: 'var(--ke-sun-500)', marginTop: 8 }}>File storage isn't configured yet — uploads are disabled.</div>
+                <div style={{ fontSize: 11, color: 'var(--color-warning-text)', marginTop: 8 }}>File storage isn't configured yet — uploads are disabled.</div>
               )}
             </>
           ) : (
@@ -176,14 +176,14 @@ export default function HrDocuments() {
                   onClick={() => setCurrentFolder(f.id)}
                   style={{ ...cardStyle, borderRadius: 14, padding: 14, textAlign: 'left', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 10 }}
                 >
-                  <Folder size={20} color="var(--ke-sun-400)" fill="var(--ke-sun-50)" />
+                  <Folder size={20} color="var(--ke-sun-400)" fill="var(--color-warning-soft)" />
                   <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</div>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                     <span style={{ fontSize: 11, color: 'var(--color-text-subtle)' }}>{f.itemCount} item{f.itemCount === 1 ? '' : 's'}</span>
                     {f.sharedWith.length > 0 && (
                       <div style={{ display: 'flex' }}>
                         {f.sharedWith.slice(0, 3).map((m, i) => (
-                          <div key={m.id} title={m.name} style={{ width: 20, height: 20, borderRadius: '50%', marginLeft: i === 0 ? 0 : -6, border: '1.5px solid var(--color-surface)', background: 'var(--color-primary-soft)', color: 'var(--color-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 8, fontWeight: 700, fontFamily: 'var(--font-display)' }}>
+                          <div key={m.id} title={m.name} style={{ width: 20, height: 20, borderRadius: '50%', marginLeft: i === 0 ? 0 : -6, border: '1.5px solid var(--color-surface)', background: 'var(--color-primary-soft)', color: 'var(--color-primary-strong)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 8, fontWeight: 700, fontFamily: 'var(--font-display)' }}>
                             {initials(m.name)}
                           </div>
                         ))}

@@ -34,7 +34,7 @@ export default function RecoverPage() {
             </div>
             <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
               {SAFETY_FIRST.map((s) => (
-                <li key={s} style={{ fontSize: 13, color: 'rgba(234,242,236,.85)', lineHeight: 1.55 }}>{s}</li>
+                <li key={s} style={{ fontSize: 13, color: 'rgb(var(--ke-text-rgb) / .85)', lineHeight: 1.55 }}>{s}</li>
               ))}
             </ul>
           </div>

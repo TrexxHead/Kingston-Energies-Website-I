@@ -31,7 +31,7 @@ export async function GET() {
       where: { role: 'USER' },
       orderBy: { createdAt: 'asc' },
       include: {
-        orders: { select: { total: true, createdAt: true, shippingAddress: true, company: true, companyTrn: true }, orderBy: { createdAt: 'asc' } },
+        orders: { select: { status: true, total: true, createdAt: true, shippingAddress: true, company: true, companyTrn: true }, orderBy: { createdAt: 'asc' } },
         tickets: { select: { status: true } },
       },
     }),
@@ -101,9 +101,11 @@ export async function GET() {
 
   const customers = users.map((u) => {
     const folded = foldedIntoUser.get(u.email.toLowerCase())
-    const orderCount = u.orders.length + (folded?.count ?? 0)
-    const ltv = u.orders.reduce((sum, o) => sum + o.total, 0) + (folded?.ltv ?? 0)
-    let lastOrder = u.orders.reduce<Date | null>(
+    // A cancelled order earned nothing: it still supplies an address, but not spend, count or recency.
+    const valid = u.orders.filter((o) => o.status !== 'CANCELLED')
+    const orderCount = valid.length + (folded?.count ?? 0)
+    const ltv = valid.reduce((sum, o) => sum + o.total, 0) + (folded?.ltv ?? 0)
+    let lastOrder = valid.reduce<Date | null>(
       (latest, o) => (latest === null || o.createdAt > latest ? o.createdAt : latest),
       null
     )

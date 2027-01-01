@@ -96,7 +96,7 @@ export default function AccountingTab() {
         <div style={{ flex: 1, minWidth: 220 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {status && status.balanced ? (
-              <CheckCircle2 size={16} color="var(--ke-green-600)" />
+              <CheckCircle2 size={16} color="var(--color-primary)" />
             ) : (
               <AlertTriangle size={16} color="var(--ke-sun-500)" />
             )}
@@ -110,7 +110,7 @@ export default function AccountingTab() {
               : 'Loading…'}
           </p>
           {status && unposted > 0 && (
-            <p style={{ fontSize: 12.5, color: 'var(--ke-sun-600, #b45309)', margin: '6px 0 0', fontWeight: 600 }}>
+            <p style={{ fontSize: 12.5, color: 'var(--color-warning-strong)', margin: '6px 0 0', fontWeight: 600 }}>
               {unposted} operational record{unposted === 1 ? '' : 's'} not yet journalled. Run Sync to bring the books current.
             </p>
           )}
@@ -209,15 +209,15 @@ function ChartOfAccounts({ onChanged }: { onChanged: () => void }) {
                     onClick={() => setOpenAccount(a)}
                     style={{
                       display: 'grid', gridTemplateColumns: '70px 1fr auto 20px', gap: 12, alignItems: 'center', width: '100%',
-                      padding: '11px 18px', borderTop: '1px solid var(--color-border)', background: 'transparent',
-                      border: 'none', borderTopStyle: 'solid', cursor: 'pointer', textAlign: 'left',
+                      padding: '11px 18px', background: 'transparent',
+                      borderWidth: '1px 0 0', borderStyle: 'solid', borderColor: 'var(--color-border)', cursor: 'pointer', textAlign: 'left',
                     }}
                   >
                     <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--color-text-muted)' }}>{a.code}</span>
                     <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
                       <span style={{ fontSize: 13, fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{a.name}</span>
                       {a.isBank && <Badge tone="blue">Bank</Badge>}
-                      {a.isSystem && <Badge tone="grey">System</Badge>}
+                      {a.isSystem && <span className="kad-sys"><Badge tone="grey">System</Badge></span>}
                     </span>
                     <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13, whiteSpace: 'nowrap' }}>{fmt(Math.round(a.balance))}</span>
                     <ChevronRight size={14} color="var(--color-text-subtle)" />
@@ -711,7 +711,7 @@ function BalanceSheet() {
         </div>
 
         {Math.abs(data.outOfBalance) >= 1 && (
-          <p style={{ fontSize: 12.5, color: 'var(--ke-sun-600,#b45309)', fontWeight: 600, marginTop: 14 }}>
+          <p style={{ fontSize: 12.5, color: 'var(--color-warning-strong)', fontWeight: 600, marginTop: 14 }}>
             Out of balance by {fmt(Math.round(data.outOfBalance))}. Check the trial balance for an unbalanced entry.
           </p>
         )}

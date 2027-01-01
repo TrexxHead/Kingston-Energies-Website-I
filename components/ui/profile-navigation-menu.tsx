@@ -35,8 +35,8 @@ export interface ProfileNavigationMenuProps {
   /** Panel width in px — kept fixed regardless of trigger width. */
   panelWidth?: number
   /** 'dark' fits a dark surface (the public navbar); 'light' fits a light
-   *  one (the Hub's white top bar). The panel itself always stays dark —
-   *  it's a floating overlay, not part of the surface it opens from. */
+   *  one (the Hub's white top bar). The panel itself follows the
+   *  visitor's light or dark mode. */
   tone?: 'dark' | 'light'
 }
 
@@ -50,7 +50,7 @@ const SPRING = { type: 'spring' as const, stiffness: 380, damping: 32, mass: 0.6
 
 /**
  * A disclosure — not an ARIA menu/listbox — anchored to its trigger like a
- * standard dropdown: a compact pill in the navbar unfolds a panel beneath
+ * standard dropdown: a round avatar in the navbar unfolds a panel beneath
  * it, without pushing surrounding layout around (the panel is positioned
  * absolute, off the document flow). Trigger is a plain button; destinations
  * are plain links inside a labelled <nav>, so Tab moves through them
@@ -118,9 +118,9 @@ export default function ProfileNavigationMenu({
   }, [shortcutKey])
 
   const panelTransition = reduceMotion ? { duration: 0.15 } : SPRING
-  const triggerBorder = tone === 'light' ? 'rgba(13,23,20,.14)' : 'rgba(255,255,255,.14)'
-  const triggerBg = tone === 'light' ? (open ? 'rgba(13,23,20,.08)' : 'rgba(13,23,20,.04)') : open ? 'rgba(255,255,255,.1)' : 'rgba(255,255,255,.05)'
-  const triggerText = tone === 'light' ? 'var(--color-text, #0d1714)' : '#fff'
+  // The ring and hover fill come from the text colour, so they stay visible on either tone in light and dark.
+  const triggerText = tone === 'light' ? 'var(--color-text, var(--ke-dark-bg))' : 'var(--ke-ink-strong)'
+  const tint = (pct: number) => `color-mix(in srgb, currentColor ${pct}%, transparent)`
 
   return (
     <div ref={rootRef} className={className} style={{ position: 'relative', display: 'inline-flex' }}>
@@ -136,33 +136,21 @@ export default function ProfileNavigationMenu({
         whileTap={reduceMotion ? undefined : { scale: 0.94 }}
         transition={SPRING}
         style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          height: 36,
-          padding: '0 6px 0 4px',
+          display: 'grid',
+          placeItems: 'center',
+          flex: 'none',
+          width: 40,
+          height: 40,
+          padding: 0,
           borderRadius: 999,
-          border: `1px solid ${triggerBorder}`,
-          background: triggerBg,
+          border: `1px solid ${tint(open ? 40 : 24)}`,
+          background: tint(open ? 14 : 7),
+          color: triggerText,
           cursor: 'pointer',
-          maxWidth: 160,
         }}
       >
-        <span style={{ flex: 'none', width: 28, height: 28, borderRadius: '50%', overflow: 'hidden' }} aria-hidden="true">
+        <span style={{ width: 30, height: 30, borderRadius: '50%', overflow: 'hidden' }} aria-hidden="true">
           {avatar}
-        </span>
-        <span
-          style={{
-            fontFamily: 'var(--font-display)',
-            fontWeight: 600,
-            fontSize: 12.5,
-            color: triggerText,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          {name}
         </span>
       </motion.button>
 
@@ -183,18 +171,17 @@ export default function ProfileNavigationMenu({
               right: 0,
               width: panelWidth,
               transformOrigin: 'top right',
-              background: 'rgba(20,31,27,.92)',
-              backdropFilter: 'blur(18px)',
-              WebkitBackdropFilter: 'blur(18px)',
-              border: '1px solid rgba(255,255,255,.1)',
+              maxWidth: 'calc(100vw - 72px)',
+              background: 'var(--ke-dark-raised)', // solid: follows light/dark with the text on it
+              border: '1px solid rgb(var(--ke-fg-rgb) / .1)',
               borderRadius: 18,
               boxShadow: '0 24px 56px rgba(0,0,0,.45)',
               overflow: 'hidden',
               zIndex: 60,
             }}
           >
-            {/* Identity header — repeats name + subtitle in full, since the
-                collapsed trigger truncates the name to fit the navbar. */}
+            {/* Identity header — the resting trigger is only the avatar, so the
+                name and e-mail are shown here. */}
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 12px 10px' }}>
               <span style={{ flex: 'none', width: 34, height: 34, borderRadius: '50%', overflow: 'hidden' }} aria-hidden="true">
                 {avatar}
@@ -206,7 +193,7 @@ export default function ProfileNavigationMenu({
                     fontFamily: 'var(--font-display)',
                     fontWeight: 700,
                     fontSize: 13.5,
-                    color: '#fff',
+                    color: 'var(--ke-ink-strong)',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
@@ -218,7 +205,7 @@ export default function ProfileNavigationMenu({
                   style={{
                     display: 'block',
                     fontSize: 11,
-                    color: 'rgba(255,255,255,.5)',
+                    color: 'rgb(var(--ke-fg-rgb) / max(.5, var(--ke-text-min-a)))',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
                     whiteSpace: 'nowrap',
@@ -233,8 +220,8 @@ export default function ProfileNavigationMenu({
                     flex: 'none',
                     fontFamily: 'var(--font-mono)',
                     fontSize: 10.5,
-                    color: 'rgba(255,255,255,.4)',
-                    border: '1px solid rgba(255,255,255,.14)',
+                    color: 'rgb(var(--ke-fg-rgb) / max(.4, var(--ke-text-min-a)))',
+                    border: '1px solid rgb(var(--ke-fg-rgb) / .14)',
                     borderRadius: 6,
                     padding: '2px 6px',
                   }}
@@ -244,7 +231,7 @@ export default function ProfileNavigationMenu({
               )}
             </div>
 
-            <div style={{ borderTop: '1px solid rgba(255,255,255,.08)', padding: '6px 8px 8px', maxHeight: 'min(60dvh, 30rem)', overflowY: 'auto', overscrollBehavior: 'contain' }}>
+            <div style={{ borderTop: '1px solid rgb(var(--ke-fg-rgb) / .08)', padding: '6px 8px 8px', maxHeight: 'min(60dvh, 30rem)', overflowY: 'auto', overscrollBehavior: 'contain' }}>
               {sections.map((section, i) => (
                 <nav key={section.label ?? i} aria-label={section.label ?? 'Profile navigation'} style={{ padding: '4px 0' }}>
                   {section.label && (
@@ -254,7 +241,7 @@ export default function ProfileNavigationMenu({
                         fontSize: 10,
                         letterSpacing: '.18em',
                         textTransform: 'uppercase',
-                        color: 'rgba(255,255,255,.35)',
+                        color: 'rgb(var(--ke-fg-rgb) / max(.35, var(--ke-text-min-a)))',
                         padding: '2px 6px 6px',
                       }}
                     >
@@ -282,19 +269,19 @@ export default function ProfileNavigationMenu({
                               fontWeight: 600,
                               fontSize: 13,
                               textDecoration: 'none',
-                              color: active ? '#fff' : 'rgba(255,255,255,.78)',
+                              color: active ? 'var(--ke-ink-strong)' : 'rgb(var(--ke-fg-rgb) / .78)',
                               background: active ? 'rgba(147,201,63,.18)' : 'transparent',
                             }}
                           >
                             {item.icon && (
-                              <span style={{ flex: 'none', display: 'flex', color: active ? 'var(--ke-green-400,#93c93f)' : 'rgba(255,255,255,.5)' }} aria-hidden="true">
+                              <span style={{ flex: 'none', display: 'flex', color: active ? 'var(--ke-accent-text)' : 'rgb(var(--ke-fg-rgb) / max(.5, var(--ke-text-min-a)))' }} aria-hidden="true">
                                 {item.icon}
                               </span>
                             )}
                             <span style={{ flex: 1, minWidth: 0 }}>
                               {item.label}
                               {item.description && (
-                                <span style={{ display: 'block', fontSize: 10.5, fontWeight: 500, color: 'rgba(255,255,255,.4)' }}>{item.description}</span>
+                                <span style={{ display: 'block', fontSize: 10.5, fontWeight: 500, color: 'rgb(var(--ke-fg-rgb) / max(.4, var(--ke-text-min-a)))' }}>{item.description}</span>
                               )}
                             </span>
                           </Link>
@@ -305,7 +292,7 @@ export default function ProfileNavigationMenu({
                 </nav>
               ))}
 
-              {footer && <div style={{ borderTop: '1px solid rgba(255,255,255,.08)', marginTop: 4, paddingTop: 6 }}>{footer}</div>}
+              {footer && <div style={{ borderTop: '1px solid rgb(var(--ke-fg-rgb) / .08)', marginTop: 4, paddingTop: 6 }}>{footer}</div>}
             </div>
           </motion.div>
         )}

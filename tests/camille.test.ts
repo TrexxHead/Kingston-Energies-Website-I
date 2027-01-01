@@ -27,9 +27,10 @@ describe('fallbackAnswer', () => {
     expect(answer).toMatch(/paypal|google pay/)
   })
 
-  it('quotes prices in JMD, never GBP', () => {
+  it('sends price questions to the live shop instead of quoting a stored price (audit §22.2)', () => {
     const answer = fallbackAnswer('how much is a power bank?')
-    expect(answer).toContain('J$')
+    expect(answer).toContain('/shop?category=powerbanks')
+    expect(answer).not.toMatch(/J\$\d/)
     expect(answer).not.toContain('£')
   })
 

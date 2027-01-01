@@ -121,7 +121,6 @@ export default function CommandPalette({ commands }: { commands: Command[] }) {
             style={{
               flex: 1,
               border: 'none',
-              outline: 'none',
               background: 'transparent',
               fontSize: 14.5,
               fontFamily: 'var(--font-body)',

@@ -44,7 +44,7 @@ export default function FeedPreview() {
         <h3 style={{ ...h3Style, margin: 0 }}>Needs a decision</h3>
         <Link
           href="/admin/dashboard/finance/feed"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5, fontWeight: 600, color: 'var(--color-primary)', textDecoration: 'none' }}
+          style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12.5, fontWeight: 600, color: 'var(--color-primary-strong)', textDecoration: 'none' }}
         >
           Business feed{counts && counts.open > items.length ? ` (${counts.open})` : ''} <ArrowRight size={13} />
         </Link>
@@ -73,7 +73,7 @@ export default function FeedPreview() {
               {i.priority === 'URGENT' ? (
                 <AlertTriangle size={14} style={{ color: STATUS.critical, flexShrink: 0 }} aria-label="Urgent" />
               ) : (
-                <AlertCircle size={14} style={{ color: 'var(--ke-sun-600,#b45309)', flexShrink: 0 }} aria-label="Needs a look" />
+                <AlertCircle size={14} style={{ color: 'var(--color-warning-strong)', flexShrink: 0 }} aria-label="Needs a look" />
               )}
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ display: 'block', fontSize: 13.5, fontWeight: 600, color: CHROME.text }}>{i.title}</span>

@@ -55,7 +55,7 @@ export default function ApplianceLabelPage() {
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-text-subtle)' }}>
                   Calculated wattage
                 </div>
-                <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 30, color: 'var(--ke-green-700)', margin: '4px 0 2px' }}>
+                <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 30, color: 'var(--color-primary-strong)', margin: '4px 0 2px' }}>
                   {Math.round(watts)}W
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--color-text-muted)' }}>{volts}V × {amps}A</div>

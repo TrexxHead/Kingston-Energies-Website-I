@@ -45,18 +45,18 @@ export default function DirectoryPage() {
                     </p>
                     <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
                       {entry.phone && (
-                        <a href={`tel:${entry.phone}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: 'var(--ke-green-700)', textDecoration: 'none' }}>
+                        <a href={`tel:${entry.phone}`} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700, color: 'var(--color-primary-strong)', textDecoration: 'none' }}>
                           <Phone size={13} /> {entry.phone}
                         </a>
                       )}
-                      <a href={entry.url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--ke-green-600)', textDecoration: 'none' }}>
+                      <a href={entry.url} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: 'var(--color-primary-strong)', textDecoration: 'none' }}>
                         Visit site <ExternalLink size={12} />
                       </a>
                     </div>
                   </div>
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10, color: 'var(--color-text-subtle)', textAlign: 'right', flexShrink: 0 }}>
-                    <div>SOURCE: {entry.source}</div>
-                    <div>LAST CHECKED: {entry.lastReviewed}</div>
+                  <div style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--color-text-muted)' }}>
+                    <div>From: {entry.source}</div>
+                    <div>Checked: {entry.lastReviewed}</div>
                   </div>
                 </div>
               </div>

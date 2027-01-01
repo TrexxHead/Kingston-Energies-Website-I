@@ -65,7 +65,7 @@ export default function StormPrepChecklistPage() {
             return (
               <div key={timing} style={{ ...wizardCard, marginBottom: 18 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--ke-green-700)' }}>
+                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-primary-strong)' }}>
                     {TIMING_LABEL[timing]}
                   </span>
                   <span style={{ fontSize: 12, color: 'var(--color-text-subtle)' }}>{doneInSection} of {items.length}</span>
@@ -88,7 +88,7 @@ export default function StormPrepChecklistPage() {
                           style={{
                             width: 20, height: 20, borderRadius: 6, flexShrink: 0,
                             border: isChecked ? 'none' : '1.5px solid var(--color-border-strong)',
-                            background: isChecked ? 'var(--ke-green-500)' : '#fff',
+                            background: isChecked ? 'var(--ke-green-500)' : 'var(--color-surface)',
                             display: 'flex', alignItems: 'center', justifyContent: 'center',
                           }}
                         >

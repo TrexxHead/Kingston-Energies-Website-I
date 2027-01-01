@@ -1,5 +1,6 @@
 'use client'
 
+import PasswordInput from '@/components/ui/PasswordInput'
 import { useState } from 'react'
 
 export default function ChangePassword() {
@@ -52,8 +53,8 @@ export default function ChangePassword() {
             fontSize: 12.5,
             padding: '9px 12px',
             borderRadius: 9,
-            background: msg.tone === 'ok' ? 'var(--ke-green-50)' : 'var(--color-danger-soft)',
-            color: msg.tone === 'ok' ? 'var(--ke-green-700)' : 'var(--color-danger)',
+            background: msg.tone === 'ok' ? 'var(--color-primary-soft)' : 'var(--color-danger-soft)',
+            color: msg.tone === 'ok' ? 'var(--color-primary-strong)' : 'var(--color-danger)',
           }}
         >
           {msg.text}
@@ -89,8 +90,7 @@ function Field({ label, value, onChange }: { label: string; value: string; onCha
   return (
     <label style={{ display: 'block' }}>
       <span style={{ fontSize: 12.5, color: 'var(--color-text-muted)', display: 'block', marginBottom: 5 }}>{label}</span>
-      <input
-        type="password"
+      <PasswordInput
         value={value}
         onChange={(e) => onChange(e.target.value)}
         required
@@ -101,7 +101,6 @@ function Field({ label, value, onChange }: { label: string; value: string; onCha
           border: '1px solid var(--color-border)',
           borderRadius: 10,
           fontSize: 14,
-          outline: 'none',
         }}
       />
     </label>

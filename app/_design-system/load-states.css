@@ -1,0 +1,32 @@
+/* Integration states (audit §24.3, P1.8) — components/net/LoadNotice.tsx */
+.ke-load { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 10px 12px; border-radius: 12px; font-size: 13.5px; line-height: 1.5; border: 1px solid var(--ke-dark-hairline); color: var(--ke-dark-text-muted); background: transparent }
+.ke-load > svg { flex: none; margin-top: 2px }
+.ke-load.is-compact { padding: 6px 10px; font-size: 12.5px }
+.ke-load.is-loading { border-style: dashed }
+.ke-load.is-empty > svg { color: var(--ke-dark-text-muted) }
+.ke-load.is-failed { flex-wrap: wrap; border-color: color-mix(in srgb, var(--ke-warn-text) 55%, transparent); background: color-mix(in srgb, var(--ke-warn-text) 8%, transparent); color: var(--ke-dark-text) }
+.ke-load.is-failed > svg { color: var(--ke-warn-text) }
+.ke-load.is-failed > span, .ke-load.is-partial > div { flex: 1 1 220px; min-width: 0 }
+.ke-load.is-partial p { margin: 0 }
+.ke-load.is-partial ul { margin: 4px 0 0; padding-left: 18px; color: var(--ke-dark-text-muted) }
+.ke-load.is-stale { border-color: color-mix(in srgb, var(--ke-info-text) 45%, transparent); background: color-mix(in srgb, var(--ke-info-text) 7%, transparent) }
+.ke-load.is-stale > svg { color: var(--ke-info-text) }
+.ke-load__retry { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 12px; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: var(--ke-dark-text); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; margin-left: auto }
+.ke-load__retry:hover { color: var(--ke-ink-strong) }
+@media (prefers-reduced-motion: no-preference) { .ke-load__spin { animation: ke-load-spin 1s linear infinite } }
+@keyframes ke-load-spin { to { transform: rotate(360deg) } }
+
+.ke-offline-banner { position: fixed; left: 16px; right: 16px; margin: 0 auto; width: fit-content; top: calc(env(safe-area-inset-top, 0px) + 76px); z-index: 1200; display: flex; align-items: flex-start; gap: 8px; max-width: 560px; padding: 10px 14px; border-radius: 14px; font-size: 13.5px; line-height: 1.45; color: #f4f7f5; background: #1b2420; border: 1px solid rgba(255, 255, 255, .16); box-shadow: 0 10px 30px rgba(0, 0, 0, .35) }
+.ke-offline-banner[hidden] { display: none }
+.ke-offline-banner > svg { flex: none; margin-top: 2px; color: #f6c66b }
+@media print { .ke-offline-banner { display: none } }
+
+/* Storefront / hub pages use the semantic tokens (html[data-theme]), not the dark-design ones. */
+.ke-load.is-semantic { color: var(--color-text-muted); border-color: var(--color-border) }
+.ke-load.is-semantic.is-failed { color: var(--color-text); border-color: color-mix(in srgb, var(--color-danger) 45%, transparent); background: color-mix(in srgb, var(--color-danger) 6%, transparent) }
+.ke-load.is-semantic.is-failed > svg { color: var(--color-danger) }
+.ke-load.is-semantic.is-partial ul { color: var(--color-text-muted) }
+.ke-load.is-semantic.is-stale { border-color: var(--color-border); background: transparent }
+.ke-load.is-semantic.is-stale > svg { color: var(--color-primary-strong) }
+.ke-load.is-semantic .ke-load__retry { color: var(--color-text) }
+.ke-load.is-semantic .ke-load__retry:hover { color: var(--color-primary-strong) }

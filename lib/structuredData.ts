@@ -32,7 +32,7 @@ export function organizationSchema() {
     url: SITE_URL,
     logo: absoluteUrl('/images/logo-mark.png'),
     description:
-      'Premium portable power for everyone: power banks, fast chargers, cables and power stations, built in Kingston, Jamaica.',
+      'Power banks, chargers, backup batteries and solar for Jamaican homes and businesses, from a Kingston shop.',
     email: 'kingstonenergygroup@outlook.com',
     telephone: '+1-876-338-9958',
     address: { '@type': 'PostalAddress', addressCountry: 'JM' },
@@ -60,7 +60,7 @@ export function websiteSchema() {
     '@id': `${SITE_URL}/#website`,
     name: 'Kingston Energies',
     url: SITE_URL,
-    description: 'Portable power banks, fast chargers, cables and power stations, built in Kingston, Jamaica.',
+    description: 'Power banks, fast chargers, cables, backup batteries and solar, sold from Kingston, Jamaica.',
     inLanguage: 'en-JM',
     publisher: { '@id': `${SITE_URL}/#organization` },
   }

@@ -33,3 +33,6 @@ export function dispatchConsentChange(consent: Consent): void {
     /* no window (SSR) */
   }
 }
+
+/** Fired on `window` to open the cookie choices from anywhere (the footer link). */
+export const OPEN_COOKIE_CHOICES = 'ke-cookie-choices'

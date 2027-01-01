@@ -201,7 +201,7 @@ export default function CampaignsCard() {
                     {c.status === 'SCHEDULED' && c.scheduledAt ? ` · ${c.scheduledAt.replace('T', ' ')}` : ''}
                   </div>
                   {c.status === 'SENT' && (
-                    <div style={{ fontSize: 11, color: c.attributedRevenue > 0 ? 'var(--ke-green-700)' : 'var(--color-text-subtle)', marginTop: 2 }}>
+                    <div style={{ fontSize: 11, color: c.attributedRevenue > 0 ? 'var(--color-primary-strong)' : 'var(--color-text-subtle)', marginTop: 2 }}>
                       {c.attributedRevenue > 0 ? `${fmt(c.attributedRevenue)} attributed · ${c.attributedOrders} orders` : 'No attributed orders yet'}
                       {c.expenseId ? ` · ${fmt(c.spend ?? 0)} spend logged in Finance` : ''}
                     </div>
@@ -215,7 +215,7 @@ export default function CampaignsCard() {
                   title="Copy tracking link (attributes orders to this campaign when clicked)"
                   style={iconBtn}
                 >
-                  {copiedId === c.id ? <Check size={13} color="var(--ke-green-600)" /> : <Link2 size={13} />}
+                  {copiedId === c.id ? <Check size={13} color="var(--color-primary)" /> : <Link2 size={13} />}
                 </button>
                 {c.status !== 'SENT' && (
                   <button type="button" onClick={() => send(c)} aria-label="Send" title="Send / action now" style={iconBtn}><Send size={13} /></button>
@@ -272,7 +272,7 @@ export default function CampaignsCard() {
                 <TextInput label="Subject" value={form.subject} onChange={(v) => setForm({ ...form, subject: v })} placeholder="⚡ 20% off this weekend" />
                 <label style={{ display: 'block' }}>
                   <span style={{ display: 'block', fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, marginBottom: 6 }}>Message</span>
-                  <textarea value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} rows={5} placeholder="Write your email…" style={{ width: '100%', padding: '10px 12px', border: '1.5px solid var(--color-border)', borderRadius: 11, fontFamily: 'var(--font-body)', fontSize: 13.5, resize: 'vertical', outline: 'none' }} />
+                  <textarea value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} rows={5} placeholder="Write your email…" style={{ width: '100%', padding: '10px 12px', border: '1.5px solid var(--color-border)', borderRadius: 11, fontFamily: 'var(--font-body)', fontSize: 13.5, resize: 'vertical' }} />
                 </label>
               </>
             )}

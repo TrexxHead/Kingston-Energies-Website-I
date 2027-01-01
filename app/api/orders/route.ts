@@ -8,10 +8,10 @@ import { sendOrderConfirmation, sendNewOrderAlert } from '@/lib/email'
 import { bulkDiscountForLines, firstOrderDiscount } from '@/lib/pricing'
 import { validatePromo } from '@/lib/promo'
 import { isFirstTimeCustomer } from '@/lib/customerHistory'
-import { deliveryFee, deliveryLineLabel } from '@/lib/delivery'
+import { deliveryFee, deliveryLineLabel, isParish } from '@/lib/delivery'
 import { resolvePointsRedemption, redeemPointsAtomic, PointsUnavailableError } from '@/lib/pointsRedemption'
 import { postOrderCogs, postOrderRevenue } from '@/lib/ledger/post'
-import { validateCartPrices } from '@/lib/cartValidation'
+import { validateCartPrices, checkCartStock } from '@/lib/cartValidation'
 import { trackToken } from '@/lib/trackToken'
 import { logServerError } from '@/lib/clientLog'
 import { fulfillOrderItems, InsufficientStockError } from '@/lib/orderFulfillment'
@@ -27,7 +27,7 @@ const orderSchema = z.object({
   shippingAddress: z.string().max(400).optional(),
   billingAddress: z.string().max(400).optional(),
   cartId: z.string().max(60).optional(),
-  parish: z.string().max(60).optional(),
+  parish: z.string().max(60).optional().refine((p) => p === undefined || isParish(p), 'Choose a Jamaican parish.'),
   deliveryMethod: z.enum(['standard', 'express', 'pickup']).optional(),
   paymentMethod: z.enum(['bank', 'lynk', 'paypal', 'cod', 'card']).optional(),
   promoCode: z.string().max(40).optional(),
@@ -87,6 +87,11 @@ export async function POST(request: Request) {
     if (!priceCheck.ok) {
       return NextResponse.json({ error: priceCheck.error }, { status: 400 })
     }
+    // Say exactly what's short before trying; the decrement below stays the real guard against a race.
+    const stockCheck = await checkCartStock(items)
+    if (!stockCheck.ok) {
+      return NextResponse.json({ error: stockCheck.error }, { status: 409 })
+    }
 
     const gross = items.reduce((sum, i) => sum + i.price * i.qty, 0)
     const bulkDiscount = bulkDiscountForLines(items)
@@ -101,7 +106,7 @@ export async function POST(request: Request) {
     const firstTime = await isFirstTimeCustomer(userId, contactEmail)
     const firstOrderDisc = firstOrderDiscount(items, firstTime)
     // Delivery fee is recomputed server-side from the rate sheet — never trust a client-sent amount.
-    const fee = deliveryMethod && parish ? deliveryFee(deliveryMethod, parish) : 0
+    const fee = deliveryMethod && parish ? deliveryFee(deliveryMethod, parish, gross) : 0
     const total = Math.max(0, gross - bulkDiscount - promoDiscount - pointsDiscount - firstOrderDisc) + fee
     const recordedItems = [
       ...items,

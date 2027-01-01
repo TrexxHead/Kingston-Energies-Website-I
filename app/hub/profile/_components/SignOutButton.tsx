@@ -12,7 +12,7 @@ export default function SignOutButton() {
         padding: '0 18px',
         border: '1.5px solid var(--color-border)',
         borderRadius: 999,
-        background: '#fff',
+        background: 'var(--color-surface)',
         color: 'var(--color-text)',
         fontFamily: 'var(--font-display)',
         fontWeight: 600,

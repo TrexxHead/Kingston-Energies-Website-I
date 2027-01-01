@@ -24,11 +24,13 @@ export interface Product {
   badgeTone?: BadgeTone
   featured?: boolean
   cap?: string
+  /** Energy printed on the label, in Wh. Preferred over working it out from mAh. */
+  capWh?: number
   ports?: string
   speed?: string
   best?: string
   warranty?: string
-  /** Rated max continuous output in watts, from the manufacturer spec — never a surge/startup rating. */
+  /** Rated max total output in watts (USB and any AC), from the manufacturer spec — never a surge/startup rating. */
   outputWatts?: number
   /** Capacity/model options selectable on the product page (changes price). */
   variants?: ProductVariant[]
@@ -50,7 +52,6 @@ export const CATALOG: Product[] = [
     featured: true,
     cap: '10,400mAh',
     ports: 'USB-C · USB-A · Micro',
-    speed: '2× fast',
     best: 'Everyday carry',
     warranty: KE_WARRANTY,
     variants: [
@@ -62,16 +63,17 @@ export const CATALOG: Product[] = [
     id: 'pbmag',
     cat: 'powerbanks',
     name: 'IFIDOL MagSafe Power Bank',
-    spec: 'MAGSAFE · 16,000MAH · 22.5W USB-C',
+    spec: 'MAGSAFE · 12,000MAH · 20W USB-C',
     price: 8000,
     image: '/images/ifidol-1.jpg',
     gallery: ['/images/ifidol-1.jpg', '/images/ifidol-2.jpg', '/images/ifidol-3.jpg', '/images/ifidol-4.jpg', '/images/ifidol-5.jpg', '/images/ifidol-6.jpg'],
     badge: 'MagSafe',
     badgeTone: 'blue',
     featured: true,
-    cap: '16,000mAh',
-    ports: 'USB-C · MagSafe wireless',
-    speed: '15W wireless · 22.5W wired',
+    cap: '12,000mAh',
+    capWh: 46.2,
+    ports: 'USB-C · USB-A · MagSafe wireless',
+    speed: '15W wireless · 20W USB-C · 22.5W USB-A',
     best: 'iPhone 12–16',
     warranty: KE_WARRANTY,
   },
@@ -99,7 +101,6 @@ export const CATALOG: Product[] = [
     image: '/images/miady-1.jpg',
     cap: '10,000mAh',
     ports: 'USB-C · USB-A',
-    speed: '2× fast',
     best: 'Everyday carry',
     warranty: KE_WARRANTY,
   },
@@ -115,7 +116,6 @@ export const CATALOG: Product[] = [
     badgeTone: 'blue',
     cap: '10,000mAh',
     ports: 'USB-C · USB-A',
-    speed: '2× fast',
     best: 'Everyday carry',
     warranty: KE_WARRANTY,
   },
@@ -153,7 +153,7 @@ export const CATALOG: Product[] = [
     name: 'USB-C to Lightning Cable',
     spec: '6FT · USB-C TO LIGHTNING · FAST CHARGE',
     price: 1500,
-    image: null,
+    image: '/images/lightning-cable.jpg',
     warranty: KE_WARRANTY,
   },
   {
@@ -171,21 +171,23 @@ export const CATALOG: Product[] = [
     name: 'USB-C Wall Adapter, Black',
     spec: 'USB-C POWER ADAPTER · WALL PLUG',
     price: 1500,
-    image: null,
+    image: '/images/usb-c-adapter-black.jpg',
     warranty: KE_WARRANTY,
   },
   {
     id: 'st300',
     cat: 'stations',
     name: 'Anker Power Station',
-    spec: 'PORTABLE POWER STATION · AC + USB-C',
+    spec: '192WH · 2 USB-C + 2 USB-A · LIGHT',
     price: 25000,
     image: '/images/anker-1.jpg',
     badge: 'Flagship',
     badgeTone: 'green',
     cap: '60,000mAh',
+    capWh: 192,
+    ports: 'USB-C · USB-A',
     outputWatts: 87,
-    best: 'Home backup',
+    best: 'Phones, tablets and laptops in an outage',
     warranty: KE_WARRANTY,
   },
   {
@@ -235,7 +237,8 @@ export const CATALOG: Product[] = [
  * nothing to derive it from — callers must treat null as "unknown," not
  * as zero.
  */
-export function capacityWh(product: Pick<Product, 'cap'>): number | null {
+export function capacityWh(product: Pick<Product, 'cap' | 'capWh'>): number | null {
+  if (product.capWh) return product.capWh
   if (!product.cap || !/mAh/i.test(product.cap)) return null
   const mAh = Number(product.cap.replace(/[^\d.]/g, ''))
   return Number.isFinite(mAh) && mAh > 0 ? (mAh * 3.7) / 1000 : null
@@ -279,3 +282,16 @@ export const CATEGORY_PILLS: { id: 'all' | Category; label: string }[] = [
 ]
 
 export const getProduct = (id: string): Product | undefined => CATALOG.find((p) => p.id === id)
+
+/** Listing specs are stored in capitals ("10,400MAH · USB-C & USB-A"); this is how they read on the page. */
+export function specText(spec: string): string {
+  const KEEP: Record<string, string> = { mah: 'mAh', wh: 'Wh', w: 'W', 'usb-c': 'USB-C', 'usb-a': 'USB-A', usb: 'USB', ac: 'AC', dc: 'DC', pd: 'PD', qc: 'QC', led: 'LED', lcd: 'LCD', magsafe: 'MagSafe', gan: 'GaN', iphone: 'iPhone', ipad: 'iPad', lightning: 'Lightning', qi: 'Qi', mc4: 'MC4', android: 'Android' }
+  const out = spec.split(/(\s+|·|\/)/).map((t) => {
+    const l = t.toLowerCase()
+    if (KEEP[l]) return KEEP[l]
+    if (/^ip\d\d$/.test(l)) return l.toUpperCase()
+    const m = l.match(/^([\d,.]+)(mah|wh|w|v|a|m|ft)$/)
+    return m ? `${m[1]}${{ mah: ' mAh', wh: ' Wh', w: ' W', v: ' V', a: ' A' }[m[2]] ?? ` ${m[2]}`}` : l
+  }).join('')
+  return out.split(' · ').map((p) => p.charAt(0).toUpperCase() + p.slice(1)).map((p) => (/^I(Phone|Pad)/.test(p) ? p.charAt(0).toLowerCase() + p.slice(1) : p)).join(', ')
+}

@@ -176,7 +176,7 @@ export default function FinanceOverview() {
             style={{
               border: '1px solid var(--color-border)',
               background: months === r.months ? 'var(--color-primary-soft)' : 'var(--color-surface)',
-              color: months === r.months ? 'var(--color-primary)' : CHROME.textMuted,
+              color: months === r.months ? 'var(--color-primary-strong)' : CHROME.textMuted,
               borderRadius: 999,
               padding: '5px 12px',
               fontSize: 12,
@@ -193,7 +193,7 @@ export default function FinanceOverview() {
 
       <FeedPreview />
 
-      <section aria-label="Key figures" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr))', gap: 12 }}>
+      <section aria-label="Key figures" style={{ padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr))', gap: 12 }}>
         <StatTile label={`Revenue · ${data.period}`} value={money(k.revenue.value)} change={k.revenue.change} trend={revenueTrend} colorIndex={0} href={`${F}/sales`} />
         <StatTile label={`Gross profit · ${data.period}`} value={money(k.grossProfit.value)} change={k.grossProfit.change} trend={profitTrend} colorIndex={2} href={`${F}/reports`} hint="Revenue less the cost of the goods sold." />
         <StatTile label={`Net profit · ${data.period}`} value={money(k.netProfit.value)} change={k.netProfit.change} trend={profitTrend} colorIndex={2} href={`${F}/reports`} />
@@ -230,10 +230,10 @@ export default function FinanceOverview() {
             gap: 10,
             alignItems: 'flex-start',
             borderColor: 'var(--ke-sun-300,#fcd34d)',
-            background: 'var(--ke-sun-50,#fffbeb)',
+            background: 'var(--color-warning-soft)',
           }}
         >
-          <AlertTriangle size={16} style={{ color: 'var(--ke-sun-600,#b45309)', flexShrink: 0, marginTop: 2 }} aria-hidden />
+          <AlertTriangle size={16} style={{ color: 'var(--color-warning-strong)', flexShrink: 0, marginTop: 2 }} aria-hidden />
           <div style={{ fontSize: 13, lineHeight: 1.55 }}>
             No unit costs are recorded, so cost of sales is zero and gross profit currently equals revenue. Add a cost
             to each product in Inventory and the margin figures become real.
@@ -253,7 +253,7 @@ export default function FinanceOverview() {
                 style={{
                   border: '1px solid var(--color-border)',
                   background: trendMetric === m.id ? 'var(--color-primary-soft)' : 'var(--color-surface)',
-                  color: trendMetric === m.id ? 'var(--color-primary)' : CHROME.textMuted,
+                  color: trendMetric === m.id ? 'var(--color-primary-strong)' : CHROME.textMuted,
                   borderRadius: 999,
                   padding: '5px 12px',
                   fontSize: 12,

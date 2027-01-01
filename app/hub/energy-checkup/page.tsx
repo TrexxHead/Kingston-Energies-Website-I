@@ -299,7 +299,7 @@ function ForkCard({
 }) {
   const [hover, setHover] = useState(false)
   const accent = tone === 'green' ? 'var(--ke-green-500)' : 'var(--ke-blue-400)'
-  const cta = tone === 'green' ? 'var(--ke-green-600)' : 'var(--ke-blue-600)'
+  const cta = tone === 'green' ? 'var(--color-primary-strong)' : 'var(--color-secondary)'
   return (
     <button
       type="button"
@@ -311,7 +311,7 @@ function ForkCard({
         padding: 28,
         borderRadius: 20,
         border: `1.5px solid ${hover ? accent : 'var(--color-border)'}`,
-        background: '#fff',
+        background: 'var(--color-surface)',
         cursor: 'pointer',
         display: 'flex',
         flexDirection: 'column',
@@ -326,7 +326,7 @@ function ForkCard({
           width: 44,
           height: 44,
           borderRadius: 12,
-          background: tone === 'green' ? 'var(--ke-green-50)' : 'var(--ke-blue-50)',
+          background: tone === 'green' ? 'var(--color-primary-soft)' : 'var(--ke-blue-50)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',

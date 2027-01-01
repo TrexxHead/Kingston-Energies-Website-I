@@ -104,7 +104,7 @@ export default function ProductBenchmarkDetail({ products, selectedId, onSelect 
           <select
             value={selected.id}
             onChange={(e) => onSelect(e.target.value)}
-            style={{ height: 38, padding: '0 12px', borderRadius: 10, border: '1.5px solid var(--color-border)', fontSize: 13.5, fontFamily: 'var(--font-body)', background: '#fff', minWidth: 220 }}
+            style={{ height: 38, padding: '0 12px', borderRadius: 10, border: '1.5px solid var(--color-border)', fontSize: 13.5, fontFamily: 'var(--font-body)', background: 'var(--color-surface)', minWidth: 220 }}
           >
             {products.map((p) => (
               <option key={p.id} value={p.id}>{p.name}</option>
@@ -126,7 +126,7 @@ export default function ProductBenchmarkDetail({ products, selectedId, onSelect 
                 fontWeight: 600,
                 cursor: 'pointer',
                 border: `1.5px solid ${metricId === m.id ? '#0d1714' : 'var(--color-border)'}`,
-                background: metricId === m.id ? '#0d1714' : '#fff',
+                background: metricId === m.id ? '#0d1714' : 'var(--color-surface)',
                 color: metricId === m.id ? '#fff' : 'var(--color-text)',
               }}
             >
@@ -150,7 +150,7 @@ export default function ProductBenchmarkDetail({ products, selectedId, onSelect 
         </span>
         <span style={{ fontSize: 12.5, color: 'var(--color-text-muted)' }}>{metric.label}</span>
         {diffLabel && metric.polarity !== 'neutral' ? (
-          <span style={{ fontSize: 12.5, fontWeight: 600, color: diffPct !== null && diffPct >= 0 ? 'var(--ke-green-700,#15803d)' : 'var(--ke-sun-600,#b45309)' }}>
+          <span style={{ fontSize: 12.5, fontWeight: 600, color: diffPct !== null && diffPct >= 0 ? 'var(--color-primary-strong)' : 'var(--ke-sun-600,#b45309)' }}>
             {diffLabel}
           </span>
         ) : diffLabel ? (

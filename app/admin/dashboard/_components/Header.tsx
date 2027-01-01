@@ -45,12 +45,13 @@ export default function Header() {
             {breadcrumb}
           </div>
         )}
-        <h1 style={{ font: 'var(--text-h3)', margin: 0, color: 'var(--color-text)' }}>{title}</h1>
+        <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 19, lineHeight: 1.25, margin: 0, color: 'var(--color-text)' }}>{title}</h1>
         <p style={{ margin: '2px 0 0', fontSize: 12.5, color: 'var(--color-text-muted)' }}>{subtitle}</p>
       </div>
 
       <button
         type="button"
+        className="kad-kbd"
         aria-label="Search (⌘K)"
         title="Search (⌘K)"
         // CommandPalette listens globally for ⌘K/Ctrl+K — reuse that

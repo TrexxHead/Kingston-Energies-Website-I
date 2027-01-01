@@ -4,21 +4,18 @@ import { useEffect, useState } from 'react'
 import { Calculator, Check } from 'lucide-react'
 import Topbar from '../../_components/Topbar'
 import { wizardCard } from '../../energy-checkup/_components/shared'
-import { Field, inputStyle } from '@/components/shop/ui'
+import SlideField from '@/components/calc/SlideField'
 import StormPrepSubNav from '../_components/SubNav'
 import CalcExplainer from '../_components/CalcExplainer'
-import { computeReserve, fetchDevices, type DeviceSignal } from '../_lib/reserve'
+import { computeReserve } from '../_lib/reserve'
+import { useHubDevices } from '../_lib/useHubDevices'
+import { LoadNotice } from '@/components/net/LoadNotice'
 import { buildEnergyBudget } from '@/lib/energyCheckup/energyBudget'
 
 export default function EnergyBudgetPage() {
-  const [devices, setDevices] = useState<DeviceSignal[]>([])
-  const [devicesLoaded, setDevicesLoaded] = useState(false)
+  const { devices, devicesLoaded, failure: devicesFailure, retry: retryDevices } = useHubDevices()
   const [reserveInput, setReserveInput] = useState('')
   const [hours, setHours] = useState('10')
-
-  useEffect(() => {
-    fetchDevices().then(setDevices).finally(() => setDevicesLoaded(true))
-  }, [])
 
   const { totalReserveWh } = computeReserve(devices)
 
@@ -40,6 +37,7 @@ export default function EnergyBudgetPage() {
       <div className="ke-screen" style={{ padding: 32 }}>
         <div style={{ maxWidth: 900, margin: '0 auto' }}>
           <StormPrepSubNav />
+          {devicesFailure && <div style={{ marginBottom: 14 }}><LoadNotice status={devicesFailure === 'offline' ? 'offline' : 'failed'} failure={devicesFailure} what="your registered devices" then="Backup power isn’t counted here until they load." onRetry={retryDevices} semantic testId="storm-devices-state" /></div>}
 
           <div style={{ ...wizardCard, marginBottom: 18 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
@@ -47,17 +45,12 @@ export default function EnergyBudgetPage() {
               <h3 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 17, margin: 0 }}>Make your battery last</h3>
             </div>
             <p style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: '6px 0 20px', maxWidth: 560 }}>
-              Tell us what you have left and how long it needs to last — we&apos;ll work out a target average draw and
-              what to cut to hit it.
+              Say what you have left and how long it needs to last.
             </p>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14, marginBottom: 20 }}>
-              <Field label="Stored energy remaining (Wh)">
-                <input type="number" min={0} value={reserveInput} onChange={(e) => setReserveInput(e.target.value)} style={inputStyle} />
-              </Field>
-              <Field label="Needs to last (hours)">
-                <input type="number" min={1} value={hours} onChange={(e) => setHours(e.target.value)} style={inputStyle} />
-              </Field>
+            <div style={{ display: 'grid', gap: 22, marginBottom: 24 }}>
+              <SlideField text="What’s left in your battery" unit="Wh" value={reserveInput} onChange={setReserveInput} min={0} max={5000} step={10} hint="On the battery’s label or screen. If the screen shows a percentage, take that share of the label figure." />
+              <SlideField text="How long it has to last" unit="hours" value={hours} onChange={setHours} min={1} max={48} picks={[{ label: 'Overnight', value: 10 }, { label: 'A full day', value: 24 }, { label: 'Two days', value: 48 }]} />
             </div>
             {devicesLoaded && totalReserveWh > 0 && (
               <p style={{ fontSize: 11.5, color: 'var(--color-text-subtle)', margin: '-10px 0 20px' }}>
@@ -66,20 +59,20 @@ export default function EnergyBudgetPage() {
               </p>
             )}
 
-            {budget.recommendedAverageW !== null ? (
+            {budget.recommendedAverageW !== null && reserveWh > 0 ? (
               <div style={{ border: '1px solid var(--color-border)', borderRadius: 14, padding: 18, marginBottom: 20 }}>
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--color-text-subtle)' }}>
-                  Recommended average draw
+                  Keep everything together under
                 </div>
-                <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 32, color: 'var(--ke-green-700)', margin: '4px 0 2px' }}>
-                  ≤{Math.round(budget.recommendedAverageW)}W
+                <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 32, color: 'var(--color-primary-strong)', margin: '4px 0 2px' }}>
+                  {Math.round(budget.recommendedAverageW)} W
                 </div>
                 <div style={{ fontSize: 12.5, color: 'var(--color-text-muted)' }}>
-                  {Math.round(reserveWh)} Wh ÷ {targetHours}h — stay under this on average and the reserve should stretch the distance.
+                  on average, and {Math.round(reserveWh).toLocaleString('en-JM')} Wh lasts {targetHours} hour{targetHours === 1 ? '' : 's'}.
                 </div>
               </div>
             ) : (
-              <p style={{ fontSize: 13, color: 'var(--color-text-subtle)', marginBottom: 20 }}>Enter how many hours it needs to last.</p>
+              <p style={{ fontSize: 13, color: 'var(--color-text-subtle)', marginBottom: 20 }}>Set what’s left in your battery to see how much you can run.</p>
             )}
 
             <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 13, marginBottom: 10 }}>How to get there</div>
@@ -92,7 +85,7 @@ export default function EnergyBudgetPage() {
               ))}
             </div>
 
-            {budget.recommendedAverageW !== null && (
+            {budget.recommendedAverageW !== null && reserveWh > 0 && (
               <CalcExplainer>
                 <p style={{ margin: 0 }}>
                   Recommended average draw = stored energy remaining (Wh) ÷ hours it needs to last. It&apos;s an

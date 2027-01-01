@@ -21,6 +21,7 @@ export default function Reveal({ children, className, style, delayMs = 0 }: Reve
   const [visible, setVisible] = useState(false)
 
   useLayoutEffect(() => {
+    document.documentElement.classList.add('ke-hydrated')
     const node = ref.current
     if (!node) return
 
@@ -52,11 +53,10 @@ export default function Reveal({ children, className, style, delayMs = 0 }: Reve
   return (
     <div
       ref={ref}
-      className={className}
+      className={[className, visible ? null : 'ke-rv-pending'].filter(Boolean).join(' ') || undefined}
       style={{
         ...style,
-        opacity: visible ? 1 : 0,
-        transform: visible ? 'none' : 'translateY(30px)',
+        ['--ke-rv-y' as string]: '30px',
         transition: `opacity 850ms var(--ease-out) ${delayMs}ms, transform 850ms var(--ease-out) ${delayMs}ms`,
       }}
     >

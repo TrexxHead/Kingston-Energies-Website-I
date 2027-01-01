@@ -164,7 +164,7 @@ function Chip({ label, selected, onClick, subtle }: { label: string; selected: b
       style={{
         border: '1px solid var(--color-border)',
         background: selected ? 'var(--color-primary-soft)' : 'var(--color-surface)',
-        color: selected ? 'var(--color-primary)' : CHROME.textMuted,
+        color: selected ? 'var(--color-primary-strong)' : CHROME.textMuted,
         borderRadius: 999,
         padding: subtle ? '4px 10px' : '6px 12px',
         fontSize: subtle ? 11.5 : 12.5,
@@ -197,7 +197,7 @@ function PriorityMark({ priority }: { priority: Item['priority'] }) {
   }
   if (priority === 'ATTENTION') {
     return (
-      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--ke-sun-600,#b45309)', fontSize: 11.5, fontWeight: 700 }}>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--color-warning-strong)', fontSize: 11.5, fontWeight: 700 }}>
         <AlertCircle size={13} aria-hidden /> Needs a look
       </span>
     )
@@ -244,7 +244,7 @@ function FeedRow({ item, busy, onAct }: { item: Item; busy: boolean; onAct: (id:
                 gap: 5,
                 fontSize: 12.5,
                 fontWeight: 600,
-                color: 'var(--color-primary)',
+                color: 'var(--color-primary-strong)',
                 textDecoration: 'none',
                 whiteSpace: 'nowrap',
               }}

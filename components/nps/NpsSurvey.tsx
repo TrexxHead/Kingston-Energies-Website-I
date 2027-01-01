@@ -82,7 +82,7 @@ export default function NpsSurvey({ source, orderNo, question }: NpsSurveyProps)
                 fontWeight: 700,
                 fontSize: 13,
                 border: `1.5px solid ${selected ? 'var(--color-primary)' : 'var(--color-border)'}`,
-                background: selected ? 'var(--color-primary)' : '#fff',
+                background: selected ? 'var(--color-primary)' : 'var(--color-surface)',
                 color: selected ? '#fff' : 'var(--color-text)',
                 transition: 'all var(--dur-fast) var(--ease-standard)',
               }}
@@ -111,7 +111,6 @@ export default function NpsSurvey({ source, orderNo, question }: NpsSurveyProps)
               borderRadius: 10,
               fontSize: 13,
               fontFamily: 'var(--font-body)',
-              outline: 'none',
               resize: 'vertical',
             }}
           />
@@ -126,7 +125,7 @@ export default function NpsSurvey({ source, orderNo, question }: NpsSurveyProps)
               border: 'none',
               borderRadius: 999,
               background: 'var(--color-primary)',
-              color: '#fff',
+              color: 'var(--color-primary-contrast)',
               fontFamily: 'var(--font-display)',
               fontWeight: 600,
               fontSize: 13,
@@ -142,7 +141,7 @@ export default function NpsSurvey({ source, orderNo, question }: NpsSurveyProps)
 }
 
 const wrap: React.CSSProperties = {
-  background: '#fff',
+  background: 'var(--color-surface)',
   border: '1px solid var(--color-border)',
   borderRadius: 16,
   padding: '18px 20px',

@@ -1,70 +1,71 @@
 import { prisma } from '@/lib/prisma'
 import { CATALOG } from '@/lib/catalog'
+import { buildLineIndex, reviewLines, type CartLine, type LineReview, type PriceRow } from '@/lib/cartReview'
+import { parseVariantLine } from '@/lib/shop/variants'
 
-export interface CartItemInput {
-  name: string
-  price: number
-  qty: number
+export type CartItemInput = CartLine
+
+/**
+ * The live price and stock of every line in a cart (see lib/cartReview.ts).
+ * Lines are matched by name against the Product table (current prices,
+ * including sales) merged with the static CATALOG (for anything not yet in
+ * the database); variant lines ("Name (20,000mAh)") resolve through their
+ * catalog product (audit KE-011).
+ */
+export async function reviewCart(items: CartItemInput[]): Promise<LineReview[]> {
+  const names = new Set<string>()
+  for (const i of items) {
+    names.add(i.name.trim())
+    const v = parseVariantLine(i.name)
+    if (v) names.add(v.baseName)
+  }
+  const variantIds = CATALOG.filter((c) => c.variants?.length).map((c) => c.id)
+  const rows = (await prisma.product.findMany({
+    where: { OR: [{ name: { in: [...names], mode: 'insensitive' } }, { catalogId: { in: variantIds } }] },
+    select: { name: true, price: true, salePrice: true, stock: true, catalogId: true, createdAt: true },
+    // Oldest row first, so a name collision resolves the same way here as it
+    // does for the storefront listing (lib/products.ts).
+    orderBy: { createdAt: 'asc' },
+  })) as PriceRow[]
+  return reviewLines(items, buildLineIndex(CATALOG, rows))
 }
 
 /**
  * Confirms every line in a customer-submitted cart is a real product at its
- * real current price, before that cart becomes an order — and for the WiPay
- * path, before it becomes an amount charged to a card.
+ * real current price, before that cart becomes an order — and for the card
+ * paths, before it becomes an amount charged to a card.
  *
- * The public checkout endpoints (/api/orders, /api/payments/wipay/create)
- * take `items[].price` straight from the request body so the order can be
- * created without a second live lookup per item on every submit. Nothing
- * upstream of this point re-derives that price from the catalog, which means
- * a client that edits the request — trivial with devtools or curl — could
- * check out at any price it likes. This closes that: matched by name against
- * the live Product table (current DB prices, including sales) merged with
- * the static CATALOG (for anything not yet in the DB), any item whose name
- * isn't recognised or whose price doesn't match exactly fails validation.
+ * The public checkout endpoints take `items[].price` straight from the
+ * request body; a client that edits the request could otherwise check out at
+ * any price it likes. Any line whose name isn't recognised or whose price
+ * doesn't match exactly fails.
  *
  * Intentionally NOT applied to /api/admin/orders — staff creating a phone or
- * in-person order are trusted to enter the right figure themselves, same as
- * every other manual-entry field on that form.
+ * in-person order are trusted to enter the right figure themselves.
  */
 export async function validateCartPrices(items: CartItemInput[]): Promise<{ ok: true } | { ok: false; error: string }> {
-  const names = items.map((i) => i.name.trim())
-  const dbProducts = await prisma.product.findMany({
-    where: { name: { in: names, mode: 'insensitive' } },
-    select: { name: true, price: true, salePrice: true, createdAt: true },
-    // Oldest row first, so a name collision resolves the same way here as it
-    // does for the storefront listing (lib/products.ts) — otherwise two
-    // differently-shaped queries over the same duplicate-named rows could
-    // pick different "winners" and disagree on the real price.
-    orderBy: { createdAt: 'asc' },
-  })
-
-  const priceByName = new Map<string, number>()
-  // Static catalog first, DB second — DB (with any admin-set sale price)
-  // always wins over the catalog on a name collision.
-  for (const p of CATALOG) priceByName.set(p.name.trim().toLowerCase(), p.price)
-  // Among multiple DB rows sharing a name (shouldn't happen going forward —
-  // product creation now refuses that — but resolves any that already exist)
-  // only the oldest wins, so this agrees with lib/products.ts's storefront
-  // listing about which duplicate is "the real one".
-  const claimedByDb = new Set<string>()
-  for (const p of dbProducts) {
-    const key = p.name.trim().toLowerCase()
-    if (claimedByDb.has(key)) continue
-    claimedByDb.add(key)
-    priceByName.set(key, p.salePrice ?? p.price)
+  const lines = await reviewCart(items)
+  const unknown = lines.find((l) => l.issues.includes('unknown'))
+  if (unknown) return { ok: false, error: `"${unknown.name}" isn't a product we recognise. Please refresh your cart and try again.` }
+  if (lines.some((l) => l.issues.includes('price_changed'))) {
+    return { ok: false, error: 'One or more prices in your cart have changed. Please go back to your cart to see the new prices.' }
   }
-
-  for (const item of items) {
-    const real = priceByName.get(item.name.trim().toLowerCase())
-    if (real === undefined) {
-      return { ok: false, error: `"${item.name}" isn't a product we recognise. Please refresh your cart and try again.` }
-    }
-    // Prices here are whole Jamaican dollars; a fraction of a cent of float
-    // drift is not a manipulation attempt.
-    if (Math.abs(real - item.price) > 0.01) {
-      return { ok: false, error: 'One or more prices in your cart have changed. Please refresh and try again.' }
-    }
-  }
-
   return { ok: true }
+}
+
+/**
+ * Before a card is charged (WiPay, Fygaro), confirm tracked stock covers the
+ * cart — the stock itself is only claimed once payment clears, and by then
+ * an out-of-stock line can no longer be refused (audit KE-022).
+ */
+export async function checkCartStock(items: CartItemInput[]): Promise<{ ok: true } | { ok: false; error: string }> {
+  const lines = await reviewCart(items)
+  const out = lines.find((l) => l.issues.includes('sold_out') || l.issues.includes('short'))
+  if (!out) return { ok: true }
+  return {
+    ok: false,
+    error: out.issues.includes('sold_out')
+      ? `Sorry, "${out.name}" just sold out. Please update your cart and try again.`
+      : `Sorry, only ${out.available} of "${out.name}" ${out.available === 1 ? 'is' : 'are'} left. Please update your cart and try again.`,
+  }
 }

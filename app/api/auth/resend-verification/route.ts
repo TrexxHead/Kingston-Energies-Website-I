@@ -23,9 +23,8 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return NextResponse.json({ error: 'Invalid email' }, { status: 400 })
   }
-  const { email } = parsed.data
 
-  const user = await prisma.user.findUnique({ where: { email } })
+  const user = await prisma.user.findFirst({ where: { email: { equals: parsed.data.email, mode: 'insensitive' } } })
 
   // Always return the same generic response — don't leak whether an account exists.
   const genericResponse = NextResponse.json({ ok: true })
@@ -33,6 +32,7 @@ export async function POST(request: Request) {
   if (!user || user.emailVerified) {
     return genericResponse
   }
+  const email = user.email
 
   await prisma.verificationToken.deleteMany({ where: { identifier: email } })
 

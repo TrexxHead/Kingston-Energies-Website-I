@@ -40,7 +40,7 @@ export function bulkDiscountForLines(lines: CartLine[]): number {
 }
 
 /** Short, honest one-liner for the product page / marketing. */
-export const BULK_SUMMARY = 'Buy 3+ of the same item save 5% · 10+ save 10%'
+export const BULK_SUMMARY = '5% off when you buy 3 of the same, 10% off 10'
 
 // A genuine first order gets 10% off a single unit of one item — never a
 // sitewide code, never a percentage of the whole cart.

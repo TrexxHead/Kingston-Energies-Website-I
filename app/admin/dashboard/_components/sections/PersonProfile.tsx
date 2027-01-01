@@ -211,7 +211,7 @@ export default function PersonProfile({ id }: { id: string }) {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={person.photoUrl} alt="" width={76} height={76} style={{ borderRadius: '50%', objectFit: 'cover' }} />
           ) : (
-            <div style={{ width: 76, height: 76, borderRadius: '50%', background: 'var(--color-primary-soft)', color: 'var(--color-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 24 }}>
+            <div style={{ width: 76, height: 76, borderRadius: '50%', background: 'var(--color-primary-soft)', color: 'var(--color-primary-strong)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 24 }}>
               {initials(`${person.firstName} ${person.lastName}`)}
             </div>
           )}
@@ -237,7 +237,7 @@ export default function PersonProfile({ id }: { id: string }) {
           </div>
           {person.manager && (
             <div style={{ fontSize: 12, color: 'var(--color-text-subtle)', marginTop: 4 }}>
-              Reports to <Link href={`/admin/dashboard/hr/people/${person.manager.id}`} style={{ color: 'var(--ke-green-700)' }}>{person.manager.firstName} {person.manager.lastName}</Link>
+              Reports to <Link href={`/admin/dashboard/hr/people/${person.manager.id}`} style={{ color: 'var(--color-primary-strong)' }}>{person.manager.firstName} {person.manager.lastName}</Link>
             </div>
           )}
         </div>
@@ -292,7 +292,7 @@ export default function PersonProfile({ id }: { id: string }) {
                     <span style={{ color: 'var(--color-text-subtle)' }}>Status</span>
                     <Badge tone={EMP_STATUS_TONE[person.employee.status] ?? 'grey'}>{person.employee.status}</Badge>
                   </div>
-                  <Link href="/admin/dashboard/finance/payroll" style={{ fontSize: 12, color: 'var(--ke-green-700)', marginTop: 2 }}>View in Payroll →</Link>
+                  <Link href="/admin/dashboard/finance/payroll" style={{ fontSize: 12, color: 'var(--color-primary-strong)', marginTop: 2 }}>View in Payroll →</Link>
                 </div>
               ) : (
                 <Button size="sm" variant="outline" onClick={openPayroll}>Set up payroll</Button>
@@ -316,7 +316,7 @@ export default function PersonProfile({ id }: { id: string }) {
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {person.reports.map((r) => (
                 <Link key={r.id} href={`/admin/dashboard/hr/people/${r.id}`} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 11px', border: '1px solid var(--color-border)', borderRadius: 10, textDecoration: 'none', color: 'inherit' }}>
-                  <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'var(--color-primary-soft)', color: 'var(--color-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 11, flexShrink: 0 }}>
+                  <div style={{ width: 28, height: 28, borderRadius: '50%', background: 'var(--color-primary-soft)', color: 'var(--color-primary-strong)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 11, flexShrink: 0 }}>
                     {initials(`${r.firstName} ${r.lastName}`)}
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>

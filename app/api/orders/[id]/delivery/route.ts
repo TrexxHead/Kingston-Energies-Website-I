@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { getServerSession } from 'next-auth'
 import { prisma } from '@/lib/prisma'
 import { authOptions } from '@/lib/authOptions'
-import { deliveryFee, deliveryLineLabel, PICKUP_LOCATIONS } from '@/lib/delivery'
+import { deliveryFee, deliveryLineLabel, PICKUP_LOCATIONS, isParish } from '@/lib/delivery'
 import { orderEditable } from '@/lib/orderEditability'
 import { getPaymentConfig, toPublicMethods } from '@/lib/payments'
 import { sendBulkEmail, wrapEmailHtml } from '@/lib/email'
@@ -60,7 +60,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const parish = parsed.data.parish
     if (!street || !parish) return NextResponse.json({ error: 'A delivery address and parish are required.' }, { status: 400 })
     shippingAddress = `${street}, ${parish}`
-    fee = deliveryFee(deliveryMethod, parish)
+    if (!isParish(parish)) return NextResponse.json({ error: 'Choose a Jamaican parish.' }, { status: 400 })
+    // Free standard delivery is judged on the products' value, as at checkout.
+    const itemsSubtotal = order.items.filter((i) => i.price > 0 && !i.name.startsWith('Delivery:')).reduce((s, i) => s + i.price * i.qty, 0)
+    fee = deliveryFee(deliveryMethod, parish, itemsSubtotal)
   }
 
   if (paymentMethod) {

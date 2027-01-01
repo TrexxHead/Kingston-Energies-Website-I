@@ -17,6 +17,7 @@ export default function Reveal({ children, delay = 0 }: { children: React.ReactN
   const [shown, setShown] = useState(false)
 
   useLayoutEffect(() => {
+    document.documentElement.classList.add('ke-hydrated')
     const el = ref.current
     if (!el) return
     if (typeof IntersectionObserver === 'undefined') {
@@ -46,9 +47,9 @@ export default function Reveal({ children, delay = 0 }: { children: React.ReactN
   return (
     <div
       ref={ref}
+      className={shown ? undefined : 'ke-rv-pending'}
       style={{
-        opacity: shown ? 1 : 0,
-        transform: shown ? 'none' : 'translateY(38px)',
+        ['--ke-rv-y' as string]: '38px',
         transition: `opacity .75s cubic-bezier(.16,1,.3,1) ${delay}s, transform .75s cubic-bezier(.16,1,.3,1) ${delay}s`,
         willChange: 'opacity, transform',
       }}

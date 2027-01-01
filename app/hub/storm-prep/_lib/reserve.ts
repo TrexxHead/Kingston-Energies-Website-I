@@ -27,14 +27,3 @@ export function computeReserve(devices: DeviceSignal[]): ReserveSummary {
   const unmeasuredBackupDevices = devices.filter((d) => d.hasBattery && d.usableWh === null)
   return { reserveDevices, totalReserveWh, unmeasuredBackupDevices }
 }
-
-export async function fetchDevices(): Promise<DeviceSignal[]> {
-  try {
-    const res = await fetch('/api/hub/devices')
-    if (!res.ok) return []
-    const data = (await res.json()) as { devices: DeviceSignal[] }
-    return data.devices ?? []
-  } catch {
-    return []
-  }
-}

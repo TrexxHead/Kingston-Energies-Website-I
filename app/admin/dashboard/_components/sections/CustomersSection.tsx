@@ -220,7 +220,7 @@ export default function CustomersSection() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <CrmInsights customers={customers} />
-      <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 16, alignItems: 'start' }}>
+      <div className="kad-split" style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 16, alignItems: 'start' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -242,6 +242,7 @@ export default function CustomersSection() {
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <select
+              aria-label="Sort customers"
               value={sort}
               onChange={(e) => setSort(e.target.value as SortKey)}
               style={{ height: 34, padding: '0 10px', border: '1px solid var(--color-border)', borderRadius: 999, fontSize: 12.5, fontFamily: 'var(--font-body)', background: 'var(--color-surface)' }}
@@ -254,7 +255,8 @@ export default function CustomersSection() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search…"
-                style={{ height: 34, padding: '0 12px 0 32px', border: '1px solid var(--color-border)', borderRadius: 999, fontSize: 12.5, outline: 'none', fontFamily: 'var(--font-body)' }}
+                aria-label="Search customers"
+                style={{ height: 34, padding: '0 12px 0 32px', border: '1px solid var(--color-border)', borderRadius: 999, fontSize: 12.5, fontFamily: 'var(--font-body)' }}
               />
             </div>
             <Button size="sm" variant="primary" onClick={() => setAddOpen(true)} iconRight={<Plus size={14} />}>Add</Button>
@@ -273,7 +275,7 @@ export default function CustomersSection() {
               <div
                 key={c.id}
                 onClick={() => setSelId(c.id)}
-                style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '13px 16px', borderTop: '1px solid var(--color-border)', cursor: 'pointer', background: isSelected ? 'var(--ke-green-50)' : 'transparent' }}
+                className="kad-person" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '13px 16px', borderTop: '1px solid var(--color-border)', cursor: 'pointer', background: isSelected ? 'var(--color-primary-soft)' : 'transparent' }}
               >
                 <div style={{ width: 34, height: 34, borderRadius: '50%', ...avatarGradient, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 12, flexShrink: 0 }}>
                   {initials(c.name)}
@@ -302,12 +304,12 @@ export default function CustomersSection() {
         {detail && (
           <>
             <div style={cardStyle}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14, flexWrap: 'wrap' }}>
                 <div style={{ width: 44, height: 44, borderRadius: '50%', ...avatarGradient, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14, flexShrink: 0 }}>
                   {initials(detail.name)}
                 </div>
-                <div style={{ flex: 1 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15 }}>{detail.name}</span>
                     <Badge tone={detail.registered ? 'blue' : 'grey'} dot>{detail.registered ? 'Registered' : 'Guest'}</Badge>
                   </div>
@@ -316,7 +318,7 @@ export default function CustomersSection() {
                 <Badge tone={VALUE_TIERS[detail.valueTier].tone}>{detail.valueTier} · {VALUE_TIERS[detail.valueTier].label}</Badge>
               </div>
 
-              <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}>
+              <div style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap' }}>
                 <Button size="sm" variant="outline" onClick={() => setMergeOpen(true)} iconRight={<Merge size={13} />}>
                   Merge duplicate in
                 </Button>
@@ -375,7 +377,7 @@ export default function CustomersSection() {
                   </label>
                 </>
               ) : (
-                <div style={{ background: 'var(--ke-sun-50,#fff7e6)', borderRadius: 10, padding: '10px 12px', marginBottom: 14, fontSize: 12, color: 'var(--color-text-muted)' }}>
+                <div style={{ background: 'var(--color-warning-soft)', borderRadius: 10, padding: '10px 12px', marginBottom: 14, fontSize: 12, color: 'var(--color-text-muted)' }}>
                   Guest customer: profile fields (segment, loyalty, need) unlock automatically if they create an account with this email.
                 </div>
               )}
@@ -532,6 +534,5 @@ const detailSelect = {
   fontSize: 13,
   background: 'var(--color-surface)',
   color: 'var(--color-text)',
-  outline: 'none',
   appearance: 'none',
 } as const

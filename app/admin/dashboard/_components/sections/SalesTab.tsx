@@ -67,7 +67,7 @@ export default function SalesTab() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(340px,1fr))', gap: 16, alignItems: 'start' }}>
             <BarChart
               title="Top products by revenue"
-              subtitle={`What sold in ${data.periodLabel.toLowerCase()}.`}
+              subtitle={`What sold in ${/^(This|All|Last)/.test(data.periodLabel) ? data.periodLabel.toLowerCase() : data.periodLabel}.`}
               categories={data.topProducts.map((p) => p.name)}
               series={[{ label: 'Revenue', values: data.topProducts.map((p) => p.revenue) }]}
               horizontal

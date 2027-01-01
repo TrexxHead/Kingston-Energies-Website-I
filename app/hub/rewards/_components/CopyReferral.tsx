@@ -25,11 +25,11 @@ export default function CopyReferral({ code }: { code: string }) {
           alignItems: 'center',
           padding: '0 14px',
           borderRadius: 10,
-          background: 'var(--ke-green-50)',
+          background: 'var(--color-primary-soft)',
           fontFamily: 'var(--font-mono)',
           fontSize: 14,
           letterSpacing: '.05em',
-          color: 'var(--ke-green-700)',
+          color: 'var(--color-primary-strong)',
         }}
       >
         {code}
@@ -42,8 +42,8 @@ export default function CopyReferral({ code }: { code: string }) {
           padding: '0 20px',
           borderRadius: 999,
           border: '1.5px solid var(--ke-green-500)',
-          background: '#fff',
-          color: 'var(--ke-green-700)',
+          background: 'var(--color-surface)',
+          color: 'var(--color-primary-strong)',
           fontFamily: 'var(--font-display)',
           fontWeight: 600,
           fontSize: 13.5,

@@ -32,7 +32,7 @@ export default function HubLayout({ children }: { children: React.ReactNode }) {
         fontFamily: 'var(--font-body)',
         color: 'var(--color-text)',
         display: 'flex',
-        height: '100vh',
+        height: '100dvh',
         overflow: 'hidden',
         background: 'var(--color-bg-subtle)',
       }}

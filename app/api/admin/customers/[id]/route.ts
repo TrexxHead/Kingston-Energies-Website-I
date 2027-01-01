@@ -75,12 +75,13 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   })
   if (!user) return NextResponse.json({ error: 'Customer not found' }, { status: 404 })
 
-  const ltv = user.orders.reduce((sum, o) => sum + o.total, 0)
-  const lastOrder = user.orders[0]?.createdAt ?? null // orders are ordered desc
+  const valid = user.orders.filter((o) => o.status !== 'CANCELLED')
+  const ltv = valid.reduce((sum, o) => sum + o.total, 0)
+  const lastOrder = valid[0]?.createdAt ?? null // orders are ordered desc
   const openTickets = user.tickets.filter((t) => t.status !== 'RESOLVED').length
   const valueTier = customerValueTier({
     ltv,
-    orderCount: user.orders.length,
+    orderCount: valid.length,
     monthsSinceLastOrder: monthsSince(lastOrder),
     openTickets,
   })
@@ -100,7 +101,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       valueTier,
       since: new Date(user.createdAt).getFullYear(),
       ltv,
-      orderCount: user.orders.length,
+      orderCount: valid.length,
       orders: user.orders.map((o) => ({
         orderNo: o.orderNo,
         status: o.status,

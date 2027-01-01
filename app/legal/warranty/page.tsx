@@ -41,14 +41,14 @@ export default function WarrantyPage() {
       <LegalSection heading="Register your device">
         <p>
           Register your device in your{' '}
-          <a href="/hub" style={{ color: 'var(--ke-green-700)' }}>Kingston Hub</a> to keep your proof of purchase handy
+          <a href="/hub" style={{ color: 'var(--color-primary-strong)' }}>Kingston Hub</a> to keep your proof of purchase handy
           and earn loyalty points. Hold on to your order number either way.
         </p>
       </LegalSection>
 
       <LegalSection heading="Making a claim">
         <p>
-          Contact us at <a href="mailto:kingstonenergygroup@outlook.com" style={{ color: 'var(--ke-green-700)' }}>kingstonenergygroup@outlook.com</a>{' '}
+          Contact us at <a href="mailto:kingstonenergygroup@outlook.com" style={{ color: 'var(--color-primary-strong)' }}>kingstonenergygroup@outlook.com</a>{' '}
           or 876-338-9958 with your order number and a description of the issue. We&apos;ll assess it and, where covered,
           replace the device or help you claim with the manufacturer.
         </p>

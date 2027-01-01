@@ -8,10 +8,10 @@ import { buildWiPayRequest, wipayConfigured } from '@/lib/wipay'
 import { bulkDiscountForLines, firstOrderDiscount } from '@/lib/pricing'
 import { validatePromo } from '@/lib/promo'
 import { isFirstTimeCustomer } from '@/lib/customerHistory'
-import { deliveryFee, deliveryLineLabel } from '@/lib/delivery'
+import { deliveryFee, deliveryLineLabel, isParish } from '@/lib/delivery'
 import { sendNewOrderAlert } from '@/lib/email'
 import { resolvePointsRedemption } from '@/lib/pointsRedemption'
-import { validateCartPrices } from '@/lib/cartValidation'
+import { validateCartPrices, checkCartStock } from '@/lib/cartValidation'
 import { withOrderNoRetry } from '@/lib/orderNo'
 import { orderToken, verifyOrderToken } from '@/lib/trackToken'
 
@@ -24,7 +24,7 @@ const bodySchema = z.object({
   shippingAddress: z.string().max(400).optional(),
   billingAddress: z.string().max(400).optional(),
   cartId: z.string().max(60).optional(),
-  parish: z.string().max(60).optional(),
+  parish: z.string().max(60).optional().refine((p) => p === undefined || isParish(p), 'Choose a Jamaican parish.'),
   deliveryMethod: z.enum(['standard', 'express', 'pickup']).optional(),
   promoCode: z.string().max(40).optional(),
   pointsRedeemed: z.number().int().min(0).max(1_000_000).optional(),
@@ -64,6 +64,12 @@ export async function POST(request: Request) {
   if (!priceCheck.ok) {
     return NextResponse.json({ error: priceCheck.error }, { status: 400 })
   }
+  // Stock is only claimed once the payment clears, when a sold-out line can no
+  // longer be refused — so check it before the card is charged (audit KE-022).
+  const stockCheck = await checkCartStock(items)
+  if (!stockCheck.ok) {
+    return NextResponse.json({ error: stockCheck.error }, { status: 409 })
+  }
 
   const gross = items.reduce((sum, i) => sum + i.price * i.qty, 0)
   const bulkDiscount = bulkDiscountForLines(items)
@@ -76,7 +82,7 @@ export async function POST(request: Request) {
   const firstTime = await isFirstTimeCustomer(userId, session?.user?.email ?? email ?? null)
   const firstOrderDisc = firstOrderDiscount(items, firstTime)
   // Delivery fee is recomputed server-side from the rate sheet — never trust a client-sent amount.
-  const fee = deliveryMethod && parish ? deliveryFee(deliveryMethod, parish) : 0
+  const fee = deliveryMethod && parish ? deliveryFee(deliveryMethod, parish, gross) : 0
   const total = Math.max(0, gross - bulkDiscount - (promo?.valid ? (promo.discount ?? 0) : 0) - pointsDiscount - firstOrderDisc) + fee
   const recordedItems = [
     ...items,

@@ -1,11 +1,21 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
+import JsonLd from '@/components/JsonLd'
+import { buildBreadcrumbs } from '@/lib/structuredData'
 import ContactForm from './ContactForm'
 
 export const metadata: Metadata = {
-  title: 'Contact us: Kingston Energies',
-  description: 'Get in touch with Kingston Energies — ask a question, request a quote, or start a bulk order for power banks, chargers and accessories.',
+  title: 'Contact us',
+  description: 'WhatsApp, call or email Kingston Energies about a product, an order, a return, solar or business pricing.',
 }
 
 export default function ContactPage() {
-  return <ContactForm />
+  return (
+    <>
+      <JsonLd data={buildBreadcrumbs([{ name: 'Home', path: '/' }, { name: 'Contact' }])} />
+      <Suspense fallback={null}>
+        <ContactForm />
+      </Suspense>
+    </>
+  )
 }

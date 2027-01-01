@@ -1,5 +1,4 @@
 import Link from 'next/link'
-import ServiceStatusBadge from '@/components/ServiceStatusBadge'
 import { canOrder } from '@/lib/serviceStatus'
 import { Receipt, Landmark, Activity, MapPin, CloudLightning, Tractor, ArrowRight } from 'lucide-react'
 import Navbar from '@/components/Navbar'
@@ -69,7 +68,7 @@ const PANELS: Panel[] = [
     video: `${IMG}/charging.mp4`,
     position: '62% center',
     title: 'Charge at home',
-    line: 'Your car, filled overnight — or on sunshine.',
+    line: 'Your car, filled overnight or on sunshine.',
     primary: { href: '/home-charging', label: 'Charging at home' },
     secondary: { href: '/garage', label: 'Add your car' },
   },
@@ -114,20 +113,11 @@ export default function EnergyHome() {
         <HeroSunset day={`${IMG}/home-day.webp`} dusk={`${IMG}/home-dusk.webp`} dayVideo={`${IMG}/home-day.mp4`} duskVideo={`${IMG}/home-dusk.mp4`}>
           <div className="ke-en-copy">
             <h1 id="en-hero">Power that stays on.</h1>
-            <p>{canOrder('solar_install') ? 'Solar, battery backup and EV charging for Jamaican homes — designed online from your JPS bill, then surveyed, installed, inspected and tracked step by step.' : 'Solar, battery backup and EV charging for Jamaican homes. Design your system online from your JPS bill today, free; installation opens soon — register your interest and you’ll hear first.'}</p>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', margin: '0 0 14px' }}>
-              <ServiceStatusBadge id="solar_design_tool" />
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: 'rgb(var(--ke-text-rgb) / .8)', fontSize: 12.5 }}>Installation: <ServiceStatusBadge id="solar_install" /></span>
-            </div>
+            <p>{canOrder('solar_install') ? 'Plan solar, a battery and car charging from your JPS bill. Then we survey, install and arrange the inspection.' : 'Plan solar, a battery and car charging from your JPS bill, free. Our own installation isn’t open yet.'}</p>
             <div className="ke-en-ctas">
               <Magnetic><Link href="/solar/design" className="ke-en-btn"><span className="ke-mag-label">Design your system</span></Link></Magnetic>
               <Link href="/guides/going-solar" className="ke-en-btn ghost">How it works</Link>
             </div>
-          </div>
-          <div className="ke-en-sunline" aria-hidden>
-            <span>Sunshine on the roof</span>
-            <i />
-            <span>Stored for tonight</span>
           </div>
           <a href="#solar" className="ke-en-down" aria-label="Scroll to solar panels">↓</a>
         </HeroSunset>
@@ -162,9 +152,9 @@ export default function EnergyHome() {
           <div className="ke-en-flow-hero">
             <Backdrop src={`${IMG}/neighbourhood.webp`} video={`${IMG}/neighbourhood.mp4`} position="center 60%" />
             <div className="ke-en-flow-fade" />
-            <h2 id="en-flow">From your bill to switch-on.</h2>
+            <h2 id="en-flow">From your bill to switch&#8209;on</h2>
           </div>
-          <p>Follow every step in your account — survey, quote, approvals, installation, inspection and handover, with your documents in one place.</p>
+          <p>{canOrder('solar_install') ? 'Follow each step in your account, with your documents in one place.' : 'What a proper job looks like, whoever does it. Design is open today.'}</p>
           <ol>
             {STEPS.map(([t, s], i) => (
               <li key={t}>
@@ -234,11 +224,6 @@ html{scroll-snap-type:y proximity}
 .ke-en-sunset .ke-bd-img{transition:none;transform:none}
 .ke-en-dusk{opacity:var(--p)}
 .ke-en-day{transform:scale(calc(1 + var(--p) * .04))}
-.ke-en-sunline{position:relative;z-index:1;margin:auto 0 11vh;display:flex;align-items:center;gap:14px;font-family:var(--font-mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:rgb(var(--ke-fg-rgb) / .82);text-shadow:0 1px 10px rgba(0,0,0,.5)}
-.ke-en-sunline i{position:relative;display:block;width:min(220px,30vw);height:2px;border-radius:2px;background:rgb(var(--ke-fg-rgb) / .3);overflow:hidden}
-.ke-en-sunline i::after{content:'';position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--p));background:linear-gradient(90deg,#ffd27a,#f2a640)}
-.ke-en-sunline span:first-child{opacity:calc(1 - var(--p) * .5)}
-.ke-en-sunline span:last-child{opacity:calc(.5 + var(--p) * .5)}
 /* Battery backup: grid on → outage */
 .ke-en-out{opacity:0;transition:opacity 1.6s ease}
 .ke-en-out.on{opacity:1}

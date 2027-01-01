@@ -108,7 +108,7 @@ export default function SupportChat() {
       }}
     >
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', background: 'var(--gradient-deep)' }}>
+      <div data-ke-mode="dark" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px', background: 'var(--gradient-deep)' }}>
         <CamilleAvatar size={38} />
         <div>
           <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14.5, color: 'var(--ke-ink-strong)' }}>Chat with Jordyn</div>

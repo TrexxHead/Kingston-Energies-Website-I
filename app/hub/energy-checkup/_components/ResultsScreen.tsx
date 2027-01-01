@@ -38,7 +38,7 @@ function tierCtaStyle(accent: string, variant: 'primary' | 'outline'): CSSProper
 
 const cardStyle: CSSProperties = { ...wizardCard, marginBottom: 18 }
 const sectionTitle: CSSProperties = { fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 17, margin: '0 0 4px' }
-const overline: CSSProperties = { fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.24em', color: 'var(--color-primary)', textTransform: 'uppercase' }
+const overline: CSSProperties = { fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.24em', color: 'var(--color-primary-strong)', textTransform: 'uppercase' }
 
 const SOLAR_VERDICT: Record<CheckupResults['solar']['verdict'], { label: string; tone: 'green' | 'blue' | 'neutral' }> = {
   strong: { label: 'Strong fit', tone: 'green' },
@@ -47,7 +47,7 @@ const SOLAR_VERDICT: Record<CheckupResults['solar']['verdict'], { label: string;
 }
 
 const TRIAGE_TIER_STYLE: Record<TriageTier, { color: string; soft: string; Icon: typeof CircleCheck }> = {
-  'keep-running': { color: 'var(--color-primary)', soft: 'var(--color-primary-soft)', Icon: CircleCheck },
+  'keep-running': { color: 'var(--color-primary-strong)', soft: 'var(--color-primary-soft)', Icon: CircleCheck },
   'turn-off-first': { color: '#c0821c', soft: 'var(--ke-sun-50)', Icon: PowerOff },
   'case-by-case': { color: 'var(--color-text-muted)', soft: 'var(--ke-mist)', Icon: CircleHelp },
 }
@@ -426,7 +426,7 @@ function CalibrationCard({ calibration }: { calibration: CheckupResults['calibra
 
   const STATE_META = {
     none: { color: 'var(--color-text-muted)', Icon: CircleHelp, message: 'Uses the reference rate for now — add a real bill for a calibrated number.' },
-    in: { color: 'var(--color-primary)', Icon: CircleCheck, message: 'Your estimate lands within 15% of your actual bill — the breakdown is solid.' },
+    in: { color: 'var(--color-primary-strong)', Icon: CircleCheck, message: 'Your estimate lands within 15% of your actual bill — the breakdown is solid.' },
     out: { color: '#c0821c', Icon: TriangleAlert, message: 'Your estimate and bill do not fully match. That usually means a load we did not ask about — an older appliance, a water pump, a second fridge — or standby draw worth investigating.' },
   } as const
   const { color, Icon, message } = STATE_META[state]

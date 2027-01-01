@@ -57,7 +57,7 @@ export default function Navbar() {
           gap: 28,
         }}
       >
-        <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 'none' }}>
+        <Link href="/" aria-label="Kingston Energies home" style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 'none' }}>
           <Image src="/images/logo-sun.png" alt="" width={34} height={34} style={{ objectFit: 'contain' }} />
           <span
             className="ke-nav-word"

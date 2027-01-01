@@ -21,7 +21,7 @@ interface Admin {
 }
 
 const STATUS: Record<Admin['status'], { label: string; color: string }> = {
-  active: { label: 'Active', color: 'var(--ke-green-500)' },
+  active: { label: 'Active', color: 'var(--color-primary-strong)' },
   dormant: { label: 'Dormant', color: 'var(--ke-sun-400)' },
   offline: { label: 'Offline', color: 'var(--ke-gray-400, #9aa39d)' },
 }
@@ -86,7 +86,7 @@ export default function SettingsSection({ onNavigate }: { onNavigate?: (tab: Sec
   }
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: 16, alignItems: 'start' }}>
+    <div className="kad-split" style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: 16, alignItems: 'start' }}>
       {/* Admin users + status */}
       <div style={cardStyle}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 9, marginBottom: 6 }}>

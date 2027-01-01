@@ -14,7 +14,7 @@ interface BadgeProps {
 const TONE_STYLES: Record<Tone, { bg: string; text: string }> = {
   green: { bg: 'var(--color-primary-soft)', text: 'var(--color-primary-strong)' },
   blue: { bg: 'var(--color-info-soft)', text: 'var(--color-info)' },
-  orange: { bg: 'var(--color-warning-soft)', text: 'var(--ke-sun-500)' },
+  orange: { bg: 'var(--color-warning-soft)', text: 'var(--color-warning-text)' },
   neutral: { bg: 'var(--ke-gray-100)', text: 'var(--color-text-secondary)' },
   red: { bg: 'var(--color-danger-soft)', text: 'var(--color-danger)' },
   grey: { bg: 'var(--ke-gray-100)', text: 'var(--color-text-secondary)' },

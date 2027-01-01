@@ -22,7 +22,7 @@ interface NpsData {
 /** NPS colour by conventional bands: <0 red, 0–30 amber, 30+ green. */
 function npsColor(score: number): string {
   if (score < 0) return 'var(--color-danger)'
-  if (score < 30) return 'var(--ke-sun-500)'
+  if (score < 30) return 'var(--color-warning-text)'
   return 'var(--color-primary)'
 }
 
@@ -65,7 +65,7 @@ export default function NpsCard() {
               {overall.score}
             </div>
             <div style={{ fontSize: 11.5, color: 'var(--color-text-muted)', paddingBottom: 4 }}>
-              <span style={{ color: 'var(--color-primary)' }}>{overall.promoters} promoters</span> ·{' '}
+              <span style={{ color: 'var(--color-primary-strong)' }}>{overall.promoters} promoters</span> ·{' '}
               {overall.passives} passives ·{' '}
               <span style={{ color: 'var(--color-danger)' }}>{overall.detractors} detractors</span>
             </div>

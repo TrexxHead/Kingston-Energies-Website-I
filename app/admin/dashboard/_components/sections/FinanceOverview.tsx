@@ -176,7 +176,7 @@ export default function FinanceOverview() {
             style={{
               border: '1px solid var(--color-border)',
               background: months === r.months ? 'var(--color-primary-soft)' : 'var(--color-surface)',
-              color: months === r.months ? 'var(--color-primary)' : CHROME.textMuted,
+              color: months === r.months ? 'var(--color-primary-strong)' : CHROME.textMuted,
               borderRadius: 999,
               padding: '5px 12px',
               fontSize: 12,
@@ -193,7 +193,7 @@ export default function FinanceOverview() {
 
       <FeedPreview />
 
-      <section aria-label="Key figures" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr))', gap: 12 }}>
+      <section aria-label="Key figures" style={{ padding: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr))', gap: 12 }}>
         <StatTile label={`Revenue · ${data.period}`} value={money(k.revenue.value)} change={k.revenue.change} trend={revenueTrend} colorIndex={0} href={`${F}/sales`} />
         <StatTile label={`Gross profit · ${data.period}`} value={money(k.grossProfit.value)} change={k.grossProfit.change} trend={profitTrend} colorIndex={2} href={`${F}/reports`} hint="Revenue less the cost of the goods sold." />
         <StatTile label={`Net profit · ${data.period}`} value={money(k.netProfit.value)} change={k.netProfit.change} trend={profitTrend} colorIndex={2} href={`${F}/reports`} />
@@ -253,7 +253,7 @@ export default function FinanceOverview() {
                 style={{
                   border: '1px solid var(--color-border)',
                   background: trendMetric === m.id ? 'var(--color-primary-soft)' : 'var(--color-surface)',
-                  color: trendMetric === m.id ? 'var(--color-primary)' : CHROME.textMuted,
+                  color: trendMetric === m.id ? 'var(--color-primary-strong)' : CHROME.textMuted,
                   borderRadius: 999,
                   padding: '5px 12px',
                   fontSize: 12,

@@ -96,7 +96,8 @@ export default function DevicesPage() {
             <input
               value={serial}
               onChange={(e) => setSerial(e.target.value)}
-              placeholder="Enter serial number (e.g. KE-2026-00512)"
+              placeholder="KE-2026-00512"
+              aria-label="Serial number"
               style={{
                 flex: 1,
                 minWidth: 220,

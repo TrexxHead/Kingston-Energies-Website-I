@@ -72,7 +72,7 @@ export default function BillStep({ state, set }: { state: CuState; set: (patch: 
 
       <p style={{ fontSize: 12.5, color: 'var(--color-text-muted)', margin: '0 0 22px', lineHeight: 1.55 }}>
         Don&apos;t have a recent bill handy? Create a free account at{' '}
-        <a href="https://myjps.myjps.net" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--color-primary)', fontWeight: 600 }}>
+        <a href="https://myjps.myjps.net" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--color-primary-strong)', fontWeight: 600 }}>
           myJPSonline
         </a>{' '}
         to view your usage history and past bills — Kingston Energies isn&apos;t affiliated with JPS, this just points

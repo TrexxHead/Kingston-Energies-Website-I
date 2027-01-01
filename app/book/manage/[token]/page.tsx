@@ -14,7 +14,7 @@ export default async function ManageBookingPage({ params }: { params: Promise<{ 
     <div style={{ fontFamily: 'var(--font-body)', color: 'var(--ke-dark-text)', background: 'var(--ke-dark-bg)', minHeight: '100vh' }}>
       <Navbar />
       <main style={{ paddingTop: 64 }}>
-        <section style={{ maxWidth: 760, margin: '0 auto', padding: '64px 20px 24px' }}>
+        <section style={{ maxWidth: 760, margin: '0 auto', padding: 'clamp(24px,7vw,64px) 20px 24px' }}>
           <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(30px,5vw,46px)', lineHeight: 1.06, letterSpacing: '-.03em', color: 'var(--ke-ink-strong)', margin: '14px 0 0' }}>Move, cancel or add to your calendar</h1>
         </section>
         <section style={{ maxWidth: 760, margin: '0 auto', padding: '0 20px 80px' }}>

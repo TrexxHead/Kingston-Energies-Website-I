@@ -25,7 +25,7 @@ export default async function HubSavedPage() {
       <div className="ke-screen" style={hubScreen}>
         {products.length === 0 ? (
           <div style={{ ...hubCard, textAlign: 'center', padding: '48px 24px' }}>
-            <Heart size={26} style={{ color: 'var(--color-primary)', margin: '0 auto 12px' }} />
+            <Heart size={26} style={{ color: 'var(--color-primary-strong)', margin: '0 auto 12px' }} />
             <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 17 }}>Nothing saved yet</div>
             <p style={{ fontSize: 13.5, color: 'var(--color-text-muted)', margin: '8px 0 18px' }}>
               Tap <strong>Save</strong> on any product to keep it here for later.

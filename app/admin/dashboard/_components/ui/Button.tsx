@@ -35,7 +35,7 @@ export default function Button({
       style={{
         opacity: disabled ? 0.5 : 1,
         pointerEvents: disabled ? 'none' : undefined,
-        display: 'inline-flex',
+        display: 'inline-flex', whiteSpace: 'nowrap',
         alignItems: 'center',
         justifyContent: 'center',
         gap: 8,

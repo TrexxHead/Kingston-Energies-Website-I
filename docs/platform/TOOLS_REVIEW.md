@@ -51,6 +51,12 @@ The suggestions below that were still open are now built: My Energy’s single n
 | 13 | Tools page | Show your last three tools and any unfinished one first | Same list for everyone, every time | Small |
 | 14 | Every page | Hide the cookie button once a choice is made, or move it to the footer | It and Jordyn's button cover fields on phones | Small |
 
+## Draft 4 (1 Jan 2027)
+
+Done: business outage cost (item 9, in part: pick a business type, sliders), generator size, battery budget and cutting back (pictures and sliders, no answer until there is a figure), what will this power (tap an appliance), storm prep in four groups, bulk orders by quantity. Details: checklist row M3bz.
+
+Still open: a starting equipment list per business type, and a generator figure that includes starting watts (needs figures we can source).
+
 ## How bills make the system better
 
 - With sharing on (a visible switch, on by default), each bill adds rounded figures: use a day, price per kWh, fuel rate, month, and parish and household size if given. No name, address, account number, exact dates or file.

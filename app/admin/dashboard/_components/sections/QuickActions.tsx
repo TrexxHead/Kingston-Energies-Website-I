@@ -124,7 +124,7 @@ export default function QuickActions() {
                   gap: 6,
                   border: '1px solid var(--color-border)',
                   background: on ? 'var(--color-primary-soft)' : 'var(--color-surface)',
-                  color: on ? 'var(--color-primary)' : CHROME.textMuted,
+                  color: on ? 'var(--color-primary-strong)' : CHROME.textMuted,
                   borderRadius: 999,
                   padding: '6px 11px',
                   fontSize: 12.5,

@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/authOptions'
 import { prisma } from '@/lib/prisma'
-import { fmt } from '@/lib/catalog'
+import { fmt, specText } from '@/lib/catalog'
 import { getShopProducts } from '@/lib/products'
 import { loyaltyPoints } from '@/lib/loyalty'
 import { countsTowardCustomerHistory } from '@/lib/customerHistory'
@@ -12,6 +12,8 @@ import Topbar from './_components/Topbar'
 import RecentlyViewed from './_components/RecentlyViewed'
 import WarrantyTracker from './_components/WarrantyTracker'
 import PasskeyPrompt from './_components/PasskeyPrompt'
+import StartHere, { type Step } from './_components/StartHere'
+import ProductImage from '@/components/shop/ProductImage'
 import { hubScreen, hubCard, hubH3, hubEyebrow } from './_components/ui'
 
 const PROGRESS: Record<string, { label: string; pct: number }> = {
@@ -42,9 +44,13 @@ async function loadHubUser(id: string) {
 export default async function HubPage() {
   const session = await getServerSession(authOptions)
 
-  const [user, liveProducts] = await Promise.all([
+  const uid = session?.user?.id
+  const [user, liveProducts, addresses, homes] = await Promise.all([
     session?.user?.id ? loadHubUser(session.user.id) : Promise.resolve(null),
     getShopProducts(),
+    // Counted apart from the account, so a slow or missing table can't blank the page. null = not known.
+    uid ? prisma.address.count({ where: { userId: uid } }).catch(() => null) : null,
+    uid ? prisma.energyProperty.count({ where: { userId: uid } }).catch(() => null) : null,
   ])
 
   const orders = user?.orders ?? []
@@ -58,6 +64,13 @@ export default async function HubPage() {
   const customerSince = user
     ? new Date(user.createdAt).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })
     : 'N/A'
+
+  const all: (Step & { known: boolean })[] = [
+    { known: addresses !== null, done: !!addresses, title: 'Save your address', body: 'Checkout fills itself in.', href: '/hub/addresses' },
+    { known: !!user, done: !!user?._count?.registeredUnits, title: 'Register something you bought', body: 'Keeps its serial number and purchase date for the warranty.', href: '/hub/devices' },
+    { known: homes !== null, done: !!homes, title: 'Add your home', body: 'What you run and what the light bill says, used by every energy tool.', href: '/my-energy' },
+  ]
+  const steps = all.filter((s) => s.known)
 
   const stats: { label: string; value: string }[] = [
     { label: 'Products purchased', value: String(itemsPurchased) },
@@ -82,20 +95,21 @@ export default async function HubPage() {
 
   return (
     <>
-      <Topbar title={`Hello, ${firstName}`} subtitle="Your Kingston hub: orders, devices and rewards" />
+      <Topbar title={`Hello, ${firstName}`} subtitle="Orders, devices and your home’s energy" />
       <div className="ke-screen" style={hubScreen}>
         <PasskeyPrompt />
-        {/* Stat grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 22 }} className="hub-stat-grid">
+        <StartHere steps={steps} />
+        {/* Totals mean something once there has been an order. */}
+        {orders.length > 0 && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 22 }} className="hub-stat-grid">
           {stats.map((s) => (
             <div key={s.label} style={{ ...hubCard, padding: 16 }}>
               <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 22, letterSpacing: '-.01em' }}>{s.value}</div>
               <div style={{ ...hubEyebrow, marginTop: 6 }}>{s.label}</div>
             </div>
           ))}
-        </div>
+        </div>}
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 16 }} className="hub-two-col">
+        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.4fr) minmax(0,1fr)', gap: 16 }} className="hub-two-col">
           {/* Recommended */}
           <div style={hubCard}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: need ? 6 : 16 }}>
@@ -112,39 +126,18 @@ export default async function HubPage() {
             )}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {recommended.map((p) => (
-                <div
+                <Link
                   key={p!.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 14,
-                    padding: '12px 14px',
-                    border: '1px solid var(--color-border)',
-                    borderRadius: 12,
-                  }}
+                  href={`/product/${p!.id}`}
+                  style={{ display: 'flex', alignItems: 'center', gap: 14, padding: 12, border: '1px solid var(--color-border)', borderRadius: 14, color: 'var(--color-text)', textDecoration: 'none' }}
                 >
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14.5 }}>{p!.name}</div>
-                    <div style={{ fontSize: 12, color: 'var(--color-text-muted)', marginTop: 2 }}>{p!.spec}</div>
-                  </div>
-                  <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15 }}>{fmt(p!.price)}</span>
-                  <Link
-                    href={`/product/${p!.id}`}
-                    style={{
-                      fontFamily: 'var(--font-display)',
-                      fontWeight: 600,
-                      fontSize: 12.5,
-                      padding: '7px 16px',
-                      borderRadius: 999,
-                      border: '1.5px solid var(--ke-green-500)',
-                      color: 'var(--color-primary-strong)',
-                      textDecoration: 'none',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    View
-                  </Link>
-                </div>
+                  <span style={{ position: 'relative', width: 72, height: 72, borderRadius: 12, overflow: 'hidden', flexShrink: 0 }}><ProductImage src={p!.image} alt="" cat={p!.cat} sizes="72px" iconSize={26} /></span>
+                  <span style={{ minWidth: 0, flex: 1 }}>
+                    <span style={{ display: 'block', fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15.5 }}>{p!.name}</span>
+                    <span style={{ display: 'block', fontSize: 13.5, color: 'var(--color-text-muted)', margin: '2px 0 4px' }}>{specText(p!.spec)}</span>
+                    <strong style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 15.5 }}>{fmt(p!.price)}</strong>
+                  </span>
+                </Link>
               ))}
             </div>
           </div>
@@ -201,8 +194,8 @@ export default async function HubPage() {
                 <p style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: '0 0 16px' }}>
                   Your next order&apos;s delivery progress will show here.
                 </p>
-                <Link href="/shop" style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.14em', color: 'var(--color-primary-strong)' }}>
-                  BROWSE SHOP →
+                <Link href="/shop" style={{ fontSize: 14.5, fontWeight: 600, textDecoration: 'underline', color: 'var(--color-primary-strong)' }}>
+                  Browse the shop
                 </Link>
               </div>
             )}

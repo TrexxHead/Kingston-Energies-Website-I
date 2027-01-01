@@ -75,17 +75,10 @@ export default function CommandCentrePage() {
   return (
     <>
       <Topbar title="Storm prep" subtitle="Command centre" />
-      <div style={{ minHeight: '100vh', background: '#0a0f0d', color: 'var(--ke-dark-text)', padding: 24 }}>
+      <div data-ke-mode="dark" style={{ minHeight: '100vh', background: '#0a0f0d', color: 'var(--ke-dark-text)', padding: 24 }}>
         <div style={{ maxWidth: 640, margin: '0 auto' }}>
-          {devicesFailure && <div data-ke-mode="dark" style={{ marginBottom: 14 }}><LoadNotice status={devicesFailure === 'offline' ? 'offline' : 'failed'} failure={devicesFailure} what="your registered devices" then="Backup power isn’t counted here until they load." onRetry={retryDevices} testId="storm-devices-state" /></div>}
-          <div style={{ textAlign: 'center', marginBottom: 20 }}>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.24em', textTransform: 'uppercase', color: 'rgb(var(--ke-text-rgb) / max(.5, var(--ke-text-min-a)))' }}>
-              Storm command centre
-            </div>
-            <p style={{ fontSize: 12.5, color: 'rgb(var(--ke-text-rgb) / max(.55, var(--ke-text-min-a)))', margin: '6px 0 0' }}>
-              Big buttons, dark screen — built for during the event, not before it.
-            </p>
-          </div>
+          {devicesFailure && <div style={{ marginBottom: 14 }}><LoadNotice status={devicesFailure === 'offline' ? 'offline' : 'failed'} failure={devicesFailure} what="your registered devices" then="Backup power isn’t counted here until they load." onRetry={retryDevices} testId="storm-devices-state" /></div>}
+          <Link href="/hub/storm-prep" style={{ display: 'inline-flex', alignItems: 'center', minHeight: 44, marginBottom: 8, color: 'var(--ke-dark-text)', fontWeight: 600, textDecoration: 'none' }}>← Storm prep</Link>
 
           <button
             type="button"
@@ -99,7 +92,7 @@ export default function CommandCentrePage() {
             {outage.startedAt ? <Power size={30} /> : <PowerOff size={30} />}
             <div style={{ textAlign: 'left', flex: 1 }}>
               <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 18 }}>
-                {outage.startedAt ? 'Power is back' : 'I HAVE LOST POWER'}
+                {outage.startedAt ? 'Power is back' : 'The light is gone'}
               </div>
               <div style={{ fontSize: 12.5, opacity: 0.8 }}>
                 {outage.startedAt ? `Outage running — ${formatDuration(durationMs)}` : 'Tap to start tracking'}
@@ -114,7 +107,7 @@ export default function CommandCentrePage() {
                 <span style={{ fontSize: 11, color: 'rgb(var(--ke-text-rgb) / max(.6, var(--ke-text-min-a)))' }}>Reserve</span>
               </div>
               <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 22 }}>
-                {!devicesLoaded ? '—' : totalReserveWh >= 1000 ? `${(totalReserveWh / 1000).toFixed(1)} kWh` : `${Math.round(totalReserveWh)} Wh`}
+                {!devicesLoaded ? '—' : !totalReserveWh ? 'Not set' : totalReserveWh >= 1000 ? `${(totalReserveWh / 1000).toFixed(1)} kWh` : `${Math.round(totalReserveWh)} Wh`}
               </div>
               <Link href="/hub/storm-prep/energy-budget" style={{ fontSize: 11.5, color: 'var(--ke-accent-text)' }}>Budget it →</Link>
             </div>

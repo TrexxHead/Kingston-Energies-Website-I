@@ -95,7 +95,7 @@ export default function ExecutiveSection() {
         ))}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: 16 }}>
+      <div className="kad-split" style={{ display: 'grid', gridTemplateColumns: '1.6fr 1fr', gap: 16 }}>
         <div style={cardStyle}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
             <h3 style={{ ...h3Style, margin: 0 }}>Revenue: last 14 days</h3>
@@ -144,7 +144,7 @@ export default function ExecutiveSection() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+      <div className="kad-split" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
         <div style={{ ...cardStyle, border: '1px solid var(--ke-sun-400)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
             <TriangleAlert size={16} color="var(--ke-sun-400)" />
@@ -172,7 +172,7 @@ export default function ExecutiveSection() {
               <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>total customers</div>
             </div>
             <div>
-              <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 26, color: 'var(--color-primary)' }}>
+              <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 26, color: 'var(--color-primary-strong)' }}>
                 +{m?.customerGrowth.newThisMonth ?? 0}
               </div>
               <div style={{ fontSize: 11, color: 'var(--color-text-muted)' }}>new this month</div>

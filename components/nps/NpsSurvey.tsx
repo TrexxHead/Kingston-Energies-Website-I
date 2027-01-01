@@ -82,7 +82,7 @@ export default function NpsSurvey({ source, orderNo, question }: NpsSurveyProps)
                 fontWeight: 700,
                 fontSize: 13,
                 border: `1.5px solid ${selected ? 'var(--color-primary)' : 'var(--color-border)'}`,
-                background: selected ? 'var(--color-primary)' : '#fff',
+                background: selected ? 'var(--color-primary)' : 'var(--color-surface)',
                 color: selected ? '#fff' : 'var(--color-text)',
                 transition: 'all var(--dur-fast) var(--ease-standard)',
               }}

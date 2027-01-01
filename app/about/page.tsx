@@ -1,11 +1,10 @@
 import Image from 'next/image'
-import ServiceStatusBadge from '@/components/ServiceStatusBadge'
-import { SERVICES as SERVICE_STATUS, type ServiceId } from '@/lib/serviceStatus'
 import Link from 'next/link'
-import { ArrowRight, Recycle, Wrench, HeartHandshake, Sparkles } from 'lucide-react'
+import { SERVICES as STATUS, type ServiceId } from '@/lib/serviceStatus'
 import Navbar from '@/components/Navbar'
+import ClosingBanner from '@/components/ClosingBanner'
+import PageHead from '@/components/PageHead'
 import Footer from '@/components/Footer'
-import Reveal from '@/app/_design-system/Reveal'
 import JsonLd from '@/components/JsonLd'
 import { buildBreadcrumbs } from '@/lib/structuredData'
 
@@ -16,182 +15,75 @@ export const metadata = {
 
 const breadcrumbs = buildBreadcrumbs([{ name: 'Home', path: '/' }, { name: 'About' }])
 
-const overline = {
-  fontFamily: 'var(--font-mono)',
-  fontSize: 12,
-  letterSpacing: '.3em',
-  color: 'var(--ke-accent-text)',
-} as const
-
-const VALUES = [
-  { icon: Recycle, title: 'Replacement that is simple', body: 'If it arrives faulty, tell us within 14 days and we replace or refund it. After that the maker’s own warranty applies.' },
-  { icon: Wrench, title: 'Delivery to every parish', body: 'Our own courier in Kingston, St. Andrew and St. Catherine, Knutsford Express everywhere else, or collect in Kingston for free.' },
-  { icon: HeartHandshake, title: 'People first', body: 'We started hand to hand at Kingston markets. Real support from real people is still the standard we answer to.' },
-  { icon: Sparkles, title: 'Straight answers', body: 'If nothing we sell will run your fridge, we say so. If we don’t know a figure, we say that too.' },
+const PROMISES: [string, string][] = [
+  ['Faulty on arrival?', 'Tell us within 14 days and we replace or refund it. After that the maker’s warranty applies.'],
+  ['Any parish', 'Our own courier in Kingston, St. Andrew and St. Catherine, Knutsford Express everywhere else, or collect in Kingston for free.'],
+  ['Straight answers', 'If nothing we sell will run your fridge, we say so. If we don’t know a figure, we say that too.'],
 ]
 
-const PHASES = [
-  { tag: 'PHASE 01 · TODAY', title: 'Portable energy', body: 'Power banks, chargers, cables and accessories, dependable power for everyday life across Jamaica.' },
-  { tag: 'PHASE 02 · NEXT', title: 'Renewable energy', body: 'Solar-ready power stations and home storage, bringing clean generation within reach of every household.' },
-  { tag: 'PHASE 03 · HORIZON', title: 'Smart energy', body: 'Connected homes that generate, store and balance their own power, energy that manages itself.' },
+const ids = Object.keys(STATUS) as ServiceId[]
+const GROUPS: [string, ServiceId[]][] = [
+  ['Buy or book today', ids.filter((i) => ['available', 'pilot'].includes(STATUS[i].status))],
+  ['Free to use online', ids.filter((i) => STATUS[i].status === 'free_tool')],
+  ['Not open yet', ids.filter((i) => ['coming_soon', 'in_development'].includes(STATUS[i].status))],
 ]
 
 export default function About() {
   return (
     <div style={{ fontFamily: 'var(--font-body)', color: 'var(--ke-dark-text)', background: 'var(--ke-dark-bg)', minHeight: '100vh' }}>
       <JsonLd data={breadcrumbs} />
+      <style>{CSS}</style>
       <Navbar />
-      <main style={{ paddingTop: 64 }}>
-        {/* Hero */}
-        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '96px var(--ke-gutter) 40px' }}>
-          <Reveal>
-            <h1
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontWeight: 800,
-                fontSize: 'clamp(38px,6vw,68px)',
-                lineHeight: 1.02,
-                letterSpacing: '-.03em',
-                color: 'var(--ke-ink-strong)',
-                margin: '18px 0 0',
-                maxWidth: 900,
-              }}
-            >
-              A Kingston shop for power you can count on.
-            </h1>
-            <p style={{ fontSize: 18, lineHeight: 1.65, color: 'rgb(var(--ke-text-rgb) / .72)', margin: '24px 0 0', maxWidth: 620 }}>
-              Kingston Energies sells power banks, chargers and backup from makers like Anker, UGREEN and Charmast, and
-              builds free tools for bills, solar, storms and electric cars. Every sale has a real person in Kingston behind it.
-            </p>
-          </Reveal>
-        </section>
-
-        {/* Story band with photo */}
-        <section style={{ position: 'relative', height: '70vh', minHeight: 480, overflow: 'hidden', margin: '24px 0' }}>
-          <Image src="/images/brand-card.jpg" alt="Kingston Energies" fill style={{ objectFit: 'cover', objectPosition: 'center 40%' }} sizes="100vw" />
-          <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(90deg,rgb(var(--ke-bg-rgb) / .97) 0,rgb(var(--ke-bg-rgb) / .94) min(640px,100%),rgb(var(--ke-bg-rgb) / .79) calc(640px + .25*(max(1100px,100%) - 640px)),rgb(var(--ke-bg-rgb) / .47) calc(640px + .5*(max(1100px,100%) - 640px)),rgb(var(--ke-bg-rgb) / .15) calc(640px + .75*(max(1100px,100%) - 640px)),rgb(var(--ke-bg-rgb) / 0) max(1100px,100%))' }} />
-          <div style={{ position: 'relative', maxWidth: 1240, margin: '0 auto', padding: '0 var(--ke-gutter)', height: '100%', display: 'flex', alignItems: 'center' }}>
-            <Reveal style={{ maxWidth: 560 }}>
-              <div style={{ ...overline, letterSpacing: '.3em' }}>EST. KINGSTON&nbsp;·&nbsp;JAMAICA</div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(30px,5vw,52px)', lineHeight: 1.05, letterSpacing: '-.02em', color: 'var(--ke-ink-strong)', margin: '18px 0 0' }}>
-                Born at the market.
-                <br />
-                Still easy to reach.
-              </h2>
-              <p style={{ fontSize: 16.5, lineHeight: 1.7, color: 'rgb(var(--ke-text-rgb) / .78)', margin: '20px 0 0' }}>
-                We began hand to hand, at markets and pop-ups, keeping real people charged when it mattered. That
-                closeness to customers shaped everything: honest pricing, products that last, and support you can
-                actually reach. As we grow into renewable and smart energy, that market-stall standard travels with us.
-              </p>
-            </Reveal>
-          </div>
-        </section>
-
-        {/* Values bento */}
-        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '56px var(--ke-gutter)' }}>
-          <Reveal>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(28px,4.5vw,44px)', letterSpacing: '-.02em', color: 'var(--ke-ink-strong)', margin: '16px 0 40px' }}>
-              What you can expect
-            </h2>
-          </Reveal>
-          <div className="kp-2col" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}>
-            {VALUES.map((v, i) => {
-              const Icon = v.icon
-              return (
-                <Reveal key={v.title} delayMs={i * 80}>
-                  <div style={{ background: 'var(--ke-dark-card)', border: '1px solid var(--ke-dark-hairline)', borderRadius: 20, padding: 28, height: '100%' }}>
-                    <span style={{ display: 'inline-flex', width: 44, height: 44, borderRadius: 12, background: 'rgba(147,201,63,.14)', alignItems: 'center', justifyContent: 'center' }}>
-                      <Icon size={20} color="var(--ke-green-400)" />
-                    </span>
-                    <h3 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 20, color: 'var(--ke-ink-strong)', margin: '18px 0 0' }}>{v.title}</h3>
-                    <p style={{ fontSize: 15, lineHeight: 1.65, color: 'rgb(var(--ke-text-rgb) / .66)', margin: '10px 0 0' }}>{v.body}</p>
-                  </div>
-                </Reveal>
-              )
-            })}
-          </div>
-        </section>
-
-        {/* Roadmap phases */}
-        <section id="roadmap" style={{ maxWidth: 1240, margin: '0 auto', padding: '40px var(--ke-gutter) 64px', scrollMarginTop: 80 }}>
-          <Reveal>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(28px,4.5vw,44px)', letterSpacing: '-.02em', color: 'var(--ke-ink-strong)', margin: '16px 0 40px' }}>
-              Where we are going
-            </h2>
-          </Reveal>
-          <div className="kp-3col" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 18 }}>
-            {PHASES.map((p, i) => (
-              <Reveal key={p.title} delayMs={i * 90}>
-                <div style={{ borderTop: '2px solid var(--ke-green-400)', paddingTop: 20, height: '100%' }}>
-                  <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.2em', color: 'var(--ke-accent-text)' }}>{p.tag}</div>
-                  <h3 style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 24, color: 'var(--ke-ink-strong)', margin: '12px 0 0' }}>{p.title}</h3>
-                  <p style={{ fontSize: 15, lineHeight: 1.65, color: 'rgb(var(--ke-text-rgb) / .66)', margin: '10px 0 0' }}>{p.body}</p>
-                </div>
-              </Reveal>
-            ))}
-          </div>
-        </section>
-
-        {/* Where each service stands today — same source as every other page (lib/serviceStatus.ts). */}
-        <section aria-labelledby="ab-status" style={{ maxWidth: 1240, margin: '0 auto', padding: '0 var(--ke-gutter) 64px' }}>
-          <h2 id="ab-status" style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 24, color: 'var(--ke-ink-strong)', margin: '0 0 16px' }}>Where things stand today</h2>
-          <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }}>
-            {(Object.keys(SERVICE_STATUS) as ServiceId[]).map((id) => (
-              <li key={id} style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, alignItems: 'center', padding: '12px 16px', borderRadius: 14, background: 'rgb(var(--ke-fg-rgb) / .04)', border: '1px solid rgb(var(--ke-fg-rgb) / .08)' }}>
-                <span style={{ color: 'var(--ke-ink-strong)', fontWeight: 600 }}>{SERVICE_STATUS[id].name}</span>
-                <ServiceStatusBadge id={id} />
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        {/* CTA */}
-        <section data-ke-mode="dark" style={{ background: 'var(--gradient-deep)' }}>
-          <div style={{ maxWidth: 1240, margin: '0 auto', padding: 'clamp(64px,10vw,120px) var(--ke-gutter)', textAlign: 'center' }}>
-            <Reveal>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(32px,5vw,56px)', letterSpacing: '-.025em', color: 'var(--ke-ink-strong)', lineHeight: 1.05, margin: 0 }}>
-                Need a hand choosing?
-              </h2>
-              <div style={{ display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap', marginTop: 28 }}>
-                <Link href="/shop" style={ctaPrimary}>
-                  Go to the shop <ArrowRight size={17} />
-                </Link>
-                <Link href="/contact" style={ctaGhost}>
-                  Get in touch
-                </Link>
-              </div>
-            </Reveal>
-          </div>
-        </section>
+      <main>
+        <PageHead title="A Kingston shop for power you can count on" img="/images/cable-handover.jpg" alt="Handing a cable to a customer across the Kingston Energies table">
+          <p>Power banks, chargers and backup from makers like Anker, UGREEN and Charmast, with a real person in Kingston behind every sale.</p>
+        </PageHead>
+        <div className="ke-ab">
+          <section className="ke-ab-story" aria-labelledby="ab-story">
+            <figure><Image src="/images/brand-card.jpg" alt="A hand holding a Kingston Energies card" fill sizes="(max-width:820px) 100vw, 560px" /></figure>
+            <div>
+              <h2 id="ab-story">Born at the market</h2>
+              <p>We started hand to hand at markets and pop-ups, keeping people charged when it mattered. You could ask us anything and get an answer on the spot. Call or WhatsApp today and it is still us who pick up.</p>
+              <p>The energy tools came from the same place. People kept asking what a battery would run and whether solar was worth it, so we built free ones and showed the sums.</p>
+            </div>
+          </section>
+          <section aria-labelledby="ab-expect">
+            <h2 id="ab-expect">What you can expect</h2>
+            <dl>{PROMISES.map(([t, b]) => <div key={t}><dt>{t}</dt><dd>{b}</dd></div>)}</dl>
+          </section>
+          {/* Same source as every other page (lib/serviceStatus.ts). */}
+          <section id="roadmap" aria-labelledby="ab-status">
+            <h2 id="ab-status">Where things stand</h2>
+            <div className="ke-ab-status">
+              {GROUPS.filter(([, g]) => g.length).map(([t, g]) => (
+                <div key={t}><h3>{t}</h3><ul>{g.map((i) => <li key={i}>{STATUS[i].name}</li>)}</ul></div>
+              ))}
+            </div>
+            <p>Want to hear when installation opens? <Link href="/contact?for=solar">Leave your details</Link>.</p>
+          </section>
+        </div>
+        <ClosingBanner title="Need a hand choosing?" primary={{ href: '/shop', label: 'Go to the shop' }} secondary={{ href: '/contact', label: 'Get in touch' }} />
       </main>
       <Footer showCta={false} />
     </div>
   )
 }
 
-const ctaPrimary = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  gap: 8,
-  height: 52,
-  padding: '0 26px',
-  borderRadius: 999,
-  background: '#fff',
-  color: 'var(--ke-ink)',
-  fontFamily: 'var(--font-display)',
-  fontWeight: 700,
-  fontSize: 15,
-} as const
-
-const ctaGhost = {
-  display: 'inline-flex',
-  alignItems: 'center',
-  height: 52,
-  padding: '0 26px',
-  borderRadius: 999,
-  border: '1.5px solid rgb(var(--ke-fg-rgb) / .4)',
-  color: 'var(--ke-ink-strong)',
-  fontFamily: 'var(--font-display)',
-  fontWeight: 600,
-  fontSize: 15,
-} as const
+const CSS = `
+.ke-ab{max-width:1160px;margin:0 auto;padding:clamp(20px,4vw,48px) var(--ke-gutter) clamp(56px,8vw,100px);display:grid;gap:clamp(48px,8vw,96px)}
+.ke-ab section{scroll-margin-top:90px}
+.ke-ab h2{margin:0 0 20px;font-family:var(--font-display);font-weight:800;font-size:clamp(26px,4vw,42px);letter-spacing:-.03em;color:var(--ke-ink-strong)}
+.ke-ab p{margin:0 0 14px;font-size:17px;line-height:1.6;max-width:36em}
+.ke-ab-story{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,72px);align-items:center}
+.ke-ab-story figure{position:relative;margin:0;aspect-ratio:3/2;border-radius:24px;overflow:hidden;background:rgb(var(--ke-fg-rgb) / .06)}
+.ke-ab-story img{object-fit:cover}
+.ke-ab dl{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin:0}
+.ke-ab dt{font-family:var(--font-display);font-weight:700;font-size:20px;color:var(--ke-ink-strong)}
+.ke-ab dd{margin:6px 0 0;font-size:16px;line-height:1.5}
+.ke-ab-status{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-bottom:20px}
+.ke-ab-status h3{margin:0;padding-bottom:10px;border-bottom:2px solid var(--ke-green-400);font-family:var(--font-display);font-weight:700;font-size:17px;color:var(--ke-ink-strong)}
+.ke-ab-status ul{list-style:none;margin:0;padding:0}
+.ke-ab-status li{padding:11px 0;border-bottom:1px solid rgb(var(--ke-fg-rgb) / .12);font-size:15.5px}
+.ke-root .ke-ab p a{color:var(--ke-accent-text);text-decoration:underline;text-underline-offset:3px}
+@media (max-width:820px){.ke-ab-story,.ke-ab dl,.ke-ab-status{grid-template-columns:1fr}}
+`

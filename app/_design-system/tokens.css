@@ -64,7 +64,7 @@
   --color-accent-gold:var(--ke-gold);
 
   --color-success:var(--ke-green-600); --color-success-soft:var(--ke-green-50);
-  --color-warning:var(--ke-sun-400);   --color-warning-soft:var(--ke-sun-50);
+  --color-warning:var(--ke-sun-400);   --color-warning-soft:var(--ke-sun-50); --color-warning-text:#855600;
   --color-danger:#d64545;              --color-danger-soft:#fbeaea;
   --color-info:var(--ke-blue-600);     --color-info-soft:var(--ke-blue-50);
   /* Text-safe variants for small text/icons on surfaces and soft fills
@@ -190,7 +190,7 @@
   --color-secondary-soft:rgba(41,171,226,.14);
 
   --color-success:var(--ke-green-400); --color-success-soft:rgba(147,201,63,.14);
-  --color-warning:var(--ke-sun-400);   --color-warning-soft:rgba(253,184,19,.14);
+  --color-warning:var(--ke-sun-400);   --color-warning-soft:rgba(253,184,19,.14); --color-warning-text:#f6c66b;
   --color-danger:#e88585;              --color-danger-soft:rgba(232,133,133,.14);
   --color-info:var(--ke-blue-400);     --color-info-soft:rgba(41,171,226,.14);
 
@@ -351,9 +351,8 @@ html[data-ke-mode="light"] body { background:var(--ke-dark-bg); }
     position:fixed; top:0; left:0; bottom:0; z-index:80;
     transform:translateX(-105%);
     transition:transform .36s cubic-bezier(.34,1.56,.64,1);
-    box-shadow:0 0 48px rgba(0,0,0,.45);
   }
-  .kad-sidebar.kad-sidebar-open{ transform:translateX(0); }
+  .kad-sidebar.kad-sidebar-open{ transform:translateX(0); box-shadow:0 0 48px rgba(0,0,0,.45); }
   .kad-header{ padding-left:64px !important; }
 }
 
@@ -467,7 +466,7 @@ html[data-ke-mode="light"] body { background:var(--ke-dark-bg); }
   .hub-three-col{ grid-template-columns:1fr !important; }
 }
 @media (max-width:900px){
-  .hub-two-col{ grid-template-columns:1fr !important; }
+  .hub-two-col{ grid-template-columns:minmax(0,1fr) !important; }
 }
 
 /* Snugger horizontal padding on phones — trims the oversized 32px gutters
@@ -480,9 +479,6 @@ html[data-ke-mode="light"] body { background:var(--ke-dark-bg); }
   .ke-screen:has(> .ke-shop), .ke-screen:has(> .ke-pp){ padding-left:0 !important; padding-right:0 !important; }
   .ke-nav-inner{ padding-left:var(--ke-gutter) !important; padding-right:var(--ke-gutter) !important; gap:14px !important; }
   .hub-stat-grid{ grid-template-columns:repeat(2,1fr) !important; }
-}
-@media (max-width:400px){
-  .hub-stat-grid{ grid-template-columns:1fr !important; }
 }
 
 /* ---------------------------------------------------------------------------

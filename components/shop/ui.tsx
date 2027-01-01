@@ -8,7 +8,7 @@ const BADGE_TONES: Record<BadgeTone, { bg: string; text: string }> = {
   green: { bg: 'var(--color-primary-soft)', text: 'var(--color-primary-strong)' },
   blue: { bg: 'var(--ke-blue-50)', text: 'var(--ke-blue-600)' },
   orange: { bg: 'var(--ke-sun-50)', text: 'var(--ke-gold-dark)' },
-  neutral: { bg: 'var(--ke-gray-100)', text: 'var(--ke-gray-600)' },
+  neutral: { bg: 'var(--ke-gray-100)', text: 'var(--color-text-secondary)' },
 }
 
 export function Badge({ tone = 'neutral', dot = false, children }: { tone?: BadgeTone; dot?: boolean; children: ReactNode }) {
@@ -101,6 +101,7 @@ export function Button({
     fontWeight: 600,
     fontSize: isSm ? 13 : 15,
     borderRadius: 999,
+    whiteSpace: 'nowrap',
     cursor: disabled ? 'default' : 'pointer',
     opacity: disabled ? 0.6 : 1,
     transition: 'transform .18s cubic-bezier(.16,1,.3,1), box-shadow .22s ease, background .22s ease, border-color .22s ease',

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { LegalPage, LegalSection } from '@/components/legal/LegalPage'
-import { PICKUP_LOCATIONS } from '@/lib/delivery'
+import { PICKUP_LOCATIONS, baseDeliveryFee } from '@/lib/delivery'
+import WhereAreYou from './_components/WhereAreYou'
 import { fmt } from '@/lib/catalog'
 import { FREE_DELIVERY_THRESHOLD } from '@/lib/pricing'
 
@@ -9,11 +10,11 @@ export const metadata: Metadata = {
   description: 'Kingston Energies delivery methods, coverage areas and rates, including Knutsford Express islandwide shipping and free pickup.',
 }
 
-const RATE_ROWS: { zone: string; standard: number; express: number; note?: string }[] = [
-  { zone: 'Kingston', standard: 800, express: 1500 },
-  { zone: 'St. Andrew', standard: 800, express: 1500, note: 'Same rate as Kingston' },
-  { zone: 'St. Catherine', standard: 1500, express: 2500 },
-  { zone: 'All other parishes', standard: 700, express: 1400, note: 'Via Knutsford Express: see below' },
+const row = (zone: string, parish: string, note?: string) => ({ zone, note, standard: baseDeliveryFee('standard', parish), express: baseDeliveryFee('express', parish) })
+const RATE_ROWS = [
+  row('Kingston and St. Andrew', 'Kingston'),
+  row('St. Catherine', 'St. Catherine'),
+  row('All other parishes', 'St. James', 'Via Knutsford Express'),
 ]
 
 function Th({ children, align = 'left' }: { children: React.ReactNode; align?: 'left' | 'right' }) {
@@ -21,7 +22,7 @@ function Th({ children, align = 'left' }: { children: React.ReactNode; align?: '
     <th
       style={{
         textAlign: align,
-        padding: '0 0 10px',
+        padding: '0 0 10px 8px',
         borderBottom: '2px solid var(--color-text)',
         fontFamily: 'var(--font-mono)',
         fontSize: 10.5,
@@ -40,7 +41,7 @@ function Td({ children, align = 'left', strong = false }: { children: React.Reac
     <td
       style={{
         textAlign: align,
-        padding: '12px 0',
+        padding: '12px 0 12px 8px',
         borderBottom: '1px solid var(--color-border)',
         fontWeight: strong ? 700 : 400,
         color: strong ? 'var(--color-text)' : 'var(--color-text)',
@@ -54,16 +55,12 @@ function Td({ children, align = 'left', strong = false }: { children: React.Reac
 export default function DeliveryRateSheetPage() {
   return (
     <LegalPage title="Delivery & Rate Sheet" updated="July 2026">
-      <p>
-        Every order can be delivered by our own courier, shipped islandwide via Knutsford Express, or collected free
-        at one of our pickup locations. Rates below are per order, based on the parish you&apos;re shipping to and
-        how fast you need it. <strong>Orders over {fmt(FREE_DELIVERY_THRESHOLD)} ship free</strong> on standard delivery,
-        anywhere on the island.
-      </p>
+      <p><strong>Orders over {fmt(FREE_DELIVERY_THRESHOLD)} ship free</strong> on standard delivery, anywhere on the island. Collecting in Kingston is always free.</p>
+      <WhereAreYou />
 
       <LegalSection heading="Rate table">
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 15, minWidth: 420 }}>
+        <div>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 15 }}>
             <thead>
               <tr>
                 <Th>Parish / area</Th>
@@ -85,7 +82,7 @@ export default function DeliveryRateSheetPage() {
                 </tr>
               ))}
               <tr>
-                <Td strong>Pickup: any location below</Td>
+                <Td strong>Collect in Kingston</Td>
                 <Td align="right" strong>
                   Free
                 </Td>

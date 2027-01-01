@@ -211,7 +211,7 @@ export default function SmartSearch({
               {recommended.length > 0 && (
                 <div style={{ marginBottom: 4 }}>
                   <div style={{ ...sectionLabel, display: 'flex', alignItems: 'center', gap: 5 }}>
-                    <Sparkles size={11} style={{ color: 'var(--color-primary)' }} /> Recommended for you
+                    <Sparkles size={11} style={{ color: 'var(--color-primary-strong)' }} /> Recommended for you
                   </div>
                   {recommended.map((p) => (
                     <button key={p.id} type="button" onClick={() => goToProduct(p)} style={rowStyle}>
@@ -238,7 +238,7 @@ export default function SmartSearch({
                 <div style={sectionLabel}>Trending</div>
                 {trending.map((t) => (
                   <button key={t} type="button" onClick={() => applyTerm(t)} style={rowStyle}>
-                    <TrendingUp size={13} style={{ color: 'var(--color-primary)' }} /> {t}
+                    <TrendingUp size={13} style={{ color: 'var(--color-primary-strong)' }} /> {t}
                   </button>
                 ))}
               </div>

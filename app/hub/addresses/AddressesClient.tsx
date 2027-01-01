@@ -78,7 +78,7 @@ export default function AddressesClient() {
       }>
       {addresses.length === 0 && !adding ? (
         <div style={{ ...hubCard, textAlign: 'center', padding: '40px 24px' }}>
-          <MapPin size={24} style={{ color: 'var(--color-primary)', margin: '0 auto 10px' }} />
+          <MapPin size={24} style={{ color: 'var(--color-primary-strong)', margin: '0 auto 10px' }} />
           <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 16 }}>No saved addresses</div>
           <p style={{ fontSize: 13, color: 'var(--color-text-muted)', margin: '6px 0 16px' }}>Save an address to check out faster next time.</p>
           <button type="button" onClick={() => setAdding(true)} style={primaryBtn}>Add address</button>
@@ -89,7 +89,7 @@ export default function AddressesClient() {
             {addresses.map((a) => (
               <div key={a.id} style={{ ...hubCard, padding: 18, position: 'relative' }}>
                 <div data-hand="title" style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                  <MapPin size={15} style={{ color: 'var(--color-primary)' }} />
+                  <MapPin size={15} style={{ color: 'var(--color-primary-strong)' }} />
                   <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14 }}>{a.label || 'Address'}</span>
                   {a.isDefault && <span style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--color-primary-strong)', background: 'var(--color-primary-soft)', borderRadius: 999, padding: '2px 8px' }}>Default</span>}
                 </div>

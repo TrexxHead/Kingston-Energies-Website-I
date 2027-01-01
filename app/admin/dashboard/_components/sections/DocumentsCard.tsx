@@ -169,7 +169,7 @@ export default function DocumentsCard() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {visibleDocs.map((d) => (
             <div key={d.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', border: '1px solid var(--color-border)', borderRadius: 10 }}>
-              {d.isFile ? <FileText size={16} style={{ color: 'var(--color-primary)', flexShrink: 0 }} /> : <Link2 size={16} style={{ color: 'var(--color-primary)', flexShrink: 0 }} />}
+              {d.isFile ? <FileText size={16} style={{ color: 'var(--color-primary-strong)', flexShrink: 0 }} /> : <Link2 size={16} style={{ color: 'var(--color-primary-strong)', flexShrink: 0 }} />}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 13.5 }}>{d.title}</div>
                 <div style={{ fontSize: 11, color: 'var(--color-text-subtle)' }}>

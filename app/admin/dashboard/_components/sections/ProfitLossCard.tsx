@@ -156,7 +156,7 @@ export default function ProfitLossCard({ view = 'report' }: { view?: View }) {
           <div style={{ marginTop: 20, padding: 14, borderRadius: 12, background: 'var(--ke-gray-50, #f6f7f6)' }}>
             <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, marginBottom: 8 }}>GCT rate</div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <input value={gctRate} onChange={(e) => setGctRate(e.target.value)} type="number" style={{ width: 70, height: 34, padding: '0 10px', border: '1px solid var(--color-border)', borderRadius: 8, fontSize: 13 }} />
+              <input value={gctRate} onChange={(e) => setGctRate(e.target.value)} type="number" aria-label="GCT rate, percent" style={{ width: 70, height: 34, padding: '0 10px', border: '1px solid var(--color-border)', borderRadius: 8, fontSize: 13 }} />
               <span style={{ fontSize: 12.5, color: 'var(--color-text-muted)' }}>% (prices GCT-inclusive)</span>
               <Button size="sm" variant="outline" onClick={saveRate}>{savingRate ? '…' : 'Save'}</Button>
             </div>

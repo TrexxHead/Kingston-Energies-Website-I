@@ -17,7 +17,7 @@ export default function SolarDesignPage() {
       <JsonLd data={breadcrumbs} />
       <Navbar />
       <main style={{ paddingTop: 64 }}>
-        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '64px 20px 24px' }}>
+        <section style={{ maxWidth: 1240, margin: '0 auto', padding: 'clamp(24px,7vw,64px) 20px 24px' }}>
           <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(34px,6vw,60px)', lineHeight: 1.04, letterSpacing: '-.03em', color: 'var(--ke-ink-strong)', margin: '16px 0 0' }}>
             Your home, powered by the sun.
           </h1>

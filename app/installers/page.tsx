@@ -17,6 +17,16 @@ export const metadata = {
 }
 export const revalidate = 600
 
+/** From our going-solar guide: what a good installer can show you. */
+const ASK: [string, string][] = [
+  ['“Can I see your electrical licence?”', 'The installation must be certified under the Government Electrical Regulator by a licensed inspector.'],
+  ['“Will you come and look first?”', 'A price without a visit misses the roof’s condition, the shade and your main panel.'],
+  ['“Is every line priced?”', 'Panels, inverter, battery, racking, cable, protection, inspection and labour, each on its own line.'],
+  ['“What wind speed is the racking rated for?”', 'It should be fixed to the maker’s spacing, and set back from the roof’s edges.'],
+  ['“Which papers do I keep?”', 'The inspection certificate, the wiring diagram, the settings and the warranties, in your name.'],
+  ['“Can I call two recent customers?”', 'Ones whose system has been through an outage are the most useful.'],
+]
+
 const breadcrumbs = buildBreadcrumbs([{ name: 'Home', path: '/' }, { name: 'Installer directory' }])
 const parishName = (id: string) => PARISHES.find((p) => p.id === id)?.name ?? id
 const date = (d: Date) => d.toLocaleDateString('en-JM', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -35,12 +45,12 @@ export default async function InstallersPage({ searchParams }: { searchParams: P
       <style>{CSS}</style>
       <Navbar />
       <main style={{ paddingTop: 64 }}>
-        <section style={{ maxWidth: 1100, margin: '0 auto', padding: '72px 20px 28px' }}>
+        <section style={{ maxWidth: 1100, margin: '0 auto', padding: 'clamp(24px,7vw,72px) 20px 28px' }}>
           <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(34px,6vw,56px)', lineHeight: 1.04, letterSpacing: '-.03em', color: 'var(--ke-ink-strong)', margin: '16px 0 0' }}>
             Licensed installers
           </h1>
           <p style={{ fontSize: 17, lineHeight: 1.65, color: 'rgb(var(--ke-text-rgb) / .72)', margin: '18px 0 0', maxWidth: 680 }}>
-            Every installer here showed us their electrical licence. We say what we checked and when — it isn’t a guarantee of their work, so get more than one quote.
+            {listed.length ? 'Every installer here showed us their electrical licence. We say what we checked and when. It isn’t a guarantee of their work, so get more than one quote.' : 'Nobody is listed until we have seen their electrical licence.'}
           </p>
         </section>
         <div style={{ maxWidth: 1100, margin: '0 auto', padding: '0 20px 80px', display: 'grid', gap: 16 }}>
@@ -70,7 +80,7 @@ export default async function InstallersPage({ searchParams }: { searchParams: P
             <CallbackRequest
               context="installers"
               title="No installers are listed yet"
-              reason="We only list installers once we’ve seen their electrical licence, and we’re still checking the first ones. Until then, tell us what you need and we’ll connect you with a licensed installer ourselves."
+              reason="We’re still checking the first ones. Tell us what you need and we’ll put you in touch with a licensed installer ourselves."
               services={INSTALL_SERVICES}
               parish={parish}
             />
@@ -110,6 +120,11 @@ export default async function InstallersPage({ searchParams }: { searchParams: P
               ))}
             </ul>
           )}
+          <section className="ke-in-ask" aria-labelledby="in-ask">
+            <h2 id="in-ask">What to ask any installer</h2>
+            <dl>{ASK.map(([q, a]) => <div key={q}><dt>{q}</dt><dd>{a}</dd></div>)}</dl>
+            <p><Link href="/guides/going-solar">The whole process, step by step</Link></p>
+          </section>
           <p className="ke-in-fine" data-testid="in-no-ratings">We don’t show star ratings: we haven’t collected enough checked customer feedback to be fair. Ask each installer for two recent customers you can call.</p>
           <p className="ke-in-fine">Installers aren’t paid placements. To be listed, or to report a problem with a listing, <Link href="/contact">contact us</Link>.</p>
         </div>
@@ -139,5 +154,12 @@ const CSS = `
 .ke-in-profile ul{margin:0;padding-left:18px}
 .ke-in-profile small{display:block;color:var(--ke-dark-text-muted);font-size:12.5px}
 @media (max-width:560px){.ke-in-profile{grid-template-columns:1fr}.ke-in-profile dd{margin-bottom:6px}}
+.ke-in-ask{margin:clamp(24px,5vw,48px) 0 16px}
+.ke-in-ask h2{margin:0 0 20px;font-family:var(--font-display);font-weight:800;font-size:clamp(24px,3.4vw,34px);letter-spacing:-.025em;color:var(--ke-ink-strong)}
+.ke-in-ask dl{display:grid;grid-template-columns:1fr 1fr;gap:22px 40px;margin:0 0 18px}
+.ke-in-ask dt{font-family:var(--font-display);font-weight:700;font-size:17.5px;color:var(--ke-ink-strong)}
+.ke-in-ask dd{margin:4px 0 0;font-size:15.5px;line-height:1.5}
+.ke-root .ke-in-ask p a{color:var(--ke-accent-text);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+@media (max-width:700px){.ke-in-ask dl{grid-template-columns:1fr}}
 .ke-in-fine{margin:0;color:var(--ke-dark-text-muted);font-size:12.5px}
 `

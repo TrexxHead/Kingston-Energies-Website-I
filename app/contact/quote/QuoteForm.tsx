@@ -1,7 +1,7 @@
 'use client'
 
 import { serviceLabel } from '@/lib/serviceStatus'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ArrowRight, Check, Plus, Minus, ChevronDown, ChevronUp } from 'lucide-react'
 import Navbar from '@/components/Navbar'
@@ -12,6 +12,7 @@ import { analytics } from '@/lib/analytics'
 import JsonLd from '@/components/JsonLd'
 import { buildBreadcrumbs } from '@/lib/structuredData'
 import { CATALOG, CATEGORY_PILLS, fmt } from '@/lib/catalog'
+import { readQuoteItems } from '@/lib/shop/quoteLink'
 
 const breadcrumbs = buildBreadcrumbs([{ name: 'Home', path: '/' }, { name: 'Contact', path: '/contact' }, { name: 'Request a quote' }])
 
@@ -40,6 +41,19 @@ export default function QuoteForm() {
   const [showProducts, setShowProducts] = useState(false)
   const [productCat, setProductCat] = useState(PRODUCT_PILLS[0].id)
   const [quoteQty, setQuoteQty] = useState<Record<string, number>>({})
+
+  // Arriving from the bulk page: keep what was chosen there.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search)
+    if (q.get('for') !== 'bulk') return
+    setShoppingFor('A bulk order')
+    const items = readQuoteItems(q.get('items'))
+    const first = CATALOG.find((p) => items[p.id])
+    if (!first) return
+    setQuoteQty(items)
+    setShowProducts(true)
+    setProductCat(first.cat)
+  }, [])
 
   const toggleInterest = (item: string) =>
     setInterests((prev) => (prev.includes(item) ? prev.filter((i) => i !== item) : [...prev, item]))
@@ -90,14 +104,14 @@ export default function QuoteForm() {
       <JsonLd data={breadcrumbs} />
       <Navbar />
       <main style={{ paddingTop: 64 }} className="ke-screen">
-        <section style={{ maxWidth: 640, margin: '0 auto', padding: '64px var(--ke-gutter) 100px' }}>
+        <section style={{ maxWidth: 640, margin: '0 auto', padding: 'clamp(24px,7vw,64px) var(--ke-gutter) 100px' }}>
           <div style={{ textAlign: 'center' }}>
             <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(34px,5vw,48px)', letterSpacing: '-.025em', color: 'var(--ke-ink-strong)', margin: '16px 0 0' }}>
               {done ? 'We have your request' : 'Request a quote'}
             </h1>
           </div>
 
-          <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 24, boxShadow: 'var(--shadow-xl)', padding: 32, marginTop: 32, color: 'var(--color-text)' }}>
+          <div style={{ background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 24, boxShadow: 'var(--shadow-xl)', padding: 'clamp(18px,5vw,32px)', marginTop: 28, color: 'var(--color-text)' }}>
             {!done && (
               <div style={{ marginBottom: 26 }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, color: 'var(--color-text-muted)', marginBottom: 8 }}>
@@ -112,6 +126,11 @@ export default function QuoteForm() {
 
             {!done && step === 0 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+                {quoteItems.length > 0 && (
+                  <ul data-testid="quote-items" style={{ listStyle: 'none', margin: 0, padding: '14px 16px', borderRadius: 14, background: 'var(--color-surface-sunk)', display: 'grid', gap: 6, fontSize: 14.5 }}>
+                    {quoteItems.map((i) => <li key={i.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}><span>{i.product.name}</span><strong>× {i.qty}</strong></li>)}
+                  </ul>
+                )}
                 <Field label="I'm shopping for">
                   <select value={shoppingFor} onChange={(e) => setShoppingFor(e.target.value)} style={{ ...inputStyle, appearance: 'none' }}>
                     {SHOPPING_FOR.map((s) => <option key={s}>{s}</option>)}
@@ -219,7 +238,7 @@ export default function QuoteForm() {
 
             {done && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 20, alignItems: 'center', textAlign: 'center', padding: '8px 0' }}>
-                <span style={{ width: 64, height: 64, borderRadius: 20, background: 'var(--color-primary-soft)', color: 'var(--color-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <span style={{ width: 64, height: 64, borderRadius: 20, background: 'var(--color-primary-soft)', color: 'var(--color-primary-strong)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                   <Check size={28} />
                 </span>
                 <div style={{ background: 'var(--color-success-soft)', color: 'var(--color-primary-strong)', borderRadius: 12, padding: '14px 16px', width: '100%' }}>
@@ -227,10 +246,10 @@ export default function QuoteForm() {
                   <div style={{ fontSize: 13.5, marginTop: 4 }}>We’ll confirm price and stock by email or phone.</div>
                 </div>
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.18em', color: 'var(--color-text-muted)' }}>
-                  OR&nbsp;CALL&nbsp;NOW:&nbsp;<a href="tel:+18763389958" style={{ color: 'var(--color-primary)' }}>876-338-9958</a>
+                  OR&nbsp;CALL&nbsp;NOW:&nbsp;<a href="tel:+18763389958" style={{ color: 'var(--color-primary-strong)' }}>876-338-9958</a>
                 </div>
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 12, letterSpacing: '.18em', color: 'var(--color-text-muted)' }}>
-                  OR&nbsp;EMAIL:&nbsp;<a href="mailto:kingstonenergygroup@outlook.com" style={{ color: 'var(--color-primary)' }}>kingstonenergygroup@outlook.com</a>
+                  OR&nbsp;EMAIL:&nbsp;<a href="mailto:kingstonenergygroup@outlook.com" style={{ color: 'var(--color-primary-strong)' }}>kingstonenergygroup@outlook.com</a>
                 </div>
               </div>
             )}
@@ -264,8 +283,8 @@ export default function QuoteForm() {
 }
 
 const qtyBtn: import('react').CSSProperties = {
-  width: 22,
-  height: 22,
+  width: 36,
+  height: 36,
   borderRadius: '50%',
   border: '1px solid var(--color-border)',
   background: 'var(--color-surface)',

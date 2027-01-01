@@ -26,7 +26,7 @@ const ICONS: Record<string, LucideIcon> = {
 
 const TONE: Record<Tone, { bg: string; fg: string }> = {
   red: { bg: 'var(--color-danger-soft)', fg: 'var(--color-danger)' },
-  orange: { bg: 'var(--color-warning-soft)', fg: 'var(--ke-sun-500)' },
+  orange: { bg: 'var(--color-warning-soft)', fg: 'var(--color-warning-text)' },
   blue: { bg: 'var(--color-info-soft)', fg: 'var(--color-info)' },
   green: { bg: 'var(--color-primary-soft)', fg: 'var(--color-primary-strong)' },
 }
@@ -90,7 +90,7 @@ export default function NotificationsBell({ onNavigate }: { onNavigate?: (tab: S
         style={{ display: 'flex', alignItems: 'center', gap: 8, background: clear ? 'var(--color-primary-soft)' : 'var(--color-warning-soft)', borderRadius: 999, padding: '6px 12px' }}
       >
         <span style={{ width: 7, height: 7, borderRadius: '50%', background: clear ? 'var(--ke-green-500)' : 'var(--ke-sun-400)' }} />
-        <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, color: clear ? 'var(--color-primary-strong)' : 'var(--ke-sun-500)' }}>
+        <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 12.5, color: clear ? 'var(--color-primary-strong)' : 'var(--color-warning-text)' }}>
           {clear ? 'All systems normal' : `${total} need${total === 1 ? 's' : ''} attention`}
         </span>
       </div>

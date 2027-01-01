@@ -60,6 +60,7 @@ export default function ProofOfPaymentUpload({ orderId, initiallyUploaded }: { o
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
         <input
           type="file"
+          aria-label="Proof of payment file"
           accept="image/jpeg,image/png,image/webp,image/gif,application/pdf"
           onChange={(e) => setFile(e.target.files?.[0] ?? null)}
           style={{ fontSize: 12.5, flex: '1 1 200px' }}
@@ -73,7 +74,7 @@ export default function ProofOfPaymentUpload({ orderId, initiallyUploaded }: { o
 
       <p style={{ fontSize: 11.5, color: 'var(--color-text-subtle)', marginTop: 14 }}>
         No account? Email your proof of payment to{' '}
-        <a href="mailto:kingstonenergygroup@outlook.com" style={{ color: 'var(--color-primary-strong)' }}>kingstonenergygroup@outlook.com</a>{' '}
+        <a href="mailto:kingstonenergygroup@outlook.com" style={{ color: 'var(--color-primary-strong)', textDecoration: 'underline' }}>kingstonenergygroup@outlook.com</a>{' '}
         with your order number in the subject.
       </p>
     </div>

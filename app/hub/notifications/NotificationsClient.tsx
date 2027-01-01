@@ -149,7 +149,7 @@ export default function NotificationsClient() {
         <LoadNotice status={loadFailure.kind === 'offline' ? 'offline' : 'failed'} failure={loadFailure.kind} message={loadFailure.msg} what="your notifications" onRetry={() => load()} semantic testId="notifications-state" />
       ) : filtered.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '48px 24px', background: 'var(--color-surface)', border: '1px solid var(--color-border)', borderRadius: 16 }}>
-          <Bell size={26} style={{ color: 'var(--color-primary)', margin: '0 auto 12px' }} />
+          <Bell size={26} style={{ color: 'var(--color-primary-strong)', margin: '0 auto 12px' }} />
           <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 16 }}>
             {showArchived ? 'Nothing archived' : query || filter !== 'ALL' ? 'No matching notifications' : 'You’re all caught up'}
           </div>

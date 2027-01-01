@@ -629,7 +629,7 @@ export default function OrdersSection() {
         </div>
       </div>
 
-      <div className="kad-kanban" style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 14, alignItems: 'start' }}>
+      <div className="kad-kanban" role="region" aria-label="Order board" tabIndex={0} style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 14, alignItems: 'start' }}>
         {COLUMNS.map((col) => {
           const cards = boardOrders.filter((o) => o.status === col.id)
           const visible = cards.slice(0, COLUMN_CARD_LIMIT)
@@ -694,6 +694,7 @@ export default function OrdersSection() {
             <select
               value={refundMonth}
               onChange={(e) => setRefundMonth(e.target.value)}
+              aria-label="Month of refunds"
               style={{ height: 32, padding: '0 10px', border: '1px solid var(--color-border)', borderRadius: 9, fontSize: 12.5, background: 'var(--color-surface)', color: 'var(--color-text)' }}
             >
               <option value="ALL">All time ({cancelled.length})</option>

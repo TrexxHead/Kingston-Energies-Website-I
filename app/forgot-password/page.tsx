@@ -71,8 +71,10 @@ export default function ForgotPasswordPage() {
 
       <form onSubmit={handleSubmit}>
         <div style={{ marginBottom: 14 }}>
-          <label style={authLabelStyle}>Email</label>
+          <label htmlFor="fp-email" style={authLabelStyle}>Email</label>
           <input
+            id="fp-email"
+            autoComplete="email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}

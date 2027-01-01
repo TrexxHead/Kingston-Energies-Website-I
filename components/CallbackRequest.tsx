@@ -68,7 +68,7 @@ export default function CallbackRequest({
         <p role="status" className="ke-cb-ok">Thanks — we’ve got your request and will contact you{f.preferredTime ? ` (${f.preferredTime.toLowerCase()})` : ''}. Nothing is booked or charged yet.</p>
       ) : (
         <form onSubmit={send} className="ke-cb-form">
-          <h3>Ask us to call you instead</h3>
+          <h3>Leave your number</h3>
           <div className="ke-cb-row">
             <label>Name<input required minLength={2} value={f.name} onChange={set('name')} autoComplete="name" /></label>
             <label>Phone<input required value={f.phone} onChange={set('phone')} inputMode="tel" autoComplete="tel" placeholder="876…" /></label>
@@ -91,6 +91,8 @@ export default function CallbackRequest({
               </select>
             </label>
           </div>
+          <details>
+          <summary>Add more, if you like</summary>
           <div className="ke-cb-row">
             <label>Property
               <select value={f.propertyType} onChange={set('propertyType')}>
@@ -113,9 +115,10 @@ export default function CallbackRequest({
                 <option value="email">E-mail</option>
               </select>
             </label>
-            <label>E-mail (optional)<input type="email" value={f.email} onChange={set('email')} autoComplete="email" /></label>
+            <label>E-mail{f.contactBy === 'email' ? '' : ' (optional)'}<input type="email" required={f.contactBy === 'email'} value={f.email} onChange={set('email')} autoComplete="email" /></label>
           </div>
           <label>Anything else (optional)<textarea rows={2} maxLength={1000} value={f.note} onChange={set('note')} /></label>
+          </details>
           {state === 'error' && <p role="alert" className="ke-cb-err">{msg}</p>}
           <div className="ke-cb-actions">
             <button type="submit" className="ke-cb-primary" disabled={state === 'sending'}>{state === 'sending' ? 'Sending…' : 'Request a callback'}</button>
@@ -129,9 +132,12 @@ export default function CallbackRequest({
 }
 
 const CSS = `
-.ke-cb{display:grid;gap:12px;padding:22px;border-radius:20px;background:rgb(var(--ke-fg-rgb) / .04);border:1px solid rgba(244,185,66,.45)}
-.ke-cb h2{font-family:var(--font-display);font-size:20px;color:var(--ke-ink-strong);margin:0}
-.ke-cb h3{font-family:var(--font-display);font-size:16px;color:var(--ke-ink-strong);margin:6px 0 0}
+.ke-cb{display:grid;gap:12px;padding:22px;border-radius:20px;background:rgb(var(--ke-fg-rgb) / .04);border:1px solid var(--ke-dark-hairline)}
+.ke-cb details{display:grid;gap:12px}
+.ke-cb details[open]>*+*{margin-top:12px}
+.ke-cb summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-weight:600;color:var(--ke-accent-text)}
+.ke-cb h2{font-weight:700;font-family:var(--font-display);font-size:20px;color:var(--ke-ink-strong);margin:0}
+.ke-cb h3{font-family:var(--font-display);font-weight:700;font-size:17px;color:var(--ke-ink-strong);margin:6px 0 0}
 .ke-cb-muted{color:rgb(var(--ke-text-rgb) / .72);margin:0;line-height:1.6}
 .ke-cb-form{display:grid;gap:12px}
 .ke-cb-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}

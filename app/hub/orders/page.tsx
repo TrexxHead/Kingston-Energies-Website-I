@@ -9,11 +9,11 @@ import Topbar from '../_components/Topbar'
 import CancelOrderButton from './CancelOrderButton'
 
 const STATUS_META: Record<string, { label: string; bg: string; fg: string }> = {
-  PENDING: { label: 'Processing', bg: 'var(--ke-sun-50)', fg: 'var(--ke-sun-500)' },
+  PENDING: { label: 'Processing', bg: 'var(--color-warning-soft)', fg: 'var(--color-warning-text)' },
   PACKED: { label: 'Packed', bg: 'var(--ke-blue-50)', fg: 'var(--ke-blue-600)' },
   OUT: { label: 'Out for delivery', bg: 'var(--ke-blue-50)', fg: 'var(--ke-blue-600)' },
   DONE: { label: 'Delivered', bg: 'var(--color-primary-soft)', fg: 'var(--color-primary-strong)' },
-  CANCELLED: { label: 'Cancelled', bg: 'var(--ke-gray-100)', fg: 'var(--ke-gray-600)' },
+  CANCELLED: { label: 'Cancelled', bg: 'var(--ke-gray-100)', fg: 'var(--color-text-secondary)' },
 }
 
 const STATUS_FILTERS = ['ALL', 'PENDING', 'PACKED', 'OUT', 'DONE', 'CANCELLED'] as const
@@ -119,13 +119,14 @@ export default async function HubOrdersPage({
     <>
       <Topbar title="Your orders" subtitle="Every order you've placed, with live delivery status." />
       <div className="ke-screen" style={{ padding: 32 }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
           {STATUS_FILTERS.map((s) => (
             <FilterPill key={s} active={status === s} href={filterHref(s, range)}>
               {STATUS_FILTER_LABEL[s]}
             </FilterPill>
           ))}
-          <span style={{ width: 1, alignSelf: 'stretch', background: 'var(--color-border)', margin: '0 4px' }} />
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 20 }}>
           {RANGE_FILTERS.map((r) => (
             <FilterPill key={r} active={range === r} href={filterHref(status, r)}>
               {RANGE_FILTER_LABEL[r]}
@@ -180,7 +181,7 @@ export default async function HubOrdersPage({
                         {o.orderNo}
                       </Link>
                       {!o.paid && o.status !== 'CANCELLED' && !o.proofOfPaymentPath && (
-                        <Link href={`/hub/orders/${o.id}`} style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 10.5, color: 'var(--ke-sun-500)', textDecoration: 'none' }}>
+                        <Link href={`/hub/orders/${o.id}`} style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 10.5, color: 'var(--color-warning-text)', textDecoration: 'none' }}>
                           Upload proof of payment
                         </Link>
                       )}
@@ -205,8 +206,8 @@ export default async function HubOrdersPage({
                             fontSize: 11,
                             padding: '2px 9px',
                             borderRadius: 999,
-                            background: 'var(--ke-sun-50)',
-                            color: 'var(--ke-sun-500)',
+                            background: 'var(--color-warning-soft)',
+                            color: 'var(--color-warning-text)',
                           }}
                         >
                           Delayed
@@ -231,9 +232,9 @@ export default async function HubOrdersPage({
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, borderTop: '1px solid var(--color-border)', marginTop: 12, paddingTop: 12 }}>
-                    <a href={`/track?no=${encodeURIComponent(o.orderNo)}`} style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: '.14em', color: 'var(--color-primary-strong)' }}>
-                      TRACK DELIVERY →
-                    </a>
+                    {o.status === 'CANCELLED' ? <span /> : <a href={`/track?no=${encodeURIComponent(o.orderNo)}`} style={{ fontSize: 14, fontWeight: 600, color: 'var(--color-primary-strong)', textDecoration: 'underline' }}>
+                      Track delivery
+                    </a>}
                     <span style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 17 }}>{fmt(o.total)}</span>
                   </div>
 

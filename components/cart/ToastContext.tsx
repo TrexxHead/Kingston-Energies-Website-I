@@ -42,7 +42,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         role="status"
         style={{
           position: 'fixed',
-          bottom: 'calc(var(--ke-bb-h, 0px) + 20px)',
+          bottom: 'calc(var(--ke-bb-h, 0px) + var(--ke-cb-gap, 22px) + var(--ke-cb-size, 60px) + 12px)',
           right: 20,
           zIndex: 100,
           display: 'flex',

@@ -19,12 +19,12 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
       <JsonLd data={breadcrumbs} />
       <Navbar />
       <main style={{ paddingTop: 64 }}>
-        <section style={{ maxWidth: 900, margin: '0 auto', padding: '72px 20px 28px' }}>
+        <section style={{ maxWidth: 900, margin: '0 auto', padding: 'clamp(24px,7vw,72px) 20px 28px' }}>
           <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(34px,6vw,56px)', lineHeight: 1.04, letterSpacing: '-.03em', color: 'var(--ke-ink-strong)', margin: '16px 0 0' }}>
-            Pick a day that suits you
+            Book a visit
           </h1>
           <p style={{ fontSize: 17, lineHeight: 1.65, color: 'rgb(var(--ke-text-rgb) / .72)', margin: '18px 0 0', maxWidth: 640 }}>
-            Choose the service and a morning or afternoon. We’ll call to confirm before the visit.
+            We come to you, look at the roof, the wiring or the problem, and tell you what would work. We call to confirm before we set out.
           </p>
         </section>
         <section style={{ maxWidth: 900, margin: '0 auto', padding: '0 20px 80px' }}>

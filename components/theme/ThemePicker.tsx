@@ -42,6 +42,9 @@ const CSS = `
 .ke-theme-picker{border:0;margin:0;padding:0;min-width:0}
 .ke-theme-picker legend{font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:rgb(var(--ke-text-rgb) / .7);margin-bottom:8px;padding:0}
 .ke-theme-row{display:flex;flex-wrap:wrap;gap:6px}
+.is-semantic .ke-theme-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.is-semantic .ke-theme-opt{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;padding:12px 14px;border-radius:14px}
+.is-semantic .ke-theme-opt small{grid-column:1/-1}
 .ke-theme-opt{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid rgb(var(--ke-fg-rgb) / .16);color:var(--ke-dark-text);font-size:13px;font-weight:600;cursor:pointer}
 .ke-theme-opt small{font-weight:400;color:rgb(var(--ke-text-rgb) / .7);font-size:12px}
 .ke-theme-opt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}

@@ -124,13 +124,13 @@ export default function OutagePage() {
                     <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 28, color: 'var(--color-primary-strong)', margin: '6px 0 10px' }}>
                       {totalReserveWh >= 1000 ? `${(totalReserveWh / 1000).toFixed(2)} kWh` : `${Math.round(totalReserveWh)} Wh`} usable
                     </div>
-                    <Link href="/hub/storm-prep/energy-budget" style={{ fontSize: 13, color: 'var(--color-primary)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <Link href="/hub/storm-prep/energy-budget" style={{ fontSize: 13, color: 'var(--color-primary-strong)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                       <Calculator size={14} /> Work out how long that needs to last →
                     </Link>
                   </>
                 ) : (
                   <p style={{ fontSize: 13, color: 'var(--color-text-muted)' }}>
-                    No registered backup power found. <Link href="/hub/storm-prep/resources" style={{ color: 'var(--color-primary)' }}>See the storm kit</Link>.
+                    No registered backup power found. <Link href="/hub/storm-prep/resources" style={{ color: 'var(--color-primary-strong)' }}>See the storm kit</Link>.
                   </p>
                 )}
               </div>

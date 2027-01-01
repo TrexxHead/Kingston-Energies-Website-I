@@ -249,7 +249,7 @@ export default function CalendarTab() {
                   {cell.day}
                 </span>
                 {d?.income ? (
-                  <span style={{ fontSize: 9.5, fontWeight: 700, color: 'var(--color-primary)', lineHeight: 1.2 }}>
+                  <span style={{ fontSize: 9.5, fontWeight: 700, color: 'var(--color-primary-strong)', lineHeight: 1.2 }}>
                     +{fmt(d.income)}
                   </span>
                 ) : null}
@@ -434,7 +434,7 @@ function TransactionTypeModal({ onClose, onPick }: { onClose: () => void; onPick
             border: '1.5px solid var(--color-border)', background: 'var(--color-surface)', cursor: 'pointer', textAlign: 'left',
           }}
         >
-          <span style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--color-primary-soft)', color: 'var(--color-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+          <span style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--color-primary-soft)', color: 'var(--color-primary-strong)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
             <ShoppingCart size={17} />
           </span>
           <span>

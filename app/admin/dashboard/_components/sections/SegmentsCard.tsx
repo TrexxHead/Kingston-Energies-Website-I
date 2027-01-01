@@ -141,7 +141,7 @@ export default function SegmentsCard() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {items.map((s) => (
             <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', border: '1px solid var(--color-border)', borderRadius: 10 }}>
-              <Users size={15} style={{ color: 'var(--color-primary)', flexShrink: 0 }} />
+              <Users size={15} style={{ color: 'var(--color-primary-strong)', flexShrink: 0 }} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 13.5 }}>{s.name}</div>
                 <div style={{ fontSize: 11.5, color: 'var(--color-text-subtle)' }}>{s.description || summarize(s.criteria)}</div>

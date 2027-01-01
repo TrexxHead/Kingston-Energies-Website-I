@@ -151,7 +151,7 @@ function ConfirmInner() {
 
   return (
     <CommerceShell>
-      <section style={{ maxWidth: 600, margin: '0 auto', padding: '72px var(--ke-gutter) 96px', textAlign: 'center' }}>
+      <section style={{ maxWidth: 600, margin: '0 auto', padding: 'clamp(24px,7vw,72px) var(--ke-gutter) 96px', textAlign: 'center' }}>
         <svg width="92" height="92" viewBox="0 0 92 92" style={{ display: 'block', margin: '0 auto' }}>
           <circle
             cx="46"

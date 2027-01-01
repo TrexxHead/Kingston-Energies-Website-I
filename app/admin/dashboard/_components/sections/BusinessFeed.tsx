@@ -164,7 +164,7 @@ function Chip({ label, selected, onClick, subtle }: { label: string; selected: b
       style={{
         border: '1px solid var(--color-border)',
         background: selected ? 'var(--color-primary-soft)' : 'var(--color-surface)',
-        color: selected ? 'var(--color-primary)' : CHROME.textMuted,
+        color: selected ? 'var(--color-primary-strong)' : CHROME.textMuted,
         borderRadius: 999,
         padding: subtle ? '4px 10px' : '6px 12px',
         fontSize: subtle ? 11.5 : 12.5,
@@ -244,7 +244,7 @@ function FeedRow({ item, busy, onAct }: { item: Item; busy: boolean; onAct: (id:
                 gap: 5,
                 fontSize: 12.5,
                 fontWeight: 600,
-                color: 'var(--color-primary)',
+                color: 'var(--color-primary-strong)',
                 textDecoration: 'none',
                 whiteSpace: 'nowrap',
               }}

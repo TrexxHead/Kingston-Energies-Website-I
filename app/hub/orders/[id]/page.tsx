@@ -11,11 +11,11 @@ import ProofOfPaymentUpload from './ProofOfPaymentUpload'
 import EditDeliveryPaymentButton from './EditDeliveryPaymentButton'
 
 const STATUS_META: Record<string, { label: string; bg: string; fg: string }> = {
-  PENDING: { label: 'Processing', bg: 'var(--ke-sun-50)', fg: 'var(--ke-sun-500)' },
+  PENDING: { label: 'Processing', bg: 'var(--color-warning-soft)', fg: 'var(--color-warning-text)' },
   PACKED: { label: 'Packed', bg: 'var(--ke-blue-50)', fg: 'var(--ke-blue-600)' },
   OUT: { label: 'Out for delivery', bg: 'var(--ke-blue-50)', fg: 'var(--ke-blue-600)' },
   DONE: { label: 'Delivered', bg: 'var(--color-primary-soft)', fg: 'var(--color-primary-strong)' },
-  CANCELLED: { label: 'Cancelled', bg: 'var(--ke-gray-100)', fg: 'var(--ke-gray-600)' },
+  CANCELLED: { label: 'Cancelled', bg: 'var(--ke-gray-100)', fg: 'var(--color-text-secondary)' },
 }
 
 export default async function HubOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -97,7 +97,7 @@ export default async function HubOrderDetailPage({ params }: { params: Promise<{
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13, marginTop: 10 }}>
             <span style={{ color: 'var(--color-text-muted)' }}>Payment status</span>
-            <span style={{ fontWeight: 600, color: order.paid ? 'var(--color-primary-strong)' : 'var(--ke-sun-500)' }}>{order.paid ? 'Paid' : 'Awaiting confirmation'}</span>
+            <span style={{ fontWeight: 600, color: order.paid ? 'var(--color-primary-strong)' : 'var(--color-warning-text)' }}>{order.paid ? 'Paid' : 'Awaiting confirmation'}</span>
           </div>
 
           {order.paymentMethod && (

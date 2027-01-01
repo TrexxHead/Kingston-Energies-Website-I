@@ -382,7 +382,7 @@ export default function InventorySection() {
             <Pill key={p.id} label={p.label} selected={cat === p.id} onClick={() => setCat(p.id)} />
           ))}
         </div>
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
           <div style={{ position: 'relative' }}>
             <Search size={14} style={{ position: 'absolute', left: 11, top: 10, color: 'var(--color-text-subtle)' }} />
             <input
@@ -420,7 +420,7 @@ export default function InventorySection() {
       )}
 
       <div style={{ ...cardStyle, padding: 0, overflow: 'hidden' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: GRID_COLS, gap: 10, padding: '12px 18px', background: 'var(--ke-gray-50,#f5f7f5)', fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: '.1em', color: 'var(--color-text-muted)' }}>
+        <div className="kad-inv-head" style={{ display: 'grid', gridTemplateColumns: GRID_COLS, gap: 10, padding: '12px 18px', background: 'var(--ke-gray-50,#f5f7f5)', fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: '.1em', color: 'var(--color-text-muted)' }}>
           <span>PRODUCT</span>
           <span>SKU</span>
           <span>BARCODE</span>
@@ -432,12 +432,12 @@ export default function InventorySection() {
         {rows.map((p) => {
           const status = statusFor(p.stock, p.threshold)
           return (
-            <div key={p.id} style={{ display: 'grid', gridTemplateColumns: GRID_COLS, gap: 10, padding: '11px 18px', borderTop: '1px solid var(--color-border)', alignItems: 'center' }}>
+            <div key={p.id} className="kad-inv-row" style={{ display: 'grid', gridTemplateColumns: GRID_COLS, gap: 10, padding: '11px 18px', borderTop: '1px solid var(--color-border)', alignItems: 'center' }}>
               <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 13 }}>
                 {p.name}
                 {(() => {
                   const warn = categoryMismatch({ name: p.name, cat: (p.category ?? catalogCategoryFor(p.name, p.catalogId) ?? '').toLowerCase() })
-                  return warn ? <span style={{ display: 'block', fontWeight: 500, fontSize: 11.5, color: 'var(--ke-sun-500)' }} title="Fix the category so shop filters and homepage prices are right">⚠ {warn}</span> : null
+                  return warn ? <span style={{ display: 'block', fontWeight: 500, fontSize: 11.5, color: 'var(--color-warning-text)' }} title="Fix the category so shop filters and homepage prices are right">⚠ {warn}</span> : null
                 })()}
               </span>
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--color-text-muted)' }}>{p.sku ?? 'N/A'}</span>
@@ -486,7 +486,7 @@ export default function InventorySection() {
         )}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+      <div className="kad-split" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
         <div style={cardStyle}>
           <h3 style={h3Style}>Inventory value</h3>
           <div style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 30 }}>{fmt(Math.round(inventoryValue))}</div>

@@ -29,7 +29,7 @@ export default async function BackInStockPage() {
       <JsonLd data={breadcrumbs} />
       <Navbar />
       <main style={{ paddingTop: 64 }}>
-        <section style={{ maxWidth: 1240, margin: '0 auto', padding: '96px 32px 48px' }}>
+        <section style={{ maxWidth: 1240, margin: '0 auto', padding: 'clamp(24px,7vw,96px) var(--ke-gutter) 48px' }}>
           <Reveal>
             <h1
               style={{

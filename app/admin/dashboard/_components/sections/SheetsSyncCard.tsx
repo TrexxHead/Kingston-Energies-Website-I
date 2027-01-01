@@ -68,7 +68,7 @@ export default function SheetsSyncCard() {
                 href={lastResult.sheetUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12.5, color: 'var(--color-primary)' }}
+                style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12.5, color: 'var(--color-primary-strong)' }}
               >
                 Open sheet <ExternalLink size={12} />
               </a>

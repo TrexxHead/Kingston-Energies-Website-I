@@ -32,7 +32,7 @@ export default async function StormReadyPage() {
       <style>{STORM_READY_CSS + STORM_MODE_CSS}</style>
       <Navbar />
       <main style={{ paddingTop: 64 }}>
-        <section style={{ maxWidth: 1100, margin: '0 auto', padding: '72px 20px 28px' }}>
+        <section style={{ maxWidth: 1100, margin: '0 auto', padding: 'clamp(24px,7vw,72px) 20px 28px' }}>
           <h1 style={{ fontFamily: 'var(--font-display)', fontWeight: 800, fontSize: 'clamp(34px,6vw,56px)', lineHeight: 1.04, letterSpacing: '-.03em', color: 'var(--ke-ink-strong)', margin: '16px 0 0' }}>
             Ready before the lights go out
           </h1>

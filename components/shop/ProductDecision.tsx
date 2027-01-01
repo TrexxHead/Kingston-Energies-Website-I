@@ -95,7 +95,7 @@ export function Delivery({ price }: { price: number }) {
 export function Specifications({ rows, productName, manualUrl }: { rows: SpecRow[]; productName: string; manualUrl?: string }) {
   if (!rows.length) return null
   const known = rows.filter((r) => r.value)
-  const open = rows.filter((r) => !r.value).map((r) => r.label.charAt(0).toLowerCase() + r.label.slice(1))
+  const open = rows.filter((r) => !r.value).map((r) => /^[A-Z][a-z]/.test(r.label) ? r.label.charAt(0).toLowerCase() + r.label.slice(1) : r.label)
   return (
     <section id="specs" style={{ ...wrap, scrollMarginTop: 90 }}>
       <h2 style={h2}>{known.length ? 'Confirmed specifications' : 'Specifications'}</h2>

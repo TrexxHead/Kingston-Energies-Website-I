@@ -24,3 +24,22 @@
 .ke-admin textarea::placeholder {
   color: var(--color-text-subtle);
 }
+
+/* Side-by-side cards stack on tablets and phones; nothing is pushed off the edge. */
+.kad-split > *{ min-width:0; }
+@media (max-width:900px){ .kad-split{ grid-template-columns:minmax(0,1fr) !important; } }
+@media (max-width:560px){
+  .kad-person{ flex-wrap:wrap; row-gap:6px !important; }
+  .kad-person > :nth-child(2){ flex:1 1 calc(100% - 60px) !important; }
+  .kad-person > :last-child{ margin-left:auto; }
+}
+
+/* Phones: figures in two columns, products as rows that wrap, no keyboard hint. */
+@media (max-width:760px){
+  .kad-kpi-grid{ grid-template-columns:repeat(2,minmax(0,1fr)) !important; }
+  .kad-kbd,.kad-sys,.kad-inv-head{ display:none !important; }
+  .kad-inv-row{ display:flex !important; flex-wrap:wrap; gap:10px 14px !important; padding:14px 18px !important; }
+  .kad-inv-row > :nth-child(1){ flex:1 1 100%; font-size:15px !important; }
+  .kad-inv-row > :nth-child(2),.kad-inv-row > :nth-child(3){ display:none; }
+  .kad-inv-row > :last-child{ flex:1 1 100%; justify-content:flex-start !important; }
+}

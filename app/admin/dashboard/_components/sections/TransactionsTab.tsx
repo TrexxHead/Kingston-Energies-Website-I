@@ -65,17 +65,20 @@ export default function TransactionsTab() {
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search order, customer, expense…"
+            aria-label="Search transactions"
             style={{ width: '100%', height: 34, padding: '0 12px 0 32px', border: '1px solid var(--color-border)', borderRadius: 999, fontSize: 12.5, fontFamily: 'var(--font-body)' }}
           />
         </div>
         <input
           type="date"
+          aria-label="From date"
           value={from}
           onChange={(e) => setFrom(e.target.value)}
           style={{ height: 34, padding: '0 10px', border: '1px solid var(--color-border)', borderRadius: 8, fontSize: 12.5 }}
         />
         <input
           type="date"
+          aria-label="To date"
           value={to}
           onChange={(e) => setTo(e.target.value)}
           style={{ height: 34, padding: '0 10px', border: '1px solid var(--color-border)', borderRadius: 8, fontSize: 12.5 }}

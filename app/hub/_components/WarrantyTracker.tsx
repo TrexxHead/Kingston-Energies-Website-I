@@ -23,7 +23,7 @@ export default function WarrantyTracker({ items }: { items: WarrantyItem[] }) {
   return (
     <div style={{ ...hubCard, marginTop: 16 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2 }}>
-        <ShieldCheck size={17} style={{ color: 'var(--color-primary)' }} />
+        <ShieldCheck size={17} style={{ color: 'var(--color-primary-strong)' }} />
         <h3 style={{ ...hubH3, margin: 0 }}>Warranty &amp; returns</h3>
       </div>
       <p style={{ fontSize: 12.5, color: 'var(--color-text-muted)', margin: '4px 0 14px' }}>

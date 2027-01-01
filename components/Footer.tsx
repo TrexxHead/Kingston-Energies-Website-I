@@ -218,7 +218,8 @@ export default function Footer({ showCta = true }: { showCta?: boolean }) {
             <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_COOKIE_CHOICES))} style={{ minHeight: 32, padding: 0, marginRight: 16, border: 0, background: 'none', color: 'inherit', font: 'inherit', textDecoration: 'underline', cursor: 'pointer' }}>
               Cookie choices
             </button>
-            © {new Date().getFullYear()} Kingston Energies
+            {/* The page may have been built last year: keep what was sent rather than failing hydration. */}
+            <span suppressHydrationWarning>© {new Date().getFullYear()} Kingston Energies</span>
           </span>
         </div>
       </div>

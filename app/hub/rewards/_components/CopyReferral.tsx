@@ -42,7 +42,7 @@ export default function CopyReferral({ code }: { code: string }) {
           padding: '0 20px',
           borderRadius: 999,
           border: '1.5px solid var(--ke-green-500)',
-          background: '#fff',
+          background: 'var(--color-surface)',
           color: 'var(--color-primary-strong)',
           fontFamily: 'var(--font-display)',
           fontWeight: 600,
